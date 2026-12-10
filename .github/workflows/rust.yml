@@ -45,6 +45,8 @@ jobs:
           python-version: '3.12'
       - name: Check scientific candidate version metadata
         run: python python/omega_release_check.py
+      - name: Check scientific architecture contracts
+        run: python python/omega_architecture_check.py
       - name: Check portable local runtime
         run: python python/omega_platform_check.py --strict
       - run: python -m unittest discover -s python -p "test_*.py" -v
