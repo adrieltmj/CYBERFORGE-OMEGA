@@ -23,6 +23,7 @@ from omega_sparse import sparse_encode, sparse_matvec
 from omega_tensor import tensor_permute, tensor_contract
 from omega_statistics import multivariate_stats, normal_probability, wilson_interval
 from omega_simulation import logistic_growth, monte_carlo_integral
+from omega_ridge import ridge_evaluate
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -45,7 +46,8 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'tensor_permute': ('TITAN',tensor_permute), 'tensor_contract': ('TITAN',tensor_contract),
               'multivariate_stats': ('CORE',multivariate_stats), 'normal_probability': ('CORE',normal_probability),
               'wilson_interval': ('ORACLE',wilson_interval),
-              'logistic_growth': ('COSMOS',logistic_growth), 'monte_carlo_integral': ('COSMOS',monte_carlo_integral)} )
+              'logistic_growth': ('COSMOS',logistic_growth), 'monte_carlo_integral': ('COSMOS',monte_carlo_integral),
+              'ridge_evaluate': ('PROMETHEUS',ridge_evaluate)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
