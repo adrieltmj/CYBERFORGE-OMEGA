@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.16 NEWTON polynomial mathematics
+## 0.17 optional tensor computing
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -29,7 +29,7 @@ cargo run -- matmul 1 2 1 2 3 4 5
 python -m unittest discover -s python -p "test_*.py"
 ```
 
-The Python 0.8 research prototype is partially imported (science module only); other modules and the historical test suite remain separate. An optional PyO3 native extension is provided separately (unvalidated until built). The regular Rust CLI and JSON adapter remain available. GPU support, agent integration and graphical interfaces are still planned. CI outcomes should be checked in the Actions tab.
+The Python 0.8 research prototype is partially imported (science module only); other modules and the historical test suite remain separate. An optional PyO3 native extension is provided separately (unvalidated until built). The regular Rust CLI and JSON adapter remain available. Optional PyTorch tensor computing is now available; native Rust GPU support, agent integration and graphical interfaces remain planned. CI outcomes should be checked in the Actions tab.
 
 Research and cybersecurity experiments are limited to defensive analysis and synthetic simulations.
 
@@ -68,3 +68,14 @@ python -m unittest discover -s python -p "test_newton.py" -v
 ```
 
 Exact algebra is limited to univariate polynomials of degree at most 32 on input. Numerical roots require a bracket with a sign change (or an endpoint root); minimization assumes unimodality. Numerical results use floating-point arithmetic and are not formal proofs. Memory keys include engine version 0.16.0; earlier records remain retrievable by their keys until retention eviction.
+
+## TITAN optional tensor computing
+
+No new mandatory dependency. The standard-library CPU backend works without PyTorch. Optional PyTorch CPU and CUDA backends require a compatible local installation. From the repository root:
+
+```sh
+PYTHONPATH=python python -c "from titan_compute import capabilities, matmul; print(capabilities()); print(matmul([[1,2],[3,4]], [[5,6],[7,8]], 'cpu'))"
+python -m unittest discover -s python -p "test_titan_compute.py" -v
+```
+
+Use backend='auto' to select CUDA when available, otherwise CPU. Explicit CUDA requests fail rather than silently switching devices. Matrix dimensions are limited to 128 and arithmetic uses float64. CPU and tensor results may differ by floating-point rounding. Local checks: 8 passed, 1 skipped (CUDA unavailable). No performance claim or native Rust GPU implementation yet. CI remains manual.
