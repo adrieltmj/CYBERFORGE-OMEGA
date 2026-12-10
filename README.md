@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.24 Transformer inference foundation
+## 0.25 language baseline and product quality gates
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 75 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 85 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -156,3 +156,14 @@ PYTHONPATH=python python -c "from prometheus_attention import TransformerBlock; 
 ```
 
 Eleven focused local tests passed (0.002 seconds), including prefix invariance under causal masking. Published source and test Git blob hashes match the local tested files. Full workspace validation remains pending. CI remains manual.
+
+## PROMETHEUS language baseline (0.25)
+
+A standard-library character bigram model with additive smoothing, bounded Unicode vocabulary (64 characters), training texts up to 32,768 characters, seeded generation up to 256 new characters, explicit unknown-character rejection, held-out loss/perplexity and validated JSON state. This is a statistical baseline, not a trained Transformer or a conversational model.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_language.py" -v
+PYTHONPATH=python python -c "from prometheus_language import BigramModel; m=BigramModel.fit('abc'*100); print(m.evaluate('bcabcab')); print(m.generate('a',20))"
+```
+
+Ten focused tests passed locally in 0.002 seconds. On the separate but periodic six-transition test sequence, perplexity was 1.019868 vs 3 for uniform prediction. This is not a natural-language benchmark. The two published Git blob hashes match the tested files. Full workspace validation remains pending. See [product quality gates](docs/QUALITY_GATES.md) for measurable release criteria. GitHub Actions remains manual.
