@@ -9,7 +9,7 @@ from omega_matrix import matrix_product
 from omega_numerics import linear_system, damped_oscillator
 from prometheus_resume import linear_fit
 
-VERSION = '0.34.0'
+VERSION = '0.35.0'
 
 
 def number(x, limit=1e6):
@@ -88,8 +88,8 @@ def canonical(value):
     return raw
 
 
-def run_plan(plan):
-    """Run only listed operations; return ordered results and content fingerprint."""
+def validate_plan(plan):
+    """Validate and snapshot a bounded plan without running any operations."""
     if not isinstance(plan,list) or not 1 <= len(plan) <= 16:
         raise ValueError('invalid plan size')
     plan = json.loads(canonical(plan))
@@ -101,6 +101,12 @@ def run_plan(plan):
         if not isinstance(key,str) or not 1<=len(key)<=64 or key in seen or not isinstance(op,str) or op not in OPERATIONS or not isinstance(params,dict):
             raise ValueError('invalid ID, operation or parameters')
         seen.add(key)
+    return plan
+
+
+def run_plan(plan):
+    """Run only listed operations; return ordered results and content fingerprint."""
+    plan = validate_plan(plan)
     results=[]
     for item in plan:
         module,func=OPERATIONS[item['operation']]
