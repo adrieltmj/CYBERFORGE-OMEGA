@@ -88,3 +88,16 @@ class MemoryTests(unittest.TestCase):
     def test_restore_missing(self):
         with self.assertRaises(KeyError):
             self.store.restore("0" * 64)
+
+    def test_corrupt_operation(self):
+        self.store.run("describe", values=[1])
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE experiments SET operation = 'regression'")
+        with self.assertRaises(IntegrityError):
+            self.store.history()
+
+    def test_future_schema(self):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("PRAGMA user_version = 99")
+        with self.assertRaises(RuntimeError):
+            ScientificMemory(self.path)
