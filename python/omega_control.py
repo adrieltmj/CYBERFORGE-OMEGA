@@ -27,10 +27,10 @@ from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
 from omega_backup import verify_database
 from omega_persistent_tasks import PersistentTasks
-from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
+from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.91.4"
+RELEASE = "0.91.5"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -225,6 +225,9 @@ class Handler(BaseHTTPRequestHandler):
                 plan = validate_plan(p)
                 result = estimate_validated(plan, self.server.plan_budget)
                 result.update(input_bytes=len(canonical(plan).encode()), process_rss_bytes=resident_bytes())
+                result.update(report_capacity(plan))
+                result['credit_admissible'] = result['admissible']
+                result['admissible'] = result['credit_admissible'] and result['report_admissible']
                 return self.respond(200,result)
             if self.path=='/api/plan/analyze': return self.respond(200,analyze_plan(p))
             if self.path=='/api/jobs/priority':

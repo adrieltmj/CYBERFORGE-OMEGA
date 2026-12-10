@@ -2,7 +2,7 @@
 import hashlib
 import json
 from contextlib import closing
-from omega_workbench import canonical, validate_plan, run_plan
+from omega_workbench import canonical, validate_plan, run_plan, enforce_report_capacity
 from omega_resources import MAX_CREDITS, PlanBudgetError, enforce_budget, validate_budget
 
 
@@ -27,6 +27,7 @@ class PersistentTasks:
     def enqueue(self, plan):
         plan = validate_plan(plan)
         enforce_budget(plan, self.budget)
+        enforce_report_capacity(plan)
         raw = canonical(plan)
         with closing(self.store.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')

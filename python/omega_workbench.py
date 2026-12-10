@@ -10,11 +10,16 @@ from omega_contract import snapshot_parameters, snapshot_result
 from omega_errors import RECOVERABLE_STEP_ERRORS, LEGACY_STEP_MESSAGE, classify_step_error
 
 VERSION = '0.47.0'
+REPORT_LIMIT = 65536
+
+
+def _canonical_text(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
 
 
 def canonical(value):
-    raw = json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
-    if len(raw.encode()) > 65536:
+    raw = _canonical_text(value)
+    if len(raw.encode()) > REPORT_LIMIT:
         raise ValueError('report budget exceeded')
     return raw
 
@@ -38,10 +43,36 @@ def validate_plan(plan):
     return plan
 
 
+def _reserved_report(plan):
+    return {'version': VERSION, 'plan': plan,
+            'results': [{'id': item['id'], 'module': OPERATIONS[item['operation']][0],
+                         'status': 'error', 'error': LEGACY_STEP_MESSAGE}
+                        for item in plan]}
+
+
+def _sized_envelope(report):
+    # The real digest has exactly the same encoded length.
+    return {'report': report, 'sha256': '0' * 64}
+
+
+def report_capacity(plan):
+    """Report reservation for an already validated plan; no solver is called."""
+    reserved = len(_canonical_text(_sized_envelope(_reserved_report(plan))).encode())
+    return {'report_limit_bytes': REPORT_LIMIT, 'report_reserved_bytes': reserved,
+            'report_available_bytes': max(0, REPORT_LIMIT - reserved),
+            'report_admissible': reserved <= REPORT_LIMIT}
+
+
+def enforce_report_capacity(plan):
+    if not report_capacity(plan)['report_admissible']:
+        raise ValueError('plan cannot fit in bounded report')
+
+
 def run_plan(plan, *, events=None, source="direct", budget=MAX_CREDITS):
     """Run only listed operations; return ordered results and content fingerprint."""
     plan = validate_plan(plan)
     enforce_budget(plan, budget)
+    enforce_report_capacity(plan)
     if events is None:
         return _run_validated_plan(plan)
     with events.plan(source, len(plan)) as run:
@@ -49,7 +80,9 @@ def run_plan(plan, *, events=None, source="direct", budget=MAX_CREDITS):
 
 
 def _run_validated_plan(plan, events=None, run=None):
-    results=[]; prior={}
+    report = _reserved_report(plan)
+    results = report['results']
+    prior = {}
     for index, item in enumerate(plan, 1):
         module,func=OPERATIONS[item['operation']]
         if events is not None:
@@ -69,19 +102,24 @@ def _run_validated_plan(plan, events=None, run=None):
             value = func(**arguments)
             stage = 'result'
             result = snapshot_result(value, canonical)
-            prior[item['id']]=result
-            record={'status':'ok','result':result}
+            reserved = results[index-1]
+            results[index-1] = {'id': item['id'], 'module': module, 'status': 'ok', 'result': result}
+            try:
+                canonical(_sized_envelope(report))
+            except RECOVERABLE_STEP_ERRORS:
+                results[index-1] = reserved
+                raise
+            prior[item['id']] = result
         except RECOVERABLE_STEP_ERRORS as exc:
             error_code = classify_step_error(stage, exc)
-            record={'status':'error','error':LEGACY_STEP_MESSAGE}
-        results.append({'id':item['id'],'module':module,**record})
+        record = results[index-1]
         if events is not None:
             if error_code is None:
                 events.operation(run, index, module, item['operation'], record['status'])
             else:
                 events.operation(run, index, module, item['operation'], record['status'], error_code=error_code)
-    report={'version':VERSION,'plan':plan,'results':results}
     envelope = {'report':report,'sha256':hashlib.sha256(canonical(report).encode()).hexdigest()}
+    canonical(envelope)
     if events is not None:
         events.computed(run, sum(r['status'] != 'ok' for r in results))
     return envelope
