@@ -16,3 +16,6 @@ Dense row-major matrices up to 128 by 128. Addition, transpose, identity and com
 
 ## 0.11 scientific acceleration
 The native signal module supports forward and inverse radix-2 FFT up to 16,384 complex samples. Linear systems and Cholesky factorization use the existing bounded matrix representation (up to 128 by 128). The solver rejects near-singular pivots based on row scale; Cholesky requires exact symmetry. The benchmark compares FFT with direct DFT and reports numerical error and timings, without asserting a speedup. These new operations are Rust library APIs; Python bindings remain future work.
+
+## 0.12 parallel scientific foundation
+Scoped standard-library threads perform ordered batch statistics and matrix row-block multiplication. Requested workers are bounded to eight and clamped to available logical parallelism and job count. Each batch permits 64 datasets, 100,000 samples per set and 400,000 total samples. These are workload limits, not OS CPU/RAM quotas. Parallel matrix results preserve the serial accumulation order. The benchmark verifies equality and reports median timings without a speedup guarantee. The original Python science module is migrated separately with ten focused tests; the remaining historical modules are not yet imported. No new external Rust dependencies.
