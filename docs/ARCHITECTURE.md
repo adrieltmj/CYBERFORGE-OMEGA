@@ -172,3 +172,6 @@ A per-server bounded in-memory journal observes direct and queued registered pla
 
 ## 0.63 ATLAS dependency graph
 A read-only SVG projection of the static plan analysis groups operations by dependency level. It supports node selection and highlights dependencies without running computations. Cross-checks against the plan snapshot reject inconsistent analyses and stale responses. Sequential execution and existing limits remain. Local Python suite: 143 passed; syntax and three mocked-fetch Chromium viewport tests passed with real analysis fixtures. Actual device integration remains open. CI stays manual.
+
+## 0.64 TITAN admission policy
+A fixed read-only per-operation credit mapping covers the scientific registry. A configurable server startup budget is enforced before direct structured calculations, queue admission and queued execution. A newly unaffordable queued plan is retained for explicit cancellation or a later permissible budget. The static preview endpoint and UI distinguish policy credits, canonical input bytes and measured process RSS. This is not a hardware resource scheduler or a CPU/RAM predictor. Local Python tests: 147 passed; JS syntax and three mocked-fetch Chromium viewport checks passed. No schema changes or CI dispatch.
