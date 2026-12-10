@@ -10,7 +10,7 @@ CREDITS = MappingProxyType({
     'bootstrap_mean': 6, 'linear_fit': 6, 'evaluate_linear': 7,
     'dense_evaluate': 8,
     'polynomial_derivatives': 2, 'polynomial_integral': 5, 'polynomial_root': 4,
-    'least_squares': 8, 'linear_interpolate': 3, 'symmetric_eigen': 8, 'compact_svd': 8, 'pseudo_inverse': 8, 'matrix_diagnostics': 8, 'quadratic_minimize': 8, 'parallel_svd': 8, 'hpc_matmul': 8, 'blocked_matmul': 8, 'sparse_encode': 8, 'sparse_matvec': 8,
+    'least_squares': 8, 'linear_interpolate': 3, 'symmetric_eigen': 8, 'compact_svd': 8, 'pseudo_inverse': 8, 'matrix_diagnostics': 8, 'quadratic_minimize': 8, 'parallel_svd': 8, 'hpc_matmul': 8, 'blocked_matmul': 8, 'sparse_encode': 8, 'sparse_matvec': 8, 'tensor_permute': 4, 'tensor_contract': 8,
 })
 MAX_CREDITS = 128
 if set(CREDITS) != set(OPERATIONS):

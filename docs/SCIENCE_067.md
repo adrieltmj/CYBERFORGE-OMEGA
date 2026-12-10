@@ -93,3 +93,9 @@ Launch after the readiness check: python python/omega_control.py --port 0 (or py
 Adds sparse_encode and sparse_matvec to TITAN (8 credits each). Maximum 128 rows/columns and 2048 nonzeros; values bounded to +/-1e6. Canonical CSR has sorted unique column indices per row, no explicitly stored zeros, and monotone row pointers. Matrix-vector multiplication uses math.fsum without dense reconstruction. Storage figures assume packed float64 and 32-bit indices/pointers; they are theoretical payload bytes, not measured Python RSS, JSON size or actual list allocation. Existing workbench JSON and transfer limits remain; large dense inputs and transfers may be rejected. No native or GPU sparse acceleration yet.
 
 Local Python 3.13.5 validation: 8 standalone tests passed, including 100 seeded dense-reference comparisons. Full registry integration, application and CI not executed. Server candidate version 0.71.0, main and native package versions unchanged.
+
+## 0.72.0 candidate: bounded tensor operations
+
+Adds tensor_permute (4 credits) and single-axis tensor_contract (8 credits) to TITAN. Row-major flattened values with explicit shapes; rank 1–4 inputs, up to 1024 elements, dimensions 1–128, bounded finite values +/-1e6, up to 65536 contraction terms. Scalar output represented as empty shape and one value. Ordered output axes are uncontracted left axes followed by uncontracted right axes. Existing report and transfer budgets remain. No broadcasting, automatic differentiation or native/GPU tensor acceleration in this increment.
+
+Eight standalone unit tests executed locally and passed, including 80 seeded dense-reference comparisons. Source and test blob hashes verified after upload before branch publication. Full registry integration, application, CI and mobile validation not executed. Candidate server version 0.72.0; native package and main unchanged.

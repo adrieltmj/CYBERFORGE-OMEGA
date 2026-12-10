@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'tensor_permute': {'shape': [2,3], 'values': [1,2,3,4,5,6], 'axes': [1,0]},
+    'tensor_contract': {'left_shape': [2,3], 'left_values': [1,2,3,4,5,6], 'right_shape': [3,2], 'right_values': [7,8,9,10,11,12], 'left_axis': 1, 'right_axis': 0},
     'sparse_encode': {'matrix': [[0,3,0],[2,0,-1]]},
     'sparse_matvec': {'rows': 2, 'cols': 3, 'values': [3,2,-1], 'indices': [1,0,2], 'indptr': [0,1,3], 'vector': [2,4,1]},
     'blocked_matmul': {'left': [[1,2]], 'right': [[3,4],[5,6]], 'workspace_bytes': 16},

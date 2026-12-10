@@ -20,6 +20,7 @@ from omega_parallel import parallel_svd
 from omega_hpc import hpc_matmul
 from omega_hpc_memory import blocked_matmul
 from omega_sparse import sparse_encode, sparse_matvec
+from omega_tensor import tensor_permute, tensor_contract
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -38,7 +39,8 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'quadratic_minimize': ('NEWTON',quadratic_minimize),
               'parallel_svd': ('TITAN',parallel_svd), 'hpc_matmul': ('TITAN',hpc_matmul),
               'blocked_matmul': ('TITAN',blocked_matmul),
-              'sparse_encode': ('TITAN',sparse_encode), 'sparse_matvec': ('TITAN',sparse_matvec)} )
+              'sparse_encode': ('TITAN',sparse_encode), 'sparse_matvec': ('TITAN',sparse_matvec),
+              'tensor_permute': ('TITAN',tensor_permute), 'tensor_contract': ('TITAN',tensor_contract)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
