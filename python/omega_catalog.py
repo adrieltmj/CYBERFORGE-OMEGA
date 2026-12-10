@@ -13,6 +13,11 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'exact_polynomial': {'coefficients':[1,2,3], 'numerator':1, 'denominator':2},
+    'heat_diffusion': {'initial':[0,0,100,0,0], 'steps':20},
+    'bootstrap_mean': {'values':[1,2,3,4,5]},
+    'evaluate_linear': {'train_rows':[[-2],[-1],[0],[1],[2]],'train_targets':[-3,-1,1,3,5],'test_rows':[[-3],[3]],'test_targets':[-5,7]},
+    'batch_statistics': {'samples':[[1,2,3],[4,5,6]]},
     'describe': {'values': [1, 2, 3]},
     'dot': {'left': [1, 2], 'right': [3, 4]},
     'matrix_product': {'left': [[1, 2]], 'right': [[3], [4]]},
@@ -30,7 +35,7 @@ SERVICES = {
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)'],
-    'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks'],
+    'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit'],
     'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel'],
     'ORACLE': ['POST /api/calculate (ORACLE)'],
     'DAEDALUS': ['POST /api/calculate (DAEDALUS)'],
