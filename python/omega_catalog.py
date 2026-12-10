@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'sparse_encode': {'matrix': [[0,3,0],[2,0,-1]]},
+    'sparse_matvec': {'rows': 2, 'cols': 3, 'values': [3,2,-1], 'indices': [1,0,2], 'indptr': [0,1,3], 'vector': [2,4,1]},
     'blocked_matmul': {'left': [[1,2]], 'right': [[3,4],[5,6]], 'workspace_bytes': 16},
     'hpc_matmul': {'left': [[1,2]], 'right': [[3],[4]], 'backend': 'python'},
     'parallel_svd': {'matrices': [[[3,1],[1,3]], [[1,2,3]]], 'workers': 1},

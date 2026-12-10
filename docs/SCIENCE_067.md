@@ -87,3 +87,9 @@ Run python python/omega_platform_check.py --strict to verify SQLite file creatio
 Local validation: Python 3.13.5, Linux x86_64, five tests passed (including actual SQLite and loopback checks), strict command exit 0. Rust CLI absent. No Windows, macOS, Android or GPU hardware tests; full application and CI not executed. Server candidate version updated to 0.70.8; main and Rust package versions unchanged.
 
 Launch after the readiness check: python python/omega_control.py --port 0 (or python3 on installations using that command; py -3 on Windows with the Python launcher). Keep the server bound to loopback and use the exact address displayed.
+
+## 0.71.0 candidate: canonical sparse CSR engine
+
+Adds sparse_encode and sparse_matvec to TITAN (8 credits each). Maximum 128 rows/columns and 2048 nonzeros; values bounded to +/-1e6. Canonical CSR has sorted unique column indices per row, no explicitly stored zeros, and monotone row pointers. Matrix-vector multiplication uses math.fsum without dense reconstruction. Storage figures assume packed float64 and 32-bit indices/pointers; they are theoretical payload bytes, not measured Python RSS, JSON size or actual list allocation. Existing workbench JSON and transfer limits remain; large dense inputs and transfers may be rejected. No native or GPU sparse acceleration yet.
+
+Local Python 3.13.5 validation: 8 standalone tests passed, including 100 seeded dense-reference comparisons. Full registry integration, application and CI not executed. Server candidate version 0.71.0, main and native package versions unchanged.
