@@ -24,6 +24,7 @@ from omega_tensor import tensor_permute, tensor_contract
 from omega_statistics import multivariate_stats, normal_probability, wilson_interval
 from omega_simulation import logistic_growth, monte_carlo_integral
 from omega_ridge import ridge_evaluate
+from omega_scaled_ridge import scaled_ridge_evaluate
 from omega_model_selection import ridge_select
 from omega_solver import adaptive_integral, polynomial_minimize
 from omega_research import research_compare
@@ -51,7 +52,7 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'multivariate_stats': ('CORE',multivariate_stats), 'normal_probability': ('CORE',normal_probability),
               'wilson_interval': ('ORACLE',wilson_interval),
               'logistic_growth': ('COSMOS',logistic_growth), 'monte_carlo_integral': ('COSMOS',monte_carlo_integral),
-              'ridge_evaluate': ('PROMETHEUS',ridge_evaluate),
+              'ridge_evaluate': ('PROMETHEUS',ridge_evaluate), 'scaled_ridge_evaluate': ('PROMETHEUS',scaled_ridge_evaluate),
               'ridge_select': ('PROMETHEUS',ridge_select),
               'adaptive_integral': ('NEWTON',adaptive_integral), 'polynomial_minimize': ('NEWTON',polynomial_minimize),
               'research_compare': ('ATHENA',research_compare),

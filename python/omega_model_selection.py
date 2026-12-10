@@ -2,10 +2,14 @@
 import math
 import random
 from omega_ridge import ridge_evaluate, _dataset, _number
+from omega_scaled_ridge import scaled_ridge_evaluate
 
 
-def ridge_select(train_rows, train_targets, test_rows, test_targets, alphas=None, folds=4, seed=76):
+def ridge_select(train_rows, train_targets, test_rows, test_targets, alphas=None, folds=4, seed=76, standardize=False):
     """Select by pooled out-of-fold RMSE, then refit and evaluate once."""
+    if type(standardize) is not bool:
+        raise ValueError('invalid standardization flag')
+    evaluate = scaled_ridge_evaluate if standardize else ridge_evaluate
     a, y = _dataset(train_rows, train_targets, 112)
     n = len(a)
     b, z = _dataset(test_rows, test_targets, 128, len(a[0]))
@@ -30,14 +34,14 @@ def ridge_select(train_rows, train_targets, test_rows, test_targets, alphas=None
         for valid in splits:
             held = set(valid)
             fit = [i for i in range(n) if i not in held]
-            r = ridge_evaluate([a[i] for i in fit], [y[i] for i in fit],
+            r = evaluate([a[i] for i in fit], [y[i] for i in fit],
                                [a[i] for i in valid], [y[i] for i in valid], alpha)
             errors.extend((p-y[i])**2 for p,i in zip(r['predictions'],valid))
             fold_rmse.append(r['test_metrics']['rmse'])
         scores.append({'alpha':alpha,'cv_rmse':math.sqrt(math.fsum(errors)/n),
                        'fold_rmse':fold_rmse})
     best = min(scores,key=lambda s:(s['cv_rmse'],s['alpha']))
-    return {'method':'seeded-kfold-ridge','seed':seed,'folds':folds,
+    return {'method':'seeded-kfold-standardized-ridge' if standardize else 'seeded-kfold-ridge','seed':seed,'folds':folds,
             'fold_sizes':[len(s) for s in splits],'candidates':scores,
             'selected_alpha':best['alpha'],'selected_cv_rmse':best['cv_rmse'],
-            'evaluation':ridge_evaluate(a,y,b,z,best['alpha'])}
+            'evaluation':evaluate(a,y,b,z,best['alpha'])}

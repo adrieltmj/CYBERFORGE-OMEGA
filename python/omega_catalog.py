@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'scaled_ridge_evaluate': {'train_rows': [[1,100],[2,200],[3,400]], 'train_targets': [2,4,6], 'test_rows': [[4,500]], 'test_targets': [8], 'alpha': 0.1},
     'knowledge_search': {'documents': [{'id': 'note-1', 'title': 'Diffusion thermique', 'text': 'Mesure de température', 'source': 'Exemple local'}], 'query': 'temperature'},
     'research_compare': {'baseline': [10,20,30], 'candidate': [8,20,32]},
     'adaptive_integral': {'coefficients': [0,0,0,0,1], 'lower': 0, 'upper': 1},
