@@ -13,3 +13,6 @@ The research scope is scientific computing and defensive research using syntheti
 
 ## 0.10 matrix engine
 Dense row-major matrices up to 128 by 128. Addition, transpose, identity and compensated multiplication. The CLI and Python adapter allow a combined 256 input scalars per matrix multiplication. No native Python extension yet. The 0.8 archive remains separate. No benchmark speedup is claimed.
+
+## 0.11 scientific acceleration
+The native signal module supports forward and inverse radix-2 FFT up to 16,384 complex samples. Linear systems and Cholesky factorization use the existing bounded matrix representation (up to 128 by 128). The solver rejects near-singular pivots based on row scale; Cholesky requires exact symmetry. The benchmark compares FFT with direct DFT and reports numerical error and timings, without asserting a speedup. These new operations are Rust library APIs; Python bindings remain future work.
