@@ -55,3 +55,6 @@ DenseNetwork uses the existing TensorTape for dense matrix operations, tanh hidd
 
 ## 0.24 Transformer inference foundation
 A CPU-only reference implementation of scaled dot-product attention, causal masking, sinusoidal position encoding, multi-head attention with seeded Q/K/V/O projections, residual connections, non-affine layer normalization and a width-doubling GELU feed-forward layer. Bounds: 64 sequence positions, model width 32, head count dividing width; input and intermediate attention values must respect numeric bounds. The maximum block uses 8192 initialized matrix weights. No gradients, learned embeddings, language model head, tokenizer, checkpoint persistence or GPU support. Eleven new local tests passed and published blobs match the locally tested sources. CI remains manual.
+
+## 0.25 language baseline
+Immutable character bigram counts trained from bounded text, add-one smoothing, fixed vocabulary, deterministic sampling and validated JSON roundtrip. Evaluation reports negative log-likelihood and perplexity against uniform prediction. No Transformer training, subword tokenizer or natural-language understanding. The 10 focused tests passed locally and both published blobs match the tested files. See QUALITY_GATES.md for the 1.0 acceptance criteria. Full CI remains manual and pending.
