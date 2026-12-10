@@ -1,0 +1,163 @@
+"""Loopback-only scientific control bus for the cockpit and structured plans."""
+import argparse
+import hashlib
+import json
+import math
+import os
+import sqlite3
+import time
+from contextlib import closing
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
+
+STUDIO = Path(__file__).resolve().parents[1] / 'studio'
+MAX_BODY = 65536
+RETENTION = 64
+
+
+class ReportStore:
+    def __init__(self, path):
+        self.path = path
+        with closing(self.connect()) as db, db:
+            db.execute('CREATE TABLE IF NOT EXISTS omega_reports (seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL, digest TEXT NOT NULL)')
+
+    def connect(self):
+        db = sqlite3.connect(self.path, timeout=5)
+        db.execute('PRAGMA max_page_count=8192')
+        return db
+
+    def save(self, kind, value):
+        if kind not in ('mission', 'plan') or (kind == 'plan' and not verify_report(value)):
+            raise ValueError('invalid report')
+        payload = canonical(value)
+        digest = hashlib.sha256(payload.encode()).hexdigest()
+        with closing(self.connect()) as db, db:
+            db.execute('INSERT INTO omega_reports(kind,payload,digest) VALUES (?,?,?)', (kind,payload,digest))
+            db.execute('DELETE FROM omega_reports WHERE kind=? AND seq NOT IN (SELECT seq FROM omega_reports WHERE kind=? ORDER BY seq DESC LIMIT ?)', (kind,kind,RETENTION))
+        return value
+
+    def history(self, kind):
+        if kind not in ('mission', 'plan'):
+            raise ValueError('invalid report kind')
+        with closing(self.connect()) as db:
+            rows = db.execute('SELECT payload,digest FROM omega_reports WHERE kind=? ORDER BY seq DESC LIMIT ?', (kind,RETENTION)).fetchall()
+        result = []
+        for payload,digest in reversed(rows):
+            if hashlib.sha256(payload.encode()).hexdigest() != digest:
+                raise ValueError('report checksum mismatch')
+            value = json.loads(payload)
+            if kind == 'plan' and not verify_report(value):
+                raise ValueError('plan checksum mismatch')
+            result.append(value)
+        return result
+
+
+def nums(s):
+    if not isinstance(s,str) or len(s)>4000 or not s.strip():
+        raise ValueError('invalid numeric input')
+    return vector([float(x) for x in s.replace(',',' ').split()])
+
+
+def groups(s):
+    parts=s.split(';')
+    if len(parts)!=2:
+        raise ValueError('expected two groups')
+    return [nums(x) for x in parts]
+
+
+def calculate(module, s):
+    if not isinstance(s,str) or len(s)>4000:
+        raise ValueError('invalid input')
+    if module=='CORE':
+        a=nums(s); r=describe(a)
+        return dict(n=r['count'],moyenne=r['mean'],variance=r['variance'],min=min(a),max=max(a))
+    if module=='TITAN':
+        a,b=groups(s)
+        return dict(produit=dot(a,b)['dot'],normeA=math.hypot(*a),normeB=math.hypot(*b))
+    if module=='NEWTON':
+        a,b=groups(s)
+        if len(b)!=1: raise ValueError('expected one x')
+        r=polynomial(a[::-1],b[0])
+        return dict(evaluation=r['value'],derivee=r['derivative'])
+    if module=='PROMETHEUS':
+        a=nums(s); top=max(a); e=[math.exp(x-top) for x in a]; total=math.fsum(e)
+        return dict(probabilites=[x/total for x in e])
+    if module=='COSMOS':
+        a=nums(s)
+        if len(a)==2 and a[0]>=0: return dict(energieJ=.5*a[0]*a[1]**2)
+    if module=='MIRAGE':
+        a=nums(s)
+        if len(a)==2 and min(a)>0:
+            w=math.sqrt(a[1]/a[0]); return dict(pulsation_rad_s=w,periode_s=2*math.pi/w,frequence_Hz=w/(2*math.pi))
+    if module=='ORACLE':
+        a=nums(s)
+        if len(a)==3:
+            d=abs(a[0]+a[1]-a[2]); return dict(ecart=d,coherent=d<=1e-9*max(1,abs(a[2])))
+    if module=='DAEDALUS': return dict(caracteres=len(s),mots=len(s.split()),lignes=len(s.split('\n')))
+    if module=='SPECTRE': return dict(sha256=hashlib.sha256(s.encode()).hexdigest())
+    if module=='ATHENA': return dict(note='Rapports disponibles dans SQLite')
+    raise ValueError('unsupported operation or parameters')
+
+
+class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup(); self.connection.settimeout(5)
+
+    def respond(self, status, body, html=False):
+        data=body if html else json.dumps(body,ensure_ascii=False,allow_nan=False).encode()
+        self.send_response(status)
+        for key,value in {'Content-Type':('text/html' if html else 'application/json')+'; charset=utf-8','Content-Length':str(len(data)),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}.items():
+            self.send_header(key,value)
+        self.end_headers(); self.wfile.write(data)
+
+    def allowed(self, post=False):
+        host=f'127.0.0.1:{self.server.server_port}'; origin=self.headers.get('Origin')
+        return self.headers.get('Host')==host and origin in (('http://'+host,) if post else (None,'http://'+host)) and self.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site')
+
+    def do_GET(self):
+        if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
+        try:
+            if self.path in ('/','/workbench'):
+                return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
+            if self.path=='/api/status':
+                return self.respond(200,dict(backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission'))))
+            if self.path in ('/api/history','/api/plans'):
+                return self.respond(200,self.server.store.history('mission' if self.path=='/api/history' else 'plan'))
+            self.respond(404,{'error':'Route inconnue'})
+        except (ValueError,OSError,sqlite3.Error): self.respond(500,{'error':'Lecture ou intégrité du stockage impossible'})
+
+    def do_POST(self):
+        if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
+        try:
+            n=int(self.headers.get('Content-Length','-1'))
+            if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
+            p=json.loads(self.rfile.read(n))
+            if self.path=='/api/calculate':
+                if not isinstance(p,dict) or set(p)!={'module','input'}: raise ValueError('invalid request')
+                start=time.perf_counter(); r=calculate(p['module'],p['input'])
+                return self.respond(200,dict(module=p['module'],result=r,ms=(time.perf_counter()-start)*1000,backend='Python'))
+            if self.path=='/api/plan': return self.respond(200,self.server.store.save('plan',run_plan(p)))
+            if self.path=='/api/report':
+                if not isinstance(p,list) or not 1<=len(p)<=8 or any(not isinstance(i,dict) or set(i)!={'module','input'} for i in p): raise ValueError('invalid mission')
+                r=dict(date=datetime.now(timezone.utc).isoformat(),backend='python',results=[dict(module=i['module'],result=calculate(i['module'],i['input'])) for i in p])
+                return self.respond(200,self.server.store.save('mission',r))
+            self.respond(404,{'error':'Route inconnue'})
+        except (ValueError,TypeError,ArithmeticError,RecursionError): self.respond(400,{'error':'Paramètres ou budget invalides'})
+        except sqlite3.Error: self.respond(500,{'error':'Stockage indisponible'})
+
+    def log_message(self,*args): pass
+
+
+def create_server(port, path):
+    store=ReportStore(path)
+    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic()
+    return server
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(); parser.add_argument('--port',type=int,default=8765); parser.add_argument('--db',default='omega-studio.sqlite3'); args=parser.parse_args()
+    with create_server(args.port,args.db) as server:
+        print(f'OMEGA Studio : http://127.0.0.1:{server.server_port}',flush=True)
+        server.serve_forever()
