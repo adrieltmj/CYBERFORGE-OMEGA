@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'ridge_select': {'train_rows': [[-2],[-1],[0],[1],[2]], 'train_targets': [-3,-1,1,3,5], 'test_rows': [[-3],[3]], 'test_targets': [-5,7], 'alphas': [0.01,0.1,1,10]},
     'ridge_evaluate': {'train_rows': [[-2],[-1],[0],[1],[2]], 'train_targets': [-3,-1,1,3,5], 'test_rows': [[-3],[3]], 'test_targets': [-5,7], 'alpha': 0.1},
     'logistic_growth': {'initial': 0.1},
     'monte_carlo_integral': {'coefficients': [0,0,1], 'samples': 4096, 'seed': 74},
