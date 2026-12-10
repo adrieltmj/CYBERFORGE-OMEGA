@@ -1,7 +1,8 @@
 """Discoverable, read-only catalogue of implemented local scientific capabilities."""
 import copy
 import inspect
-from omega_workbench import OPERATIONS, VERSION, validate_plan
+from omega_operations import OPERATIONS, SIGNATURES, bind_parameters
+from omega_workbench import VERSION, validate_plan
 
 MODULES = {
     'CORE': 'Calcul statistique', 'TITAN': 'Calcul matriciel et benchmarks',
@@ -55,9 +56,9 @@ def catalog():
     modules = {key: dict(id=key, title=title, operations=[], services=SERVICES[key][:])
                for key, title in MODULES.items()}
     for name, (module, function) in sorted(OPERATIONS.items()):
-        signature = inspect.signature(function)
+        signature = SIGNATURES[name]
         example = copy.deepcopy(EXAMPLES[name])
-        signature.bind(**example)
+        bind_parameters(name, example)
         plan = validate_plan([dict(id='example', operation=name, parameters=example)])
         modules[module]['operations'].append(dict(name=name, parameters=[
             dict(name=p.name, required=p.default is inspect.Parameter.empty)
