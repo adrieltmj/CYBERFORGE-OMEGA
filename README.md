@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.25 language baseline and product quality gates
+## 0.26 trainable contextual language baseline
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 85 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 95 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -167,3 +167,14 @@ PYTHONPATH=python python -c "from prometheus_language import BigramModel; m=Bigr
 ```
 
 Ten focused tests passed locally in 0.002 seconds. On the separate but periodic six-transition test sequence, perplexity was 1.019868 vs 3 for uniform prediction. This is not a natural-language benchmark. The two published Git blob hashes match the tested files. Full workspace validation remains pending. See [product quality gates](docs/QUALITY_GATES.md) for measurable release criteria. GitHub Actions remains manual.
+
+## PROMETHEUS contextual language model (0.26)
+
+A trainable linear softmax character model with position-specific weights, context of 1–4 characters, a vocabulary of 2–16 characters, deterministic SGD, validated JSON state and seeded generation. It trains a copy and rejects unknown characters. Maximum 1040 parameters, 4096 input characters, 200 epochs and 128 generated characters, subject to a combined work budget. This is not a Transformer, recurrent network or conversational model.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_context.py" -v
+PYTHONPATH=python python -c "from prometheus_context import ContextModel; m=ContextModel(list('abc')).train('abac'*50,epochs=20); print(m.evaluate('bacabacaba')); print(m.generate('ba',20))"
+```
+
+Ten focused local tests passed in 0.026 s. On eight next-character predictions from a separate synthetic sequence sharing the training pattern, perplexity was 1.0039273 vs 1.4489997 for add-one-smoothed bigram counts and 3 for uniform prediction. This is a controlled pattern-learning demonstration, not a natural-language benchmark or independent corpus. The two published Git blob hashes match the locally tested files. Full workspace validation remains pending; CI remains manual.
