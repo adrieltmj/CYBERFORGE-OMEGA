@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'logistic_growth': {'initial': 0.1},
+    'monte_carlo_integral': {'coefficients': [0,0,1], 'samples': 4096, 'seed': 74},
     'multivariate_stats': {'rows': [[1,2],[2,4],[3,6]]},
     'normal_probability': {'x': 1.96},
     'wilson_interval': {'successes': 50, 'trials': 100},
