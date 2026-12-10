@@ -12,7 +12,7 @@ from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean,
 
 from omega_deep_eval import dense_evaluate
 
-VERSION = '0.42.0'
+VERSION = '0.43.0'
 
 
 def number(x, limit=1e6):
