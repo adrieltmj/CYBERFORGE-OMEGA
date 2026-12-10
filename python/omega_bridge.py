@@ -31,3 +31,39 @@ def summarize(values, executable=None):
                        for v in result.values())):
         raise ValueError("invalid kernel response")
     return result
+
+def matmul(left, right, executable=None):
+    """Multiply two small rectangular matrices through the local Rust CLI."""
+    def matrix(rows):
+        rows = list(islice(iter(rows), 129))
+        if not 1 <= len(rows) <= 128:
+            raise ValueError("invalid row count")
+        rows = [list(islice(iter(row), 129)) for row in rows]
+        width = len(rows[0])
+        if not 1 <= width <= 128 or any(len(row) != width for row in rows):
+            raise ValueError("invalid or ragged matrix")
+        data = [float(value) for row in rows for value in row]
+        if not all(math.isfinite(value) for value in data):
+            raise ValueError("nonfinite matrix")
+        return len(rows), width, data
+
+    r, k, a = matrix(left)
+    k2, c, b = matrix(right)
+    if k != k2 or len(a) + len(b) > MAX_CLI_SAMPLES:
+        raise ValueError("incompatible dimensions or CLI sample limit exceeded")
+    if executable is None:
+        suffix = ".exe" if os.name == "nt" else ""
+        executable = Path(__file__).resolve().parents[1] / "target" / "release" / ("cyberforge-omega" + suffix)
+    completed = subprocess.run(
+        [str(Path(executable).resolve()), "matmul", str(r), str(k), str(c),
+         *(repr(v) for v in a + b)],
+        check=True, capture_output=True, text=True, timeout=10,
+    )
+    result = json.loads(completed.stdout)
+    if (not isinstance(result, dict)
+            or result.get("rows") != r or result.get("cols") != c
+            or not isinstance(result.get("values"), list)
+            or len(result["values"]) != r*c
+            or not all(type(v) in (float, int) and math.isfinite(v) for v in result["values"])):
+        raise ValueError("invalid kernel response")
+    return [result["values"][i*c:(i+1)*c] for i in range(r)]
