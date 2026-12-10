@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.27 byte-pair tokenization and embeddings
+## 0.28 differentiable attention foundation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 107 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -189,3 +189,13 @@ PYTHONPATH=python python -c "from prometheus_tokens import BytePairTokenizer; t=
 ```
 
 All 12 new tests passed locally in 0.006 seconds. The two published Git blob hashes match the tested files. No new mandatory dependencies. Arbitrary token sequences may not form valid UTF-8 and are rejected by strict decoding. Full workspace and hardware validation remain pending. CI remains manual.
+
+## PROMETHEUS trainable attention (0.28)
+
+AttentionTape extends TensorTape with transpose, scaling and stable row softmax with optional causal masking. AttentionLayer provides trainable single-head Q/K/V projections on numeric sequences, with Adam and mean squared error. It supports up to 16 positions and width 8 (192 parameters), subject to a combined work budget. It trains a copy of the original layer. No new mandatory dependency.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_trainable_attention.py" -v
+```
+
+Local verification: 28 tests passed in 0.231 s, including eight new attention tests and twenty tensor/deep-network regressions. Finite differences verify every Q/K/V parameter gradient of a small layer. On a three-position synthetic training sequence, 100 epochs reduced MSE from 1.287495677 to 0.001222909. This is a training demonstration, not a held-out benchmark. Both new published Git blobs match the tested files. Single-head CPU only, no integrated language model or checkpoint persistence. Full workspace validation pending; CI remains manual.
