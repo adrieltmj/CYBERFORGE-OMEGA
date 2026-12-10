@@ -5,6 +5,7 @@ from omega_primitives import number, vector, describe, dot, polynomial, oscillat
 from omega_operations import OPERATIONS, bind_parameters
 from omega_resources import MAX_CREDITS, enforce_budget
 from omega_exchange import validate_reference, resolve_reference
+from omega_report_check import valid_report_structure
 
 VERSION = '0.47.0'
 
@@ -77,6 +78,7 @@ def verify_report(envelope):
     if not isinstance(envelope,dict) or set(envelope)!={'report','sha256'}:
         return False
     try:
-        return hashlib.sha256(canonical(envelope['report']).encode()).hexdigest()==envelope['sha256']
+        return (valid_report_structure(envelope['report'])
+                and hashlib.sha256(canonical(envelope['report']).encode()).hexdigest()==envelope['sha256'])
     except (ValueError,TypeError,ArithmeticError):
         return False

@@ -52,6 +52,14 @@ class WorkbenchTests(unittest.TestCase):
         r=run_plan([item('a','describe',values=[1])]); r['report']['results'][0]['result']['mean']=9
         self.assertFalse(verify_report(r))
 
+    def test_rehashed_invalid_structure(self):
+        import hashlib
+        from omega_workbench import canonical
+        r = run_plan([item('a','describe',values=[1])])
+        r['report']['results'][0]['id'] = 'different'
+        r['sha256'] = hashlib.sha256(canonical(r['report']).encode()).hexdigest()
+        self.assertFalse(verify_report(r))
+
     def test_limits(self):
         with self.assertRaises(ValueError): run_plan([item('a','describe',values=[float('nan')])])
         r=run_plan([item('a','describe',values=[0]*129)])
