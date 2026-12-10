@@ -3,6 +3,7 @@ import math
 import platform
 import statistics
 import time
+from omega_hpc_native import native_matmul, native_module
 
 
 def _numpy():
@@ -39,6 +40,8 @@ def hpc_matmul(left, right, backend='python'):
         if np is None:
             raise ValueError('NumPy backend unavailable')
         values = (np.asarray(a, dtype=np.float64) @ np.asarray(b, dtype=np.float64)).tolist()
+    elif backend == 'rust-native':
+        values = native_matmul(a,b)
     else:
         raise ValueError('unknown backend')
     if any(not math.isfinite(x) for row in values for x in row):
@@ -56,8 +59,9 @@ def compare_cpu(size=32, repeats=5):
     b = [[((i*11+j*7)%29-14)/8 for j in range(size)] for i in range(size)]
     reference = hpc_matmul(a,b)['values']
     cases = []
-    for backend in ('python','numpy'):
-        if backend == 'numpy' and _numpy() is None:
+    for backend in ('python','numpy','rust-native'):
+        if ((backend == 'numpy' and _numpy() is None)
+                or (backend == 'rust-native' and native_module() is None)):
             cases.append({'backend': backend, 'status': 'unavailable'})
             continue
         hpc_matmul(a,b,backend)

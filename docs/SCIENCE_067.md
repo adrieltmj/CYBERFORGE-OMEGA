@@ -37,3 +37,9 @@ Local targeted suite: 40/40, including 7 new parallel tests and an actual two-wo
 TITAN exposes hpc_matmul with explicit Python or optional NumPy float64 matrix multiplication (maximum 64 by 64 inputs, 8 fixed credits). The default Python backend needs no extra package; selecting an unavailable NumPy backend fails explicitly. Existing plan size, report size and transfer limits still apply. Benchmarking stays separate from the deterministic plan operation registry. No SIMD implementation or GPU claim.
 
 Reproduce: python python/omega_hpc.py --size 64 --repeats 7. Local x86_64 Python 3.13.5 test: 7/7 unit tests passed; median Python 12.921288 ms and NumPy 1.156203 ms, maximum absolute difference 0 for this deterministic binary-fraction fixture. About 11.2x on this run only, not a universal speedup or general floating-point accuracy guarantee. Includes input conversion and output conversion, excludes comparison and warmup. Full checkout integration, native Android and CI remain pending.
+
+## 0.70.2 optional in-process Rust backend
+
+The existing PyO3 extension's matmul is available through hpc_matmul(..., backend='rust-native'), without spawning the CLI or changing the scientific registry. Inputs retain the 64-by-64 budget and finite numeric checks. Missing extension or invalid native output raises an explicit error. CPU comparisons now report Python, NumPy and Rust native availability separately. The Rust kernel and extension build are unchanged. No new required package.
+
+Build optional extension: python -m pip install ./bindings/python. Then run python python/omega_hpc.py --size 64 --repeats 7. Local adapter validation: 5 tests passed, 1 skipped because omega_native is not installed. Routing tests are included but not yet executed. Rust compilation, native performance and full integration/CI remain unverified; no native speedup claimed.
