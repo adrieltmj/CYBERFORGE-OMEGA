@@ -19,11 +19,12 @@ from omega_catalog import catalog
 from omega_knowledge import search_reports, predict_saved
 from omega_registry import ModelRegistry
 from omega_titan import capabilities, compare_backends
+from omega_atlas import analyze_plan
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.45.0"
+RELEASE = "0.46.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -187,6 +188,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(200,check_update(RELEASE))
                 except (OSError,ValueError):
                     return self.respond(503,{'error':'Version distante indisponible'})
+            if self.path=='/api/plan/analyze': return self.respond(200,analyze_plan(p))
+            if self.path=='/api/jobs/priority':
+                if not isinstance(p,dict) or set(p)!={'id','priority'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.tasks.prioritize(p['id'],p['priority']))
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.enqueue(p))
             if self.path=='/api/jobs/run':
                 if p!={}: raise ValueError('invalid request')
