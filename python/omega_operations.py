@@ -14,6 +14,8 @@ from omega_qr import least_squares
 from omega_interpolation import linear_interpolate
 from omega_spectral import symmetric_eigen
 from omega_svd import compact_svd
+from omega_inverse import pseudo_inverse, matrix_diagnostics
+from omega_optimize import quadratic_minimize
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -27,7 +29,9 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'polynomial_integral': ('NEWTON',polynomial_integral),
               'polynomial_root': ('NEWTON',polynomial_root),
               'least_squares': ('NEWTON',least_squares), 'linear_interpolate': ('NEWTON',linear_interpolate),
-              'symmetric_eigen': ('NEWTON',symmetric_eigen), 'compact_svd': ('NEWTON',compact_svd)} )
+              'symmetric_eigen': ('NEWTON',symmetric_eigen), 'compact_svd': ('NEWTON',compact_svd),
+              'pseudo_inverse': ('NEWTON',pseudo_inverse), 'matrix_diagnostics': ('NEWTON',matrix_diagnostics),
+              'quadratic_minimize': ('NEWTON',quadratic_minimize)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 

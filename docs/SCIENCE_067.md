@@ -19,3 +19,9 @@ Local targeted validation: eight unit tests and 150 seeded symmetric matrices of
 One-sided Jacobi rotations, for rectangular real matrices up to 16 by 16, finite entries within +/-1e6. Supports nonzero scales at least 1e-150 and zero matrices. At most 80 sweeps; returns retained singular triplets sorted descending, with numerical rank and relative rank cutoff (16 machine epsilons times maximum dimension times largest singular value). U has m rows and rank columns, Vt has rank rows and n columns. No complete null-space basis. Reconstruction and orthogonality diagnostics must pass the implemented tolerances. This is not a certified accuracy bound. Registered operation compact_svd, 8 fixed credits.
 
 Local validation: 8 unit tests and 180 seeded comparisons against numpy.linalg.svd (seed 673, random shapes 1–16, including dependent columns). Maximum absolute retained singular value error 9.769962616701378e-15, maximum scaled reconstruction residual 8.1601392309949e-15, maximum orthogonality error 5.567676311310499e-14. NumPy is a test reference only. Full integrated suite and CI remain pending. No pseudoinverse or accelerated backend in this increment.
+
+## 0.67.4–0.68 numerical inverse and optimization
+
+Truncated Moore-Penrose pseudoinverse and condition diagnostics reuse compact SVD; rank-deficient matrices have no finite reported full condition number. Conjugate-gradient quadratic minimization accepts symmetric numerically positive-definite matrices up to 16 by 16, bounded inputs, at most 128 iterations, and relative residual tolerance from 1e-12 to 1e-3. It reports convergence rather than promising it. All three registered operations cost 8 fixed credits. These are bounded scientific reference implementations, not accelerated production solvers.
+
+Local targeted unit suite rerun: 33/33 (9 new). Full checkout integration and CI remain pending.
