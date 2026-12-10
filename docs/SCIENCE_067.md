@@ -25,3 +25,9 @@ Local validation: 8 unit tests and 180 seeded comparisons against numpy.linalg.s
 Truncated Moore-Penrose pseudoinverse and condition diagnostics reuse compact SVD; rank-deficient matrices have no finite reported full condition number. Conjugate-gradient quadratic minimization accepts symmetric numerically positive-definite matrices up to 16 by 16, bounded inputs, at most 128 iterations, and relative residual tolerance from 1e-12 to 1e-3. It reports convergence rather than promising it. All three registered operations cost 8 fixed credits. These are bounded scientific reference implementations, not accelerated production solvers.
 
 Local targeted unit suite rerun: 33/33 (9 new). Full checkout integration and CI remain pending.
+
+## 0.69.1 bounded parallel SVD batches
+
+TITAN runs up to four independent compact SVD jobs in stable input order. The default is serial; requesting multiple workers opts into a local spawn-based process pool, bounded by available CPUs, job count and a maximum of four processes. Invalid numeric budgets are rejected before dispatch; solver-level errors are isolated per job. Backend failures are surfaced, not silently hidden. The worker limit is not a measurement of actual simultaneous CPU usage. No speedup, distributed computing, Android support or GPU acceleration is claimed. Fixed registry cost: 8 credits (existing policy maximum, not a measured runtime estimate).
+
+Local targeted suite: 40/40, including 7 new parallel tests and an actual two-worker process pool comparison against serial results. Full checkout integration and CI remain pending.

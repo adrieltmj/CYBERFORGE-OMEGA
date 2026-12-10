@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'parallel_svd': {'matrices': [[[3,1],[1,3]], [[1,2,3]]], 'workers': 1},
     'pseudo_inverse': {'matrix': [[1,2],[2,4]]},
     'matrix_diagnostics': {'matrix': [[4,0],[0,2]]},
     'quadratic_minimize': {'matrix': [[4,1],[1,3]], 'rhs': [1,2]},
