@@ -251,3 +251,7 @@ Actual local execution: 7/7 unit tests passed (0.018 s); strict readiness return
 ## 0.90.9 candidate: scientific regression and release test coverage
 
 Local verified subset of 68 files: 237 Python tests collected, 234 passed, 3 skipped (two CUDA, one native extension), no failures. 34 of 82 test modules run, remaining 48 unexecuted. Manual release workflow adds three Studio JavaScript test files. See SCIENCE_VALIDATION_0909.md for scope and pending gates. No CI dispatch, no complete release certification; main unchanged.
+
+## 0.90.10 candidate: scientific release metadata and distribution preparation
+
+Separate Studio, Rust, native binding and report schema versions; static read-only metadata verification with seven isolated tests passed. Manual release gate and current candidate documentation added. No packaged release or full certification. See SCIENCE_DISTRIBUTION_0910.md.
