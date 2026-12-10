@@ -1,10 +1,10 @@
 """Bounded local scientific workbench: typed operations and reproducible reports."""
 import hashlib
 import json
-import math
 from omega_primitives import number, vector, describe, dot, polynomial, oscillator, metrics
 from omega_operations import OPERATIONS, bind_parameters
 from omega_resources import MAX_CREDITS, enforce_budget
+from omega_exchange import validate_reference, resolve_reference
 
 VERSION = '0.47.0'
 
@@ -30,8 +30,7 @@ def validate_plan(plan):
             raise ValueError('invalid ID, operation or parameters')
         for v in params.values():
             if isinstance(v,dict) and '$ref' in v:
-                if set(v)!={'$ref','field'} or not isinstance(v['$ref'],str) or v['$ref'] not in seen or not isinstance(v['field'],str) or not 1<=len(v['field'])<=64:
-                    raise ValueError('invalid earlier result reference')
+                validate_reference(v, seen)
         seen.add(key)
     return plan
 
@@ -56,10 +55,7 @@ def _run_validated_plan(plan, events=None, run=None):
             params={}
             for k,v in item['parameters'].items():
                 if isinstance(v,dict) and '$ref' in v:
-                    source=prior.get(v['$ref'],{}).get(v['field'])
-                    if type(source) not in (int,float) or not math.isfinite(source):
-                        raise ValueError('unavailable numeric scalar reference')
-                    v=source
+                    v=resolve_reference(v, prior)
                 params[k]=v
             bind_parameters(item['operation'], params)
             result=func(**params); canonical(result)
