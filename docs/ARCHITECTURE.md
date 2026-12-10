@@ -178,3 +178,6 @@ A fixed read-only per-operation credit mapping covers the scientific registry. A
 
 ## 0.65 typed numerical interoperability
 The bounded reference resolver distinguishes legacy/scalar, vector and rectangular matrix transfers from successful earlier results. Explicit array references are validated and copied before the destination solver validates its inputs. The ATLAS form and dependency graph preserve the reference kind. Existing report hashes for reference-free example plans and API schemas remain unchanged; no runtime extension loading, arbitrary object transfer or parallel execution. Local suite: 152 tests passed; JS syntax and three mocked-browser viewport checks passed. Static analysis validates signatures and dependencies, not output shapes in advance. CI remains manual.
+
+## 0.66 NEWTON bounded polynomial calculus
+Three allowlisted numerical operations add first/second derivatives, refined Simpson integration and bracketed Newton/bisection root search. All reuse the existing registry, typed parameter exchange, credit policy and report format. Numerical error and convergence diagnostics are explicit; they do not certify exact roots or rigorous error bounds. Local Python suite: 157 passed, with all 17 previous catalogue examples, reports and analyses unchanged. Browser/device and native acceleration validation remain open. CI remains manual.
