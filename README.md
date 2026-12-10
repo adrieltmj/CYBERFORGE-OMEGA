@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.47 COSMOS finite-difference physics
+## 0.48 AEGIS verified local backups
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -336,3 +336,23 @@ Validation: 117 tests in the targeted Python copy passed in 3.023 s, including f
 Two additional bounded CPU operations are available through the existing catalogue and plan runner. heat_grid uses explicit finite differences on rectangular arrays of 3–16 rows and columns, fixed boundary values, a diffusion ratio in (0, 0.25] and 1–256 steps. wave_line uses a second-order finite difference scheme with zero endpoint displacement and initial velocity, 3–128 samples, a Courant number in (0, 1] and 1–512 steps. It reports a dimensionless discrete energy invariant, not a physical energy in joules. Results are JSON arrays in the existing laboratory, not dedicated interactive plots. The report and server version are 0.47.0. Existing report checksums remain readable.
 
 Local validation: 123 targeted Python tests passed in 3.502 s, including six new tests for thermal reference values, boundaries, constant fields, a discrete sinusoidal wave mode, energy drift below 1e-12 in the tested examples, invalid inputs and plan integration. The catalogue exercises all 17 examples. Five published code/test hashes match tested local files. No new dependencies or CI dispatch. Native Rust, GPU, browser/device and full repository validation remain pending. These are limited numerical reference solvers, not a general multiphysics or particle simulation engine.
+
+## AEGIS verified local backups (0.48)
+
+After initializing the database using Studio, stop the server and run:
+
+```sh
+python python/omega_backup.py snapshot omega-studio.sqlite3 omega-backup.sqlite3
+python python/omega_backup.py verify omega-backup.sqlite3
+```
+
+To restore into a new file without overwriting the current database:
+
+```sh
+python python/omega_backup.py snapshot omega-backup.sqlite3 omega-restored.sqlite3
+python python/omega_control.py --db omega-restored.sqlite3 --next-port
+```
+
+Use a new destination filename for each snapshot. The CLI uses SQLite's backup API, read-only source access, exclusive destination creation, a 64 MiB database budget and a backup progress deadline. It verifies quick_check, report checksums and retention, queued task payloads and priorities, and registered model fingerprints. Failed verification removes the new destination; an abrupt process termination can leave an incomplete file, so verify before reuse. The tool expects the current initialized schema and trusted local filesystem; it is not encryption, authenticity verification, a forensic validator, or a full security audit. No new HTTP route or remote access. Keep backups private and outside version control. Report schema remains 0.47.0.
+
+Local validation: 129 targeted Python tests passed in 4.491 s, including six new tests for snapshot/reopen, restoration to a new file, existing destination protection, report/task/model corruption and missing source. Three changed code/test blob hashes match the tested files. Android, native Rust, GPU, browser and repository-wide validation remain pending. CI stays manual.
