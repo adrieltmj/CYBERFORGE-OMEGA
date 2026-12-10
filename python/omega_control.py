@@ -14,11 +14,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from omega_telemetry import Telemetry
 from omega_updates import check_update
+from omega_benchmark import benchmark
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.37.0"
+RELEASE = "0.38.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -144,6 +145,9 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','-1'))
             if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
             p=json.loads(self.rfile.read(n))
+            if self.path=='/api/benchmark':
+                if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
+                return self.respond(200,benchmark(p['repeats']))
             if self.path=='/api/update-check':
                 if p!={}: raise ValueError('invalid request')
                 try:
