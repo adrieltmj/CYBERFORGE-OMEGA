@@ -8,8 +8,9 @@ from prometheus_math import binary_metrics
 from omega_matrix import matrix_product
 from omega_numerics import linear_system, damped_oscillator
 from prometheus_resume import linear_fit
+from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean, evaluate_linear, batch_statistics
 
-VERSION = '0.40.0'
+VERSION = '0.41.0'
 
 
 def number(x, limit=1e6):
@@ -78,7 +79,10 @@ def metrics(labels, probabilities):
 OPERATIONS = {'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
               'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
-              'linear_system': ('NEWTON',linear_system), 'damped_oscillator': ('COSMOS',damped_oscillator), 'linear_fit': ('PROMETHEUS',linear_fit)}
+              'linear_system': ('NEWTON',linear_system), 'damped_oscillator': ('COSMOS',damped_oscillator), 'linear_fit': ('PROMETHEUS',linear_fit),
+              'exact_polynomial': ('NEWTON',exact_polynomial), 'heat_diffusion': ('COSMOS',heat_diffusion),
+              'bootstrap_mean': ('ORACLE',bootstrap_mean), 'evaluate_linear': ('PROMETHEUS',evaluate_linear),
+              'batch_statistics': ('TITAN',batch_statistics)}
 
 
 def canonical(value):
@@ -100,6 +104,10 @@ def validate_plan(plan):
         key, op, params = item['id'],item['operation'],item['parameters']
         if not isinstance(key,str) or not 1<=len(key)<=64 or key in seen or not isinstance(op,str) or op not in OPERATIONS or not isinstance(params,dict):
             raise ValueError('invalid ID, operation or parameters')
+        for v in params.values():
+            if isinstance(v,dict) and '$ref' in v:
+                if set(v)!={'$ref','field'} or not isinstance(v['$ref'],str) or v['$ref'] not in seen or not isinstance(v['field'],str) or not 1<=len(v['field'])<=64:
+                    raise ValueError('invalid earlier result reference')
         seen.add(key)
     return plan
 
@@ -107,11 +115,20 @@ def validate_plan(plan):
 def run_plan(plan):
     """Run only listed operations; return ordered results and content fingerprint."""
     plan = validate_plan(plan)
-    results=[]
+    results=[]; prior={}
     for item in plan:
         module,func=OPERATIONS[item['operation']]
         try:
-            result=func(**item['parameters']); canonical(result)
+            params={}
+            for k,v in item['parameters'].items():
+                if isinstance(v,dict) and '$ref' in v:
+                    source=prior.get(v['$ref'],{}).get(v['field'])
+                    if type(source) not in (int,float) or not math.isfinite(source):
+                        raise ValueError('unavailable numeric scalar reference')
+                    v=source
+                params[k]=v
+            result=func(**params); canonical(result)
+            prior[item['id']]=result
             record={'status':'ok','result':result}
         except (ValueError,TypeError,ArithmeticError):
             record={'status':'error','error':'invalid parameters or numeric budget'}
