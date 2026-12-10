@@ -1,6 +1,7 @@
 """Bounded dense classifier experiment with separate training and test rows."""
 import math
 from prometheus_deep import DenseNetwork
+from omega_knowledge import export_model
 
 
 def dense_evaluate(widths, train_rows, train_labels, test_rows, test_labels,
@@ -31,4 +32,4 @@ def dense_evaluate(widths, train_rows, train_labels, test_rows, test_labels,
     trained=model.train(train,train_labels,epochs=epochs,rate=rate,seed=seed)
     return {'architecture':widths[:],'parameter_count':len(trained.parameters),'epochs':epochs,'seed':seed,
             'training_before':before,'training_after':evaluate(trained,train,train_labels),
-            'test':evaluate(trained,test,test_labels),'test_count':len(test)}
+            'test':evaluate(trained,test,test_labels),'test_count':len(test),'model':export_model(trained)}
