@@ -38,6 +38,8 @@ jobs:
       - run: cargo +stable test --workspace --all-targets
       - run: cargo +stable clippy --workspace --all-targets -- -D warnings
       - run: cargo +stable build --workspace --release
+      - name: Inventory scientific CPU vector capabilities
+        run: cargo +stable run --release --example simd_capabilities
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
