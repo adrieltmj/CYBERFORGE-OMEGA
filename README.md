@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.17 optional tensor computing
+## 0.18 neural intelligence foundation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 10 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -29,7 +29,7 @@ cargo run -- matmul 1 2 1 2 3 4 5
 python -m unittest discover -s python -p "test_*.py"
 ```
 
-The Python 0.8 research prototype is partially imported (science module only); other modules and the historical test suite remain separate. An optional PyO3 native extension is provided separately (unvalidated until built). The regular Rust CLI and JSON adapter remain available. Optional PyTorch tensor computing is now available; native Rust GPU support, agent integration and graphical interfaces remain planned. CI outcomes should be checked in the Actions tab.
+The Python 0.8 research prototype is partially imported (science module only); other modules and the historical test suite remain separate. An optional PyO3 native extension is provided separately (unvalidated until built). The regular Rust CLI and JSON adapter remain available. Optional PyTorch tensor computing is now available; native Rust GPU support, agent integration and graphical interfaces remain planned. PROMETHEUS provides a small trainable binary neural classifier. CI outcomes should be checked in the Actions tab.
 
 Research and cybersecurity experiments are limited to defensive analysis and synthetic simulations.
 
@@ -79,3 +79,14 @@ python -m unittest discover -s python -p "test_titan_compute.py" -v
 ```
 
 Use backend='auto' to select CUDA when available, otherwise CPU. Explicit CUDA requests fail rather than silently switching devices. Matrix dimensions are limited to 128 and arithmetic uses float64. CPU and tensor results may differ by floating-point rounding. Local checks: 8 passed, 1 skipped (CUDA unavailable). No performance claim or native Rust GPU implementation yet. CI remains manual.
+
+## PROMETHEUS neural classifier
+
+No mandatory external libraries. The model uses a single tanh hidden layer, sigmoid output, binary cross-entropy and manually implemented backpropagation with seeded stochastic gradient descent. It supports up to 32 inputs, 32 hidden units, 512 samples and 3,000 epochs, subject to the combined work budget. Model state can be serialized as JSON and restored with shape and numeric validation.
+
+```sh
+PYTHONPATH=python python -c "from prometheus import Classifier; m=Classifier(2); print(m.train([[0,0],[0,1],[1,0],[1,1]],[0,1,1,0],epochs=2000,rate=.2))"
+python -m unittest discover -s python -p "test_prometheus.py" -v
+```
+
+Local validation: 10 tests passed. XOR training accuracy improved from 0.5 to 1.0 and training loss from 0.694303 to 0.001361. This is a four-example synthetic training demonstration, not a held-out evaluation or a general intelligence claim. No GPU training, generic autodiff, persistent model registry or automatic deployment yet. CI is manual.
