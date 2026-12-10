@@ -45,6 +45,10 @@ class ControlTests(unittest.TestCase):
                 with urlopen(Request(url+path,data=None if data is None else json.dumps(data).encode(),headers=headers),timeout=5) as response: return response.read()
             try:
                 self.assertIn(b'Laboratoire',request('/'))
+                self.assertIn(b'Mode compact',request('/'))
+                status=json.loads(request('/api/status')); self.assertIn('telemetry',status)
+                self.assertIsNone(status['telemetry']['process_cpu_percent'])
+                self.assertIsNotNone(json.loads(request('/api/status'))['telemetry']['process_cpu_percent'])
                 self.assertIn(b'Laboratoire scientifique',request('/workbench'))
                 value=json.loads(request('/api/plan',PLAN)); self.assertTrue(verify_report(value))
                 self.assertEqual(json.loads(request('/api/plans')),[value])
