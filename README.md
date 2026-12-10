@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.40 unified scientific capability catalogue
+## 0.41 linked scientific experiments and validation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests, 5 benchmark tests, 5 visualization tests, 5 catalogue tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests, 5 benchmark tests, 5 visualization tests, 5 catalogue tests, 7 science extension tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -292,3 +292,11 @@ Local validation: all 73 tests in the targeted local Python suite passed in 1.69
 The local GET /api/catalog endpoint lists 13 module labels, distinguishes documented services from nine registered scientific plan operations, and derives required/optional parameter names from actual callable signatures. Each operation has a bounded executable example. Studio / CORE — Catalogue des moteurs displays the catalogue and loads an example into the editor after confirmation; running it is a separate explicit action. No arbitrary execution, new dependencies or automatic task launch. The labels do not imply 13 independent industrial engines. The workbench report and server version are 0.40.0; existing report hashes remain compatible.
 
 Local verification: 78 targeted Python tests passed in 2.343 s, including five new tests covering registry coverage, execution of all nine examples, snapshot isolation, optional parameters and real HTTP origin checks. JavaScript syntax passed node --check. Five changed code/test/UI hashes match tested sources. The service descriptions are maintained manually; full browser, Android, Rust, GPU and repository-wide validation remain pending. CI stays manual.
+
+## Linked scientific experiments and validation (0.41)
+
+Five additional bounded plan operations: exact_polynomial (rational arithmetic with Fraction), heat_diffusion (explicit one-dimensional finite differences with fixed boundaries and ratio <= 0.5), bootstrap_mean (seeded percentile resampling), evaluate_linear (training and disjoint feature-row test evaluation), batch_statistics (ordered independent batches with up to four threads). Python threads are not a CPU acceleration guarantee. The bootstrap interval is not a guarantee of statistical coverage; the linear evaluation is not a deep learning or generalization benchmark.
+
+A top-level operation parameter may reference an earlier successful result's numeric scalar using {"$ref":"earlier-id","field":"mean"}. Forward references, missing fields and nonnumeric outputs are rejected or reported as errors. The local GET /api/audit endpoint checks retained report checksums through existing read paths, and Studio Maintenance exposes it explicitly. This detects corruption, not maliciously recomputed digests; it is not a complete security audit. The catalogue exposes 14 plan operations.
+
+Local verification: 85 targeted Python tests passed in 1.751 s (seven new tests), all catalogue examples executed successfully, and JavaScript syntax passed node --check. Six changed code/test/UI blob hashes match the local tested files. The actual browser UI, Android, native Rust, GPU, broader repository and industrial readiness gates remain unverified. Release 0.41 is a multi-area foundation milestone; the full 0.50 roadmap remains incomplete. No CI dispatch.
