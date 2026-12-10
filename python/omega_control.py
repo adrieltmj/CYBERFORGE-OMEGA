@@ -16,11 +16,12 @@ from omega_telemetry import Telemetry
 from omega_updates import check_update
 from omega_benchmark import benchmark
 from omega_catalog import catalog
+from omega_knowledge import search_reports, predict_saved
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.42.0"
+RELEASE = "0.43.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -151,6 +152,12 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','-1'))
             if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
             p=json.loads(self.rfile.read(n))
+            if self.path=='/api/knowledge/search':
+                if not isinstance(p,dict) or set(p)!={'query'}: raise ValueError('invalid request')
+                return self.respond(200,search_reports(self.server.store,p['query']))
+            if self.path=='/api/models/predict':
+                if not isinstance(p,dict) or set(p)!={'report_sha256','operation_id','rows'}: raise ValueError('invalid request')
+                return self.respond(200,predict_saved(self.server.store,**p))
             if self.path=='/api/benchmark':
                 if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
                 report=benchmark(p['repeats']); report['date']=datetime.now(timezone.utc).isoformat()
