@@ -10,6 +10,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from omega_telemetry import Telemetry
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
@@ -122,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ('/','/workbench'):
                 return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
             if self.path=='/api/status':
-                return self.respond(200,dict(backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission'))))
+                return self.respond(200,dict(backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
             if self.path in ('/api/history','/api/plans'):
                 return self.respond(200,self.server.store.history('mission' if self.path=='/api/history' else 'plan'))
             self.respond(404,{'error':'Route inconnue'})
@@ -152,7 +153,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def create_server(port, path):
     store=ReportStore(path)
-    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic()
+    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry()
     return server
 
 
