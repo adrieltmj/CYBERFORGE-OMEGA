@@ -2,12 +2,13 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.9 development foundation
+## 0.10 numerical foundation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
 - Python adapter: invokes the local release executable for statistics.
-- 17 Rust tests and 5 Python adapter tests; CI configured for Linux, Windows and macOS.
+- Matrix addition, transpose, identity and multiplication with compensated accumulation.
+- 29 Rust tests and 11 Python adapter tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -15,6 +16,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 cargo test --all-targets
 cargo build --release
 cargo run -- stats 1 2 3 4
+cargo run -- matmul 1 2 1 2 3 4 5
 python -m unittest discover -s python -p "test_*.py"
 ```
 
