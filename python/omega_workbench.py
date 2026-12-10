@@ -7,8 +7,9 @@ from prometheus_tensor import TensorTape
 from prometheus_math import binary_metrics
 from omega_matrix import matrix_product
 from omega_numerics import linear_system, damped_oscillator
+from prometheus_resume import linear_fit
 
-VERSION = '0.33.0'
+VERSION = '0.34.0'
 
 
 def number(x, limit=1e6):
@@ -77,7 +78,7 @@ def metrics(labels, probabilities):
 OPERATIONS = {'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
               'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
-              'linear_system': ('NEWTON',linear_system), 'damped_oscillator': ('COSMOS',damped_oscillator)}
+              'linear_system': ('NEWTON',linear_system), 'damped_oscillator': ('COSMOS',damped_oscillator), 'linear_fit': ('PROMETHEUS',linear_fit)}
 
 
 def canonical(value):
