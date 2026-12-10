@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.39 scientific trajectories and benchmark history
+## 0.40 unified scientific capability catalogue
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests, 5 benchmark tests, 5 visualization tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests, 5 benchmark tests, 5 visualization tests, 5 catalogue tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -286,3 +286,9 @@ Local verification: 68 focused tests passed in 0.802 s, including five new tests
 The damped_oscillator operation accepts an optional sample_every integer and returns up to 257 [time_s, position_m, velocity_m_s] samples including initial and final states. Without sampling, its original result fields are unchanged. The laboratory plots the latest sampled trajectory as an SVG position-versus-time graph; it is calculated data, not synthetic dashboard decoration. Benchmark requests now store timestamped reports in SQLite with SHA-256 consistency checks and retention of 64 benchmark reports, in addition to the existing 64 mission and 64 plan reports. GET /api/benchmarks and the history button expose stored benchmark results. CLI-only benchmark runs still do not save reports. The workbench report version is 0.39.0; existing report hashes remain verifiable.
 
 Local validation: all 73 tests in the targeted local Python suite passed in 1.690 s, including five new visualization tests covering the analytical critically damped solution, sampling bounds, original return fields, plan integration and real HTTP benchmark history with persistence after reopening the database. JavaScript syntax passed node --check. Five changed code/test/UI blob hashes match tested files. The plot's rendered browser behavior, full repository CI, native Rust, GPU and actual Android performance remain unverified. No automatic speedup or full industrial readiness is claimed. CI stays manual.
+
+## Unified capability catalogue (0.40)
+
+The local GET /api/catalog endpoint lists 13 module labels, distinguishes documented services from nine registered scientific plan operations, and derives required/optional parameter names from actual callable signatures. Each operation has a bounded executable example. Studio / CORE — Catalogue des moteurs displays the catalogue and loads an example into the editor after confirmation; running it is a separate explicit action. No arbitrary execution, new dependencies or automatic task launch. The labels do not imply 13 independent industrial engines. The workbench report and server version are 0.40.0; existing report hashes remain compatible.
+
+Local verification: 78 targeted Python tests passed in 2.343 s, including five new tests covering registry coverage, execution of all nine examples, snapshot isolation, optional parameters and real HTTP origin checks. JavaScript syntax passed node --check. Five changed code/test/UI hashes match tested sources. The service descriptions are maintained manually; full browser, Android, Rust, GPU and repository-wide validation remain pending. CI stays manual.
