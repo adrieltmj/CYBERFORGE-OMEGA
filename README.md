@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.49 storage quality and strict local request validation
+## 0.50 integrated local scientific laboratory — validation milestone
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -362,3 +362,15 @@ Local validation: 129 targeted Python tests passed in 4.491 s, including six new
 The existing loopback audit now calls the read-only database verifier and reports retained report counts, queued and completed-history task counts, and registered model counts. The maintenance UI shows those results. The server rejects duplicate JSON object keys and nonstandard NaN/Infinity constants, ambiguous body lengths, transfer encodings and incomplete bodies. The existing API, local binding and scientific report format remain unchanged. This increment is not a comprehensive security audit.
 
 Local validation: 132 targeted Python tests passed in 4.164 s, including three new tests for strict JSON decoding and real HTTP storage auditing, including detection of model corruption. Both Studio scripts passed node --check. The three changed code/test/UI blob hashes match the tested local files. Native Rust compilation, GPU, real Android/browser validation and the full repository-wide release gates remain pending. No CI dispatch.
+
+## Integrated laboratory validation (0.50)
+
+Run the local release smoke tests from the repository root:
+
+```sh
+python -m unittest discover -s python -p 'test_omega_release.py' -v
+```
+
+Two end-to-end tests exercise the loopback HTTP service on temporary databases: all 17 catalogue operations are submitted individually and verified, and a scientific workflow covers analysis, persistent task priority, dense training, report integrity, model lookup, registry pinning, prediction, benchmarks, database audit, verified backup and restoration into a fresh database with identical predictions. Both HTML entry points are served; this does not test browser rendering. The scientific report schema remains 0.47.0.
+
+Local validation on the targeted Python copy: 134 tests ran in 5.515 s, all passed, including both new release tests. Both published changed Python file hashes match the tested copy. This milestone is not an industrial certification or a full repository test: native Rust compilation, actual Android and browser behavior, GPU and the remaining quality gates are unverified. CI remains manual and no workflow was dispatched.
