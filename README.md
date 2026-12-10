@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.46 ATLAS plan analysis and persistent priorities
+## 0.47 COSMOS finite-difference physics
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -330,3 +330,9 @@ Validation: 112 tests in the local targeted Python copy passed in 4.412 seconds 
 POST /api/plan/analyze validates the existing bounded plan structure and callable parameter signatures without executing operations. It reports dependencies, logical stages, maximum stage width, depth and serialized input bytes. It does not predict runtime, peak memory, or verify numeric parameter values. The actual execution remains sequential in input order. SQLite task records gain a priority column through a transactional migration; existing tasks default to normal priority (0). Explicit priority changes (0–2) apply only to queued tasks, and execution selects highest priority first, then lowest task ID. Continuous high-priority arrivals could delay normal tasks. The existing manual task execution and transaction rollback behavior remain unchanged. Studio exposes analysis and priority controls. Workbench report version remains 0.43.0.
 
 Validation: 117 tests in the targeted Python copy passed in 3.023 s, including five new tests for dependency analysis, invalid references/signatures, old database migration, persistent priority ordering and real loopback HTTP requests with origin rejection. JavaScript syntax passed node --check. Six published code/test/UI blob hashes match tested sources. Browser rendering, Android, Rust, GPU and full repository validation remain pending. No CI dispatch.
+
+## COSMOS heat and wave experiments (0.47)
+
+Two additional bounded CPU operations are available through the existing catalogue and plan runner. heat_grid uses explicit finite differences on rectangular arrays of 3–16 rows and columns, fixed boundary values, a diffusion ratio in (0, 0.25] and 1–256 steps. wave_line uses a second-order finite difference scheme with zero endpoint displacement and initial velocity, 3–128 samples, a Courant number in (0, 1] and 1–512 steps. It reports a dimensionless discrete energy invariant, not a physical energy in joules. Results are JSON arrays in the existing laboratory, not dedicated interactive plots. The report and server version are 0.47.0. Existing report checksums remain readable.
+
+Local validation: 123 targeted Python tests passed in 3.502 s, including six new tests for thermal reference values, boundaries, constant fields, a discrete sinusoidal wave mode, energy drift below 1e-12 in the tested examples, invalid inputs and plan integration. The catalogue exercises all 17 examples. Five published code/test hashes match tested local files. No new dependencies or CI dispatch. Native Rust, GPU, browser/device and full repository validation remain pending. These are limited numerical reference solvers, not a general multiphysics or particle simulation engine.
