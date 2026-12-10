@@ -28,7 +28,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.90.2"
+RELEASE = "0.90.3"
 MAX_BODY = 65536
 RETENTION = 64
 
