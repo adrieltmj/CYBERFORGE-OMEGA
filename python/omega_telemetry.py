@@ -20,7 +20,7 @@ def resident_bytes():
 
 
 class Telemetry:
-    def __init__(self, wall=time.monotonic, cpu=time.process_time):
+    def __init__(self, wall=time.perf_counter, cpu=time.process_time):
         self.wall, self.cpu = wall, cpu
         self.last = None
 
@@ -33,7 +33,11 @@ class Telemetry:
                 value = 100*delta/elapsed
                 if math.isfinite(value):
                     percent = round(value, 2)
-        self.last = (now, used)
+            # A repeated clock tick must not discard accumulated CPU time.
+            if elapsed != 0 or delta < 0:
+                self.last = (now, used)
+        else:
+            self.last = (now, used)
         try:
             db_bytes = Path(db_path).stat().st_size
         except OSError:

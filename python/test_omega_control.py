@@ -3,6 +3,8 @@ from contextlib import closing
 import sqlite3
 import tempfile
 import threading
+import time
+import math
 import unittest
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -49,7 +51,14 @@ class ControlTests(unittest.TestCase):
                 self.assertIn(b'Mode compact',request('/'))
                 status=json.loads(request('/api/status')); self.assertIn('telemetry',status)
                 self.assertIsNone(status['telemetry']['process_cpu_percent'])
-                self.assertIsNotNone(json.loads(request('/api/status'))['telemetry']['process_cpu_percent'])
+                deadline = time.perf_counter() + 2
+                cpu = None
+                while cpu is None and time.perf_counter() < deadline:
+                    time.sleep(.02)
+                    cpu = json.loads(request('/api/status'))['telemetry']['process_cpu_percent']
+                self.assertIsNotNone(cpu)
+                self.assertTrue(math.isfinite(cpu))
+                self.assertGreaterEqual(cpu, 0)
                 self.assertIn(b'Laboratoire scientifique',request('/workbench'))
                 value=json.loads(request('/api/plan',PLAN)); self.assertTrue(verify_report(value))
                 self.assertEqual(json.loads(request('/api/plans')),[value])

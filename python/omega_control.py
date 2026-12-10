@@ -1,7 +1,7 @@
 """Loopback-only scientific control bus for the cockpit and structured plans."""
 import argparse
 import base64
-from omega_ports import open_port
+from omega_ports import LocalHTTPServer, open_port
 import threading
 import hashlib
 import json
@@ -11,7 +11,7 @@ import sqlite3
 import time
 from contextlib import closing
 from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from omega_telemetry import Telemetry, resident_bytes
 from omega_resources import MAX_CREDITS, PlanBudgetError, estimate_validated, validate_budget
@@ -260,7 +260,7 @@ class Handler(BaseHTTPRequestHandler):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store)
-    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LocalHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
