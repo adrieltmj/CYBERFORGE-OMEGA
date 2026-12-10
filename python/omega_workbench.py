@@ -5,8 +5,9 @@ import math
 import statistics
 from prometheus_tensor import TensorTape
 from prometheus_math import binary_metrics
+from omega_matrix import matrix_product
 
-VERSION = '0.29.0'
+VERSION = '0.32.0'
 
 
 def number(x, limit=1e6):
@@ -74,7 +75,7 @@ def metrics(labels, probabilities):
 
 OPERATIONS = {'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
-              'metrics': ('PROMETHEUS',metrics)}
+              'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product)}
 
 
 def canonical(value):
