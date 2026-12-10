@@ -13,6 +13,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'heat_grid': {'initial':[[0,0,0,0,0],[0,0,0,0,0],[0,0,100,0,0],[0,0,0,0,0],[0,0,0,0,0]],'steps':4},
+    'wave_line': {'initial':[0,0,1,0,0], 'courant':.75,'steps':20},
     'dense_evaluate': {'widths':[2,4,4,3],'train_rows':[[-2,0],[-1,0],[0,1],[0,2],[1,0],[2,0]],'train_labels':[0,0,1,1,2,2],'test_rows':[[-1.5,0],[0,1.5],[1.5,0]],'test_labels':[0,1,2],'epochs':80},
     'exact_polynomial': {'coefficients':[1,2,3], 'numerator':1, 'denominator':2},
     'heat_diffusion': {'initial':[0,0,100,0,0], 'steps':20},
