@@ -14,6 +14,9 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'multivariate_stats': {'rows': [[1,2],[2,4],[3,6]]},
+    'normal_probability': {'x': 1.96},
+    'wilson_interval': {'successes': 50, 'trials': 100},
     'tensor_permute': {'shape': [2,3], 'values': [1,2,3,4,5,6], 'axes': [1,0]},
     'tensor_contract': {'left_shape': [2,3], 'left_values': [1,2,3,4,5,6], 'right_shape': [3,2], 'right_values': [7,8,9,10,11,12], 'left_axis': 1, 'right_axis': 0},
     'sparse_encode': {'matrix': [[0,3,0],[2,0,-1]]},

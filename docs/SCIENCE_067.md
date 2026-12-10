@@ -99,3 +99,9 @@ Local Python 3.13.5 validation: 8 standalone tests passed, including 100 seeded 
 Adds tensor_permute (4 credits) and single-axis tensor_contract (8 credits) to TITAN. Row-major flattened values with explicit shapes; rank 1–4 inputs, up to 1024 elements, dimensions 1–128, bounded finite values +/-1e6, up to 65536 contraction terms. Scalar output represented as empty shape and one value. Ordered output axes are uncontracted left axes followed by uncontracted right axes. Existing report and transfer budgets remain. No broadcasting, automatic differentiation or native/GPU tensor acceleration in this increment.
 
 Eight standalone unit tests executed locally and passed, including 80 seeded dense-reference comparisons. Source and test blob hashes verified after upload before branch publication. Full registry integration, application, CI and mobile validation not executed. Candidate server version 0.72.0; native package and main unchanged.
+
+## 0.73.0 candidate: multivariate statistics and probability
+
+Adds multivariate_stats (8 credits), normal_probability (2), and wilson_interval (2). Supports up to 128 observations and 16 variables, population or sample covariance, scaled Pearson correlation with null for constant columns. Normal PDF and both tails use erfc for the tails; extreme probabilities can underflow. Wilson intervals are approximate for independent identically distributed binomial trials (up to one million), not general inference. Float64 covariance can underflow at very small scales. No additional mandatory dependency.
+
+Seven local standalone tests passed, including 60 seeded datasets compared against Python statistics.covariance and statistics.correlation, and normal distribution and interval reference cases. Full application integration and CI not executed. Candidate server version 0.73.0; main and native package versions unchanged.

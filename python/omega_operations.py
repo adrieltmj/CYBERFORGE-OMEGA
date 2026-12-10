@@ -21,6 +21,7 @@ from omega_hpc import hpc_matmul
 from omega_hpc_memory import blocked_matmul
 from omega_sparse import sparse_encode, sparse_matvec
 from omega_tensor import tensor_permute, tensor_contract
+from omega_statistics import multivariate_stats, normal_probability, wilson_interval
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -40,7 +41,9 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'parallel_svd': ('TITAN',parallel_svd), 'hpc_matmul': ('TITAN',hpc_matmul),
               'blocked_matmul': ('TITAN',blocked_matmul),
               'sparse_encode': ('TITAN',sparse_encode), 'sparse_matvec': ('TITAN',sparse_matvec),
-              'tensor_permute': ('TITAN',tensor_permute), 'tensor_contract': ('TITAN',tensor_contract)} )
+              'tensor_permute': ('TITAN',tensor_permute), 'tensor_contract': ('TITAN',tensor_contract),
+              'multivariate_stats': ('CORE',multivariate_stats), 'normal_probability': ('CORE',normal_probability),
+              'wilson_interval': ('ORACLE',wilson_interval)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
