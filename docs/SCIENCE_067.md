@@ -1,0 +1,21 @@
+# Scientific increment 0.67 — integration candidate
+
+Adds bounded Householder QR least squares and integrates the previously standalone piecewise-linear interpolation into the immutable NEWTON registry, resource policy, and catalogue. ATLAS discovers both operations through the existing catalogue API; no new routes, dependencies, or permissions.
+
+Least squares: at most 128 rows, 32 columns, full column rank required. Inputs are bounded finite real numbers. The residual is a numerical diagnostic, not a certified error bound. Interpolation supports at most 128 samples and 256 query points; no extrapolation. The integral is exact for the piecewise-linear interpolant up to floating-point rounding, not the underlying unknown function. Credits (8 and 3) are administrative weights, not CPU or RAM estimates.
+
+The previous QR unit tests were rerun locally; the new integration tests are supplied but require execution against the full checkout before release. No GitHub Actions dispatch or main-branch change is included. No Android, GPU, browser integration or high-performance claims.
+
+Run: python -m unittest discover -s python -p "test_*.py" -v
+
+## 0.67.2 symmetric spectral solver
+
+Cyclic Jacobi for exactly symmetric real matrices, dimensions 1–16; finite entries within ±1e6. At most 64 sweeps, normalized convergence threshold, ascending eigenvalues and eigenvectors stored by column. Reports maximum elementwise scaled residual and orthogonality error. Rejects nonconvergence. Repeated eigenvalues do not imply unique eigenvectors. No SVD, general nonsymmetric eigensolver, or hardware acceleration yet.
+
+Local targeted validation: eight unit tests and 150 seeded symmetric matrices of dimensions 2–16 compared against numpy.linalg.eigvalsh (seed 67). Largest observed absolute eigenvalue error 9.769962616701378e-15; scaled residuals and orthogonality errors below 1e-12 on these examples. NumPy is only a reference in the local test, not a runtime dependency. Integrated into catalogue and fixed policy (8 credits). Full checkout and CI validation still pending.
+
+## 0.67.3 compact numerical SVD
+
+One-sided Jacobi rotations, for rectangular real matrices up to 16 by 16, finite entries within +/-1e6. Supports nonzero scales at least 1e-150 and zero matrices. At most 80 sweeps; returns retained singular triplets sorted descending, with numerical rank and relative rank cutoff (16 machine epsilons times maximum dimension times largest singular value). U has m rows and rank columns, Vt has rank rows and n columns. No complete null-space basis. Reconstruction and orthogonality diagnostics must pass the implemented tolerances. This is not a certified accuracy bound. Registered operation compact_svd, 8 fixed credits.
+
+Local validation: 8 unit tests and 180 seeded comparisons against numpy.linalg.svd (seed 673, random shapes 1–16, including dependent columns). Maximum absolute retained singular value error 9.769962616701378e-15, maximum scaled reconstruction residual 8.1601392309949e-15, maximum orthogonality error 5.567676311310499e-14. NumPy is a test reference only. Full integrated suite and CI remain pending. No pseudoinverse or accelerated backend in this increment.

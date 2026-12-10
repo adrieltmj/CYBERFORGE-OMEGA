@@ -10,6 +10,7 @@ CREDITS = MappingProxyType({
     'bootstrap_mean': 6, 'linear_fit': 6, 'evaluate_linear': 7,
     'dense_evaluate': 8,
     'polynomial_derivatives': 2, 'polynomial_integral': 5, 'polynomial_root': 4,
+    'least_squares': 8, 'linear_interpolate': 3, 'symmetric_eigen': 8, 'compact_svd': 8,
 })
 MAX_CREDITS = 128
 if set(CREDITS) != set(OPERATIONS):
