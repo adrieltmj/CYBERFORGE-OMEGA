@@ -48,3 +48,9 @@ jobs:
       - name: Parallel benchmark smoke test
         if: runner.os == 'Linux'
         run: cargo +stable run --release --example parallel_benchmark
+      - name: Build optional native Python module
+        if: runner.os == 'Linux'
+        run: python -m pip install ./bindings/python
+      - name: Native Python integration tests
+        if: runner.os == 'Linux'
+        run: python -m unittest discover -s bindings/python/tests -v
