@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.31 measured telemetry and tablet cockpit
+## 0.32 verified optional native matrix integration
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -227,3 +227,16 @@ Local verification: 16 focused tests passed, including 5 new control-bus tests a
 The local status endpoint adds measured process CPU utilization (100% equals one logical CPU), resident memory from Linux /proc when available, and the SQLite main-file size. Unavailable fields, including GPU usage and the first CPU sample, are null; the cockpit displays N/D. Logical CPU count is labeled accurately, not server thread count. A compact landscape layout reduces panel spacing and globe height without removing the existing controls. It is opt-in through Mode compact.
 
 Local verification: 21 focused Python tests passed in 0.344 s (5 new telemetry tests and 16 existing control/workbench tests); JavaScript syntax checked with node --check. HTTP status response was tested with actual loopback requests. All five changed code/test blobs match the local sources. Actual tablet layout and browser interaction on 0.31 remain untested; GPU and native Rust integration remain pending. Full workspace CI stays manual.
+
+## Verified matrix computation (0.32)
+
+The workbench supports matrix_product with left and right rectangular matrices and backend python (default), rust, or auto. The Python reference uses math.fsum; the optional Rust path invokes only the fixed local release binary through omega_bridge. Auto falls back to Python only if the executable is unavailable, not after a native error. Native results are checked against the Python reference using a scale-aware numerical tolerance. Limits: 16 rows/columns and 256 combined input elements. The actual backend is reported. The laboratory example includes a matrix operation; existing report hashes remain verifiable.
+
+```sh
+python -m unittest discover -s python -p 'test_omega*.py' -v
+python python/omega_control.py
+# Optional native binary, if Rust is installed:
+cargo build --release
+```
+
+Local verification: 28 focused tests passed in 0.204 s, including seven new tests. Native routing and rejection were tested with mocks, not a compiled Rust binary. No native speedup is claimed, because the verification computes a Python reference too. The five code/test file hashes match the locally checked sources. Complete browser, Android and workspace validation remain pending. CI remains manual.
