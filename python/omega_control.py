@@ -17,11 +17,12 @@ from omega_updates import check_update
 from omega_benchmark import benchmark
 from omega_catalog import catalog
 from omega_knowledge import search_reports, predict_saved
+from omega_registry import ModelRegistry
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.43.0"
+RELEASE = "0.44.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -138,6 +139,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/audit':
                 counts={kind:len(self.server.store.history(kind)) for kind in ('mission','plan','benchmark')}
                 return self.respond(200,{'checksums':'verified','report_counts':counts})
+            if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/catalog': return self.respond(200,catalog())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
@@ -152,6 +154,18 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','-1'))
             if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
             p=json.loads(self.rfile.read(n))
+            if self.path=='/api/registry/pin':
+                if not isinstance(p,dict) or set(p)!={'report_sha256','operation_id'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.registry.pin(**p))
+            if self.path=='/api/registry/predict':
+                if not isinstance(p,dict) or set(p)!={'id','rows'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.registry.predict(p['id'],p['rows']))
+            if self.path=='/api/registry/compare':
+                if not isinstance(p,dict) or set(p)!={'ids','rows','labels'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.registry.compare(**p))
+            if self.path=='/api/registry/remove':
+                if not isinstance(p,dict) or set(p)!={'id','confirm'} or p['confirm'] is not True: raise ValueError('confirmation required')
+                return self.respond(200,self.server.registry.remove(p['id']))
             if self.path=='/api/knowledge/search':
                 if not isinstance(p,dict) or set(p)!={'query'}: raise ValueError('invalid request')
                 return self.respond(200,search_reports(self.server.store,p['query']))
@@ -197,8 +211,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def create_server(port, path):
-    store=ReportStore(path); tasks=PersistentTasks(store)
-    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks
+    store=ReportStore(path); tasks=PersistentTasks(store); registry=ModelRegistry(store)
+    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry
     return server
 
 
