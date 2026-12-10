@@ -18,6 +18,7 @@ from pathlib import Path
 from omega_telemetry import Telemetry, resident_bytes
 from omega_resources import MAX_CREDITS, PlanBudgetError, estimate_validated, validate_budget
 from omega_events import EventJournal
+from omega_observability import summarize_events
 from omega_updates import check_update
 from omega_benchmark import benchmark
 from omega_catalog import catalog
@@ -30,7 +31,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.91.6"
+RELEASE = "0.91.7"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -171,6 +172,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
+            if self.path=='/api/events/summary': return self.respond(200,summarize_events(self.server.events.snapshot()))
             if self.path=='/api/catalog': return self.respond(200,catalog())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
