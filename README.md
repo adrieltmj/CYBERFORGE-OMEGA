@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.48 AEGIS verified local backups
+## 0.49 storage quality and strict local request validation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -356,3 +356,9 @@ python python/omega_control.py --db omega-restored.sqlite3 --next-port
 Use a new destination filename for each snapshot. The CLI uses SQLite's backup API, read-only source access, exclusive destination creation, a 64 MiB database budget and a backup progress deadline. It verifies quick_check, report checksums and retention, queued task payloads and priorities, and registered model fingerprints. Failed verification removes the new destination; an abrupt process termination can leave an incomplete file, so verify before reuse. The tool expects the current initialized schema and trusted local filesystem; it is not encryption, authenticity verification, a forensic validator, or a full security audit. No new HTTP route or remote access. Keep backups private and outside version control. Report schema remains 0.47.0.
 
 Local validation: 129 targeted Python tests passed in 4.491 s, including six new tests for snapshot/reopen, restoration to a new file, existing destination protection, report/task/model corruption and missing source. Three changed code/test blob hashes match the tested files. Android, native Rust, GPU, browser and repository-wide validation remain pending. CI stays manual.
+
+## Quality control increment (0.49)
+
+The existing loopback audit now calls the read-only database verifier and reports retained report counts, queued and completed-history task counts, and registered model counts. The maintenance UI shows those results. The server rejects duplicate JSON object keys and nonstandard NaN/Infinity constants, ambiguous body lengths, transfer encodings and incomplete bodies. The existing API, local binding and scientific report format remain unchanged. This increment is not a comprehensive security audit.
+
+Local validation: 132 targeted Python tests passed in 4.164 s, including three new tests for strict JSON decoding and real HTTP storage auditing, including detection of model corruption. Both Studio scripts passed node --check. The three changed code/test/UI blob hashes match the tested local files. Native Rust compilation, GPU, real Android/browser validation and the full repository-wide release gates remain pending. No CI dispatch.
