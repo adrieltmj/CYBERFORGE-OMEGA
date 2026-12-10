@@ -13,7 +13,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from omega_telemetry import Telemetry
+from omega_telemetry import Telemetry, resident_bytes
+from omega_resources import MAX_CREDITS, PlanBudgetError, estimate_validated, validate_budget
 from omega_events import EventJournal
 from omega_updates import check_update
 from omega_benchmark import benchmark
@@ -24,10 +25,10 @@ from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
 from omega_backup import verify_database
 from omega_persistent_tasks import PersistentTasks
-from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
+from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.63.0"
+RELEASE = "0.64.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -218,6 +219,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(200,check_update(RELEASE))
                 except (OSError,ValueError):
                     return self.respond(503,{'error':'Version distante indisponible'})
+            if self.path=='/api/plan/resources':
+                plan = validate_plan(p)
+                result = estimate_validated(plan, self.server.plan_budget)
+                result.update(input_bytes=len(canonical(plan).encode()), process_rss_bytes=resident_bytes())
+                return self.respond(200,result)
             if self.path=='/api/plan/analyze': return self.respond(200,analyze_plan(p))
             if self.path=='/api/jobs/priority':
                 if not isinstance(p,dict) or set(p)!={'id','priority'}: raise ValueError('invalid request')
@@ -238,30 +244,32 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(p,dict) or set(p)!={'module','input'}: raise ValueError('invalid request')
                 start=time.perf_counter(); r=calculate(p['module'],p['input'])
                 return self.respond(200,dict(module=p['module'],result=r,ms=(time.perf_counter()-start)*1000,backend='Python'))
-            if self.path=='/api/plan': return self.respond(200,self.server.store.save('plan',run_plan(p, events=self.server.events)))
+            if self.path=='/api/plan': return self.respond(200,self.server.store.save('plan',run_plan(p, events=self.server.events, budget=self.server.plan_budget)))
             if self.path=='/api/report':
                 if not isinstance(p,list) or not 1<=len(p)<=8 or any(not isinstance(i,dict) or set(i)!={'module','input'} for i in p): raise ValueError('invalid mission')
                 r=dict(date=datetime.now(timezone.utc).isoformat(),backend='python',results=[dict(module=i['module'],result=calculate(i['module'],i['input'])) for i in p])
                 return self.respond(200,self.server.store.save('mission',r))
             self.respond(404,{'error':'Route inconnue'})
+        except PlanBudgetError: self.respond(400,{'error':'Budget de crédits du plan dépassé'})
         except (ValueError,TypeError,ArithmeticError,RecursionError): self.respond(400,{'error':'Paramètres ou budget invalides'})
         except sqlite3.Error: self.respond(500,{'error':'Stockage indisponible'})
 
     def log_message(self,*args): pass
 
 
-def create_server(port, path):
-    store=ReportStore(path); tasks=PersistentTasks(store); registry=ModelRegistry(store)
-    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.events=EventJournal()
+def create_server(port, path, *, plan_budget=MAX_CREDITS):
+    validate_budget(plan_budget)
+    store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store)
+    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
-def open_server(port, path, next_port=False):
+def open_server(port, path, next_port=False, *, plan_budget=MAX_CREDITS):
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError('invalid port')
     for candidate in range(port, min(65536, port+(10 if next_port else 1))):
         try:
-            return create_server(candidate, path)
+            return create_server(candidate, path, plan_budget=plan_budget)
         except OSError as exc:
             if exc.errno != errno.EADDRINUSE:
                 raise
@@ -274,9 +282,10 @@ def main():
     parser.add_argument('--port',type=int,default=8765)
     parser.add_argument('--next-port',action='store_true',help='Essayer jusqu’à dix ports consécutifs')
     parser.add_argument('--db',default='omega-studio.sqlite3')
+    parser.add_argument('--plan-budget',type=int,default=MAX_CREDITS,help='Crédits par plan (1–128, défaut 128)')
     args=parser.parse_args()
     try:
-        with open_server(args.port,args.db,args.next_port) as server:
+        with open_server(args.port,args.db,args.next_port,plan_budget=args.plan_budget) as server:
             print(f'OMEGA Studio {RELEASE} : http://127.0.0.1:{server.server_port}',flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
