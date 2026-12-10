@@ -151,3 +151,6 @@ The globe gains keyboard controls, explicit original-texture restoration, and ho
 
 ## 0.56 local command audio
 Studio uses short synthesized sine cues on existing mission state changes and progress. Explicit session activation, volume limits, per-category controls and hidden-tab silence keep audio optional and bounded. Preferences are browser-local and separate from visual configuration. No new API or dependencies. The local targeted Python suite (136 tests), script syntax and three Chromium Web Audio interaction tests with mocked API/storage passed. Physical audio output and actual device integration remain pending. CI remains manual.
+
+## 0.57 COSMOS result visualization
+The existing results workspace supports bounded SVG visualization of successful thermal and wave fields from reports. It preserves raw JSON and the earlier oscillator trajectory plot. Sample selection displays actual numeric values and field-specific extrema. No synthesized time evolution or new calculation backend. Local Python suite: 136 passed; JS syntax and three Chromium mocked-fetch viewport checks passed with real numerical fixtures. Actual device and live browser integration remain pending. CI stays manual.
