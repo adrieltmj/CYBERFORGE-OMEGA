@@ -130,3 +130,6 @@ The terminal-only utility omega_backup.py copies initialized local SQLite databa
 
 ## 0.49 targeted quality control
 The loopback audit uses the existing bounded read-only SQLite verifier to cover reports, tasks and registered models rather than report histories alone. Request decoding rejects duplicate object keys, nonstandard nonfinite constants and ambiguous or incomplete body framing. The maintenance panel presents the broader audit result. Three new tests and 129 previous targeted regressions passed locally; both Studio scripts passed syntax checks. This is a targeted increment, not full repository or industrial validation. Native Rust, GPU and actual Android/browser testing remain pending. CI stays manual.
+
+## 0.50 integrated local validation milestone
+Two new release smoke tests exercise all 17 registered plan operations over loopback HTTP and the complete scientific workflow from persistent task analysis and training to model inference and verified SQLite restoration. They use disposable databases, not user data. The targeted local suite ran 134 tests in 5.515 s with no failures. This establishes evidence of local integration only; the 1.0 quality gates and industrial multiplatform validation remain open. CI stays manual.
