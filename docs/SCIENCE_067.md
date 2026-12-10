@@ -247,3 +247,7 @@ Six Node.js unit tests actually passed on the extracted notice core fixture (Nod
 Adds a real temporary SQLite file probe using a name containing spaces, accented characters, # and %. Tests write/read roundtrip, percent-encoded file URI mode=ro, rejection of writes by SQLite with SQLITE_READONLY, and unchanged original rows. The existing strict readiness command now requires all three probes (SQLite file, loopback ephemeral port, Unicode read-only URI). No user data accessed, no new external dependency. Existing manual Linux/Windows/macOS release workflow already invokes strict readiness; no workflow dispatch.
 
 Actual local execution: 7/7 unit tests passed (0.018 s); strict readiness returned 3/3 verified on Linux x86_64 Python 3.13.5. Rust executable absent, full application verification false. Android, Windows, macOS, real browser, native compilation and full CI remain unvalidated. This is a targeted portability diagnostic, not a platform certification. Verified source/test blob hashes before branch update. Main unchanged.
+
+## 0.90.9 candidate: scientific regression and release test coverage
+
+Local verified subset of 68 files: 237 Python tests collected, 234 passed, 3 skipped (two CUDA, one native extension), no failures. 34 of 82 test modules run, remaining 48 unexecuted. Manual release workflow adds three Studio JavaScript test files. See SCIENCE_VALIDATION_0909.md for scope and pending gates. No CI dispatch, no complete release certification; main unchanged.
