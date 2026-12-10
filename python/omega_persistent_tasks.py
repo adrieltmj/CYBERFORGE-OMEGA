@@ -3,11 +3,13 @@ import hashlib
 import json
 from contextlib import closing
 from omega_workbench import canonical, validate_plan, run_plan
+from omega_resources import MAX_CREDITS, PlanBudgetError, enforce_budget, validate_budget
 
 
 class PersistentTasks:
-    def __init__(self, store):
+    def __init__(self, store, *, budget=MAX_CREDITS):
         self.store = store
+        self.budget = validate_budget(budget)
         with closing(store.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('CREATE TABLE IF NOT EXISTS atlas_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, state TEXT NOT NULL, operations INTEGER NOT NULL, plan TEXT, digest TEXT, errors INTEGER, report_sha TEXT)')
@@ -24,6 +26,7 @@ class PersistentTasks:
 
     def enqueue(self, plan):
         plan = validate_plan(plan)
+        enforce_budget(plan, self.budget)
         raw = canonical(plan)
         with closing(self.store.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
@@ -77,8 +80,10 @@ class PersistentTasks:
             try:
                 if not isinstance(raw,str) or hashlib.sha256(raw.encode()).hexdigest()!=digest:
                     raise ValueError('task checksum mismatch')
-                value = run_plan(json.loads(raw), events=events, source="queue")
+                value = run_plan(json.loads(raw), events=events, source="queue", budget=self.budget)
                 canonical(value)
+            except PlanBudgetError:
+                raise  # rollback; preserve queued task for a later budget or cancellation
             except (ValueError,TypeError,ArithmeticError,RecursionError):
                 return self._finish(db,i,'failed')
             store.save_in_transaction(db,'plan',value)
