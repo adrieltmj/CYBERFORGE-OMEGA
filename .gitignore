@@ -30,3 +30,6 @@ rustc-ice-*.txt
 *.sqlite3-*
 __pycache__/
 .venv/
+
+# Local Studio reports
+omega-studio.sqlite3*
