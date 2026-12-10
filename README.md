@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.15 scientific memory
+## 0.16 NEWTON polynomial mathematics
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -13,7 +13,8 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Historical Python science module (statistics, Monte Carlo, regression, bootstrap, DFT and integration).
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
-- 64 Rust tests, 11 Python adapter tests and 10 migrated science tests and 16 scientific memory tests; CI configured for Linux, Windows and macOS.
+- NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -56,3 +57,14 @@ python -m unittest discover -s python -p "test_scientific_memory.py" -v
 ```
 
 Local database files contain input data and results. Do not publish sensitive data. SHA-256 checks detect accidental corruption, not a malicious writer who can recompute hashes. History retains up to 256 records and the cache is version-specific. The native extension remains at 0.14.0 until a separate native release.
+
+## NEWTON mathematics (Python standard library)
+
+Coefficients are ordered from constant term to highest power. Exact coefficients accept integers and strings such as "2/3" or "0.125".
+
+```sh
+PYTHONPATH=python python -c "from newton import exact_evaluate, bisect_root; print(exact_evaluate(['1/3','2/3'], '1/2')); print(bisect_root([-2,0,1], 0, 2))"
+python -m unittest discover -s python -p "test_newton.py" -v
+```
+
+Exact algebra is limited to univariate polynomials of degree at most 32 on input. Numerical roots require a bracket with a sign change (or an endpoint root); minimization assumes unimodality. Numerical results use floating-point arithmetic and are not formal proofs. Memory keys include engine version 0.16.0; earlier records remain retrievable by their keys until retention eviction.
