@@ -15,11 +15,12 @@ from pathlib import Path
 from omega_telemetry import Telemetry
 from omega_updates import check_update
 from omega_benchmark import benchmark
+from omega_catalog import catalog
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.39.0"
+RELEASE = "0.40.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -133,6 +134,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
             if self.path=='/api/status':
                 return self.respond(200,dict(version=RELEASE,backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
+            if self.path=='/api/catalog': return self.respond(200,catalog())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
             if self.path in ('/api/history','/api/plans'):
