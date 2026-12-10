@@ -55,3 +55,9 @@ Local targeted validation: 19 tests run, 18 passed, one skipped (native extensio
 The existing hpc_matmul operation accepts 'torch-cpu' and 'cuda' in addition to the previous choices. Both use float64, bounded matrix inputs, inference without gradients and finite output/shape validation. PyTorch is optional and loaded only upon explicit tensor backend use. Automatic routing remains CPU-only. CUDA availability is reported separately from CPU availability; unavailable requested backends fail explicitly. No automatic GPU allocation or GPU speedup claim. The existing CPU benchmark is unchanged.
 
 Targeted local validation: 26 tests run, 24 passed, two skipped (native Rust extension and CUDA unavailable). Actual PyTorch 2.10.0 CPU matrix multiplication matches the Python reference on the test matrices. CUDA dispatch and unavailable behavior were tested with mocks, not GPU hardware. Full suite, CI and Android compatibility remain pending. The earlier SIMD milestone is still pending.
+
+## 0.70.5 candidate maintenance
+
+The local server accepts --port 0 for OS-selected loopback ports, and retains the ten-port retry bound. The server reports the current development candidate version 0.70.5; this is not a main-branch release and does not change the Rust package or report schema versions. Missing optional shared libraries and CUDA driver discovery failures no longer block the CPU fallback. All HPC output shapes and finite numeric values are checked. Explicit backend errors remain visible. Four Rust CLI integration cases skip locally only if the binary is absent; GitHub Actions or OMEGA_REQUIRE_RUST=1 treats absence as failure. Input-validation tests are not skipped.
+
+Local targeted tests: 35 run, 33 passed, two skipped for unavailable Rust extension/CUDA. Includes nine new regressions and actual loopback socket binding. Full server integration, full checkout test suite, Rust CLI and Android verification remain pending.

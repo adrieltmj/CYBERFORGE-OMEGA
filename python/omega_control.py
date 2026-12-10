@@ -1,7 +1,7 @@
 """Loopback-only scientific control bus for the cockpit and structured plans."""
 import argparse
 import base64
-import errno
+from omega_ports import open_port
 import threading
 import hashlib
 import json
@@ -28,7 +28,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.66.0"
+RELEASE = "0.70.5"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -265,21 +265,13 @@ def create_server(port, path, *, plan_budget=MAX_CREDITS):
 
 
 def open_server(port, path, next_port=False, *, plan_budget=MAX_CREDITS):
-    if type(port) is not int or not 1 <= port <= 65535:
-        raise ValueError('invalid port')
-    for candidate in range(port, min(65536, port+(10 if next_port else 1))):
-        try:
-            return create_server(candidate, path, plan_budget=plan_budget)
-        except OSError as exc:
-            if exc.errno != errno.EADDRINUSE:
-                raise
-    raise OSError(errno.EADDRINUSE, 'Port occupé : arrêter le serveur existant ou utiliser --next-port.')
+    return open_port(port, lambda candidate: create_server(candidate, path, plan_budget=plan_budget), next_port)
 
 
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--version', action='version', version=RELEASE)
-    parser.add_argument('--port',type=int,default=8765)
+    parser.add_argument('--port',type=int,default=8765,help='Port local (0 = attribution automatique)')
     parser.add_argument('--next-port',action='store_true',help='Essayer jusqu’à dix ports consécutifs')
     parser.add_argument('--db',default='omega-studio.sqlite3')
     parser.add_argument('--plan-budget',type=int,default=MAX_CREDITS,help='Crédits par plan (1–128, défaut 128)')

@@ -10,10 +10,17 @@ def _torch():
     return torch
 
 
+def _cuda_available(torch):
+    try:
+        return bool(torch is not None and torch.cuda.is_available())
+    except (RuntimeError, OSError):
+        return False
+
+
 def tensor_capabilities():
     torch = _torch()
     return {'torch-cpu': torch is not None,
-            'cuda': bool(torch is not None and torch.cuda.is_available())}
+            'cuda': _cuda_available(torch)}
 
 
 def tensor_matmul(a, b, backend):
@@ -21,7 +28,7 @@ def tensor_matmul(a, b, backend):
     if backend not in ('torch-cpu', 'cuda'):
         raise ValueError('unknown tensor backend')
     torch = _torch()
-    if torch is None or (backend == 'cuda' and not torch.cuda.is_available()):
+    if torch is None or (backend == 'cuda' and not _cuda_available(torch)):
         raise ValueError('requested tensor backend unavailable')
     device = 'cuda' if backend == 'cuda' else 'cpu'
     try:

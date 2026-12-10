@@ -11,7 +11,7 @@ from omega_hpc_tensor import tensor_matmul
 def _numpy():
     try:
         import numpy
-    except ImportError:
+    except (ImportError, OSError):
         return None
     return numpy
 
@@ -49,15 +49,21 @@ def hpc_matmul(left, right, backend='python'):
         np = _numpy()
         if np is None:
             raise ValueError('NumPy backend unavailable')
-        values = (np.asarray(a, dtype=np.float64) @ np.asarray(b, dtype=np.float64)).tolist()
+        try:
+            values = (np.asarray(a, dtype=np.float64) @ np.asarray(b, dtype=np.float64)).tolist()
+        except (RuntimeError, OSError, TypeError, ArithmeticError) as exc:
+            raise ValueError('NumPy computation failed') from exc
     elif backend == 'rust-native':
         values = native_matmul(a,b)
     elif backend in ('torch-cpu', 'cuda'):
         values = tensor_matmul(a,b,backend)
     else:
         raise ValueError('unknown backend')
-    if any(not math.isfinite(x) for row in values for x in row):
-        raise ValueError('nonfinite output')
+    if (not isinstance(values, list) or len(values) != len(a)
+            or any(not isinstance(row, list) or len(row) != len(b[0]) for row in values)
+            or any(type(x) not in (int, float) or not math.isfinite(x)
+                   for row in values for x in row)):
+        raise ValueError('invalid matrix output')
     return {'backend': backend, 'dtype': 'float64', 'values': values}
 
 

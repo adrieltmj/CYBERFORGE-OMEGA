@@ -5,7 +5,7 @@ import math
 def native_module():
     try:
         import omega_native
-    except ImportError:
+    except (ImportError, OSError):
         return None
     return omega_native if callable(getattr(omega_native, 'matmul', None)) else None
 
