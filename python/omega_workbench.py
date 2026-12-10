@@ -11,8 +11,9 @@ from prometheus_resume import linear_fit
 from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean, evaluate_linear, batch_statistics
 
 from omega_deep_eval import dense_evaluate
+from omega_cosmos import heat_grid, wave_line
 
-VERSION = '0.43.0'
+VERSION = '0.47.0'
 
 
 def number(x, limit=1e6):
@@ -84,7 +85,8 @@ OPERATIONS = {'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'linear_system': ('NEWTON',linear_system), 'damped_oscillator': ('COSMOS',damped_oscillator), 'linear_fit': ('PROMETHEUS',linear_fit),
               'exact_polynomial': ('NEWTON',exact_polynomial), 'heat_diffusion': ('COSMOS',heat_diffusion),
               'bootstrap_mean': ('ORACLE',bootstrap_mean), 'evaluate_linear': ('PROMETHEUS',evaluate_linear),
-              'batch_statistics': ('TITAN',batch_statistics), 'dense_evaluate': ('PROMETHEUS',dense_evaluate)}
+              'batch_statistics': ('TITAN',batch_statistics), 'dense_evaluate': ('PROMETHEUS',dense_evaluate),
+              'heat_grid': ('COSMOS',heat_grid), 'wave_line': ('COSMOS',wave_line)}
 
 
 def canonical(value):
