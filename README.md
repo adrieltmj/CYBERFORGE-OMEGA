@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.12 parallel scientific foundation
+## 0.13 modular scientific foundation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -11,12 +11,14 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Native radix-2 FFT/inverse FFT, scaled-pivot linear solver and Cholesky factorization.
 - Bounded parallel matrix multiplication and ordered batch descriptive statistics.
 - Historical Python science module (statistics, Monte Carlo, regression, bootstrap, DFT and integration).
-- 56 Rust tests, 11 Python adapter tests and 10 migrated science tests; CI configured for Linux, Windows and macOS.
+- Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
+- 64 Rust tests, 11 Python adapter tests and 10 migrated science tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
 ```sh
-cargo test --all-targets
+cargo test --workspace --all-targets
+cargo run -p omega-experiment --example research
 cargo build --release
 cargo run --release --example signal_benchmark
 cargo run --release --example parallel_benchmark
