@@ -1,9 +1,9 @@
 """SQLite-backed, explicitly executed scientific task queue."""
 import hashlib
-import json
 from contextlib import closing
 from omega_workbench import canonical, validate_plan, run_plan, enforce_report_capacity
 from omega_resources import MAX_CREDITS, PlanBudgetError, enforce_budget, validate_budget
+from omega_task_integrity import validate_task_metadata, validate_queued_plan
 
 
 class PersistentTasks:
@@ -75,13 +75,14 @@ class PersistentTasks:
             raise ValueError('different report store')
         with closing(store.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute("SELECT id,plan,digest FROM atlas_tasks WHERE state='queued' ORDER BY priority DESC,id LIMIT 1").fetchone()
+            row = db.execute("SELECT id,plan,digest,operations,priority,errors,report_sha FROM atlas_tasks WHERE state='queued' ORDER BY priority DESC,id LIMIT 1").fetchone()
             if row is None: raise ValueError('queue empty')
-            i,raw,digest = row
+            i,raw,digest,operations,priority,errors,report_sha = row
+            # Invalid state metadata must not be rewritten or executed silently.
+            validate_task_metadata('queued', operations, priority, errors, report_sha)
             try:
-                if not isinstance(raw,str) or hashlib.sha256(raw.encode()).hexdigest()!=digest:
-                    raise ValueError('task checksum mismatch')
-                value = run_plan(json.loads(raw), events=events, source="queue", budget=self.budget)
+                plan = validate_queued_plan(raw, digest, operations)
+                value = run_plan(plan, events=events, source="queue", budget=self.budget)
                 canonical(value)
             except PlanBudgetError:
                 raise  # rollback; preserve queued task for a later budget or cancellation

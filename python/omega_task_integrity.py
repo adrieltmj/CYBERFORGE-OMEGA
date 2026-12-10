@@ -1,5 +1,8 @@
 """Validate persisted scientific task metadata without executing tasks."""
 import re
+import hashlib
+import json
+from omega_workbench import REPORT_LIMIT, validate_plan
 
 
 def validate_task_metadata(state, operations, priority, errors, report_sha):
@@ -18,3 +21,15 @@ def validate_task_metadata(state, operations, priority, errors, report_sha):
             raise ValueError('invalid task report fingerprint')
     else:
         raise ValueError('invalid task state')
+
+
+def validate_queued_plan(raw, digest, operations):
+    """Verify the stored scientific plan before replay or backup acceptance."""
+    if not isinstance(raw, str) or len(raw.encode()) > REPORT_LIMIT:
+        raise ValueError('invalid stored plan size')
+    if hashlib.sha256(raw.encode()).hexdigest() != digest:
+        raise ValueError('task checksum mismatch')
+    plan = validate_plan(json.loads(raw))
+    if len(plan) != operations:
+        raise ValueError('task count mismatch')
+    return plan

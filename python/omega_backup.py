@@ -7,8 +7,8 @@ import time
 from contextlib import closing
 from pathlib import Path
 from omega_knowledge import restore_model
-from omega_task_integrity import validate_task_metadata
-from omega_workbench import validate_plan, verify_report
+from omega_task_integrity import validate_task_metadata, validate_queued_plan
+from omega_workbench import verify_report
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -53,7 +53,7 @@ def verify_database(path):
             validate_task_metadata(state,operations,priority,errors,report_sha)
             if state=='queued':
                 pending+=1
-                if len(validate_plan(_payload(raw,digest)))!=operations: raise ValueError('task count mismatch')
+                validate_queued_plan(raw, digest, operations)
             elif state not in ('completed','partial','failed','cancelled') or raw is not None or digest is not None:
                 raise ValueError('invalid task state')
         if pending>8 or len(tasks)-pending>32: raise ValueError('task retention exceeded')
