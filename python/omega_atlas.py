@@ -1,6 +1,6 @@
 """Static analysis of bounded scientific plans, without executing operations."""
-import inspect
-from omega_workbench import OPERATIONS, canonical, validate_plan
+from omega_operations import OPERATIONS, bind_parameters
+from omega_workbench import canonical, validate_plan
 
 
 def analyze_plan(plan):
@@ -9,7 +9,7 @@ def analyze_plan(plan):
     for item in plan:
         key = item['id']; params = item['parameters']
         module, func = OPERATIONS[item['operation']]
-        inspect.signature(func).bind(**params)
+        bind_parameters(item['operation'], params)
         deps = sorted({v['$ref'] for v in params.values() if isinstance(v,dict) and '$ref' in v})
         level = 1 + max((levels[d] for d in deps), default=0)
         levels[key] = level
