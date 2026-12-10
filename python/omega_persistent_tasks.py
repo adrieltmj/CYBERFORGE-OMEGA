@@ -64,7 +64,7 @@ class PersistentTasks:
                 raise ValueError('queued task not found')
             return self._finish(db,task_id,'cancelled')
 
-    def run_next(self, store):
+    def run_next(self, store, *, events=None):
         # One transaction covers task selection, report insertion and completion.
         # A crash rolls the transaction back, leaving the task queued for manual retry.
         if store is not self.store:
@@ -77,7 +77,7 @@ class PersistentTasks:
             try:
                 if not isinstance(raw,str) or hashlib.sha256(raw.encode()).hexdigest()!=digest:
                     raise ValueError('task checksum mismatch')
-                value = run_plan(json.loads(raw))
+                value = run_plan(json.loads(raw), events=events, source="queue")
                 canonical(value)
             except (ValueError,TypeError,ArithmeticError,RecursionError):
                 return self._finish(db,i,'failed')
