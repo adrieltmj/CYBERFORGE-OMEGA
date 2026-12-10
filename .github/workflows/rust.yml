@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: rust-quality-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
@@ -27,3 +30,6 @@ jobs:
       - name: Numerical benchmark smoke test
         if: runner.os == 'Linux'
         run: cargo +stable run --release --example signal_benchmark
+      - name: Parallel benchmark smoke test
+        if: runner.os == 'Linux'
+        run: cargo +stable run --release --example parallel_benchmark
