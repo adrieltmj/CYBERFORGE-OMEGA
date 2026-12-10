@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 import sqlite3
 import tempfile
 import threading
@@ -27,7 +28,7 @@ class ControlTests(unittest.TestCase):
     def test_corruption(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'db'; store=ReportStore(path); store.save('plan',run_plan(PLAN))
-            with sqlite3.connect(path) as db: db.execute("UPDATE omega_reports SET payload='{}'")
+            with closing(sqlite3.connect(path)) as db, db: db.execute("UPDATE omega_reports SET payload='{}'")
             with self.assertRaises(ValueError): store.history('plan')
 
     def test_retention(self):
