@@ -4,6 +4,7 @@ import json
 import math
 from omega_primitives import number, vector, describe, dot, polynomial, oscillator, metrics
 from omega_operations import OPERATIONS, bind_parameters
+from omega_resources import MAX_CREDITS, enforce_budget
 
 VERSION = '0.47.0'
 
@@ -35,9 +36,10 @@ def validate_plan(plan):
     return plan
 
 
-def run_plan(plan, *, events=None, source="direct"):
+def run_plan(plan, *, events=None, source="direct", budget=MAX_CREDITS):
     """Run only listed operations; return ordered results and content fingerprint."""
     plan = validate_plan(plan)
+    enforce_budget(plan, budget)
     if events is None:
         return _run_validated_plan(plan)
     with events.plan(source, len(plan)) as run:
