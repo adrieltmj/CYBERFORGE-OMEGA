@@ -25,6 +25,7 @@ from omega_statistics import multivariate_stats, normal_probability, wilson_inte
 from omega_simulation import logistic_growth, monte_carlo_integral
 from omega_ridge import ridge_evaluate
 from omega_model_selection import ridge_select
+from omega_solver import adaptive_integral, polynomial_minimize
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -49,7 +50,8 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'wilson_interval': ('ORACLE',wilson_interval),
               'logistic_growth': ('COSMOS',logistic_growth), 'monte_carlo_integral': ('COSMOS',monte_carlo_integral),
               'ridge_evaluate': ('PROMETHEUS',ridge_evaluate),
-              'ridge_select': ('PROMETHEUS',ridge_select)} )
+              'ridge_select': ('PROMETHEUS',ridge_select),
+              'adaptive_integral': ('NEWTON',adaptive_integral), 'polynomial_minimize': ('NEWTON',polynomial_minimize)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
