@@ -11,6 +11,9 @@ pub enum ComputeError {
     LengthMismatch,
     NonFinite,
     InvalidStep,
+    Singular,
+    NotSymmetric,
+    NotPositiveDefinite,
 }
 impl fmt::Display for ComputeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -112,3 +115,8 @@ pub fn trapezoid(values: &[f64], step: f64) -> Result<f64, ComputeError> {
 
 /// Dense scientific matrix operations.
 pub mod matrix;
+
+/// Fourier analysis.
+pub mod signal;
+/// Linear systems and factorizations.
+pub mod linear;
