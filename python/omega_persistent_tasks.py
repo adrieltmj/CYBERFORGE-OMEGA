@@ -1,0 +1,73 @@
+"""SQLite-backed, explicitly executed scientific task queue."""
+import hashlib
+import json
+from contextlib import closing
+from omega_workbench import canonical, validate_plan, run_plan
+
+
+class PersistentTasks:
+    def __init__(self, store):
+        self.store = store
+        with closing(store.connect()) as db, db:
+            db.execute('CREATE TABLE IF NOT EXISTS atlas_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, state TEXT NOT NULL, operations INTEGER NOT NULL, plan TEXT, digest TEXT, errors INTEGER, report_sha TEXT)')
+
+    @staticmethod
+    def _summary(row):
+        i, state, operations, errors, sha = row
+        result = dict(id=i, state=state, operations=operations)
+        if errors is not None: result['errors'] = errors
+        if sha is not None: result['sha256'] = sha
+        return result
+
+    def enqueue(self, plan):
+        plan = validate_plan(plan)
+        raw = canonical(plan)
+        with closing(self.store.connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute("SELECT COUNT(*) FROM atlas_tasks WHERE state='queued'").fetchone()[0] >= 8:
+                raise ValueError('queue full')
+            cur = db.execute('INSERT INTO atlas_tasks(state,operations,plan,digest) VALUES (?,?,?,?)', ('queued',len(plan),raw,hashlib.sha256(raw.encode()).hexdigest()))
+            return dict(id=cur.lastrowid,state='queued',operations=len(plan))
+
+    def snapshot(self):
+        with closing(self.store.connect()) as db, db:
+            db.execute('BEGIN')
+            pending = db.execute("SELECT id,state,operations,errors,report_sha FROM atlas_tasks WHERE state='queued' ORDER BY id").fetchall()
+            history = db.execute("SELECT id,state,operations,errors,report_sha FROM atlas_tasks WHERE state!='queued' ORDER BY id DESC LIMIT 32").fetchall()
+            return dict(pending=list(map(self._summary,pending)),history=list(map(self._summary,reversed(history))))
+
+    def _finish(self, db, i, state, errors=None, sha=None):
+        db.execute('UPDATE atlas_tasks SET state=?,plan=NULL,digest=NULL,errors=?,report_sha=? WHERE id=?', (state,errors,sha,i))
+        row = db.execute('SELECT id,state,operations,errors,report_sha FROM atlas_tasks WHERE id=?',(i,)).fetchone()
+        db.execute("DELETE FROM atlas_tasks WHERE state!='queued' AND id NOT IN (SELECT id FROM atlas_tasks WHERE state!='queued' ORDER BY id DESC LIMIT 32)")
+        return self._summary(row)
+
+    def cancel(self, task_id):
+        if type(task_id) is not int:
+            raise ValueError('invalid task ID')
+        with closing(self.store.connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            if not db.execute("SELECT 1 FROM atlas_tasks WHERE id=? AND state='queued'",(task_id,)).fetchone():
+                raise ValueError('queued task not found')
+            return self._finish(db,task_id,'cancelled')
+
+    def run_next(self, store):
+        # One transaction covers task selection, report insertion and completion.
+        # A crash rolls the transaction back, leaving the task queued for manual retry.
+        if store is not self.store:
+            raise ValueError('different report store')
+        with closing(store.connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute("SELECT id,plan,digest FROM atlas_tasks WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
+            if row is None: raise ValueError('queue empty')
+            i,raw,digest = row
+            try:
+                if not isinstance(raw,str) or hashlib.sha256(raw.encode()).hexdigest()!=digest:
+                    raise ValueError('task checksum mismatch')
+                value = run_plan(json.loads(raw))
+                canonical(value)
+            except (ValueError,TypeError,ArithmeticError,RecursionError):
+                return self._finish(db,i,'failed')
+            store.save_in_transaction(db,'plan',value)
+            errors = sum(r['status']!='ok' for r in value['report']['results'])
+            return self._finish(db,i,'partial' if errors else 'completed',errors,value['sha256'])
