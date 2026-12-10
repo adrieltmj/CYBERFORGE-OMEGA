@@ -166,3 +166,6 @@ Allowlisted module links connect the cockpit to existing laboratory workspaces. 
 
 ## 0.61 CORE modular operation registry
 The small reference primitives are independent of orchestration. The fixed operation mapping and cached signatures are read-only and shared by the catalogue, static plan analysis and bounded execution. Existing plan and report formats remain intact. No runtime extension loading or new permissions. Local suite: 139 tests passed; canonical catalogue, all 17 example reports and 17 static analyses identical to local 0.60. Native/device integration remains open. CI stays manual.
+
+## 0.62 CORE event journal
+A per-server bounded in-memory journal observes direct and queued registered plan calculations, with sequence, run number, elapsed session time and restricted lifecycle metadata. The read-only local endpoint provides a snapshot; ATLAS exposes manual refresh. The journal is deliberately separate from reproducible reports and SQLite transactions; plan_computed is not a commit acknowledgement. No live streaming, dynamic subscribers, persistent audit log or new permission. Local tests: 143 passed; JS syntax and three mocked-browser layout checks passed with an actual event fixture. Native device integration remains open. CI remains manual.
