@@ -167,3 +167,9 @@ Adds omega_gpu_check.py, an opt-in standalone diagnostic (not an additional work
 Local Python/PyTorch CPU 2.10.0+cpu: 7 tests collected, 6 passed, 1 skipped (CUDA unavailable). Real CPU 64x64 max absolute error 2.220446049250313e-15; CUDA diagnostic returned unavailable. Memory rejection tested with a mock, not hardware. No real CUDA memory usage, performance or speedup measured. Full application integration, native Rust and CI remain pending. Candidate server version 0.83.0; main and native package unchanged.
 
 Commands: python python/omega_gpu_check.py --size 64 ; python python/omega_gpu_check.py --backend cuda --size 64 .
+
+## 0.84.0 candidate: persistent paired scientific research memory
+
+Adds standalone ResearchMemory(path), with save(experiment, baseline, candidate, lower_is_better=True, tie_tolerance=0) and history(experiment). SQLite transaction serializes revision insertion. Stores validated paired measurements, comparison results, normalized input fingerprints and revision SHA-256. Latest identical inputs are idempotent; new inputs create numbered revisions. Up to 128 revisions total and 16384 bytes per payload, no automatic eviction. History checks contiguous revision numbers and payload checksums; no external anchor, authenticity guarantee, or detection of all deletions (e.g. a removed last revision). Use a dedicated local database file. Existing stores and HTTP routes unchanged; not yet included in backup, interface or catalogue.
+
+Seven standalone tests executed locally and passed (0.041 s), including reopening SQLite, revision numbering, idempotency, isolation, capacity, corruption and missing earlier revision. Source/test/dependency hashes checked against published Git tree. Full integration and CI not executed. Candidate server version 0.84.0; main and native package unchanged.
