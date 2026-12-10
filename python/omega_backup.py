@@ -7,6 +7,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 from omega_knowledge import restore_model
+from omega_task_integrity import validate_task_metadata
 from omega_workbench import validate_plan, verify_report
 
 MAX_BYTES = 64 * 1024 * 1024
@@ -46,10 +47,10 @@ def verify_database(path):
             counts[kind]=len(rows)
         if db.execute('SELECT COUNT(*) FROM omega_reports').fetchone()[0]!=sum(counts.values()):
             raise ValueError('unknown report kind')
-        tasks=db.execute('SELECT state,plan,digest,operations,priority FROM atlas_tasks LIMIT 41').fetchall()
+        tasks=db.execute('SELECT state,plan,digest,operations,priority,errors,report_sha FROM atlas_tasks LIMIT 41').fetchall()
         pending=0
-        for state,raw,digest,operations,priority in tasks:
-            if type(priority) is not int or not 0<=priority<=2: raise ValueError('invalid priority')
+        for state,raw,digest,operations,priority,errors,report_sha in tasks:
+            validate_task_metadata(state,operations,priority,errors,report_sha)
             if state=='queued':
                 pending+=1
                 if len(validate_plan(_payload(raw,digest)))!=operations: raise ValueError('task count mismatch')

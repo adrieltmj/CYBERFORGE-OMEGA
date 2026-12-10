@@ -51,3 +51,17 @@ class BackupTests(unittest.TestCase):
         missing=self.src.with_name('missing.db')
         with self.assertRaises(OperationalError): snapshot(missing,self.dst)
         self.assertFalse(missing.exists()); self.assertFalse(self.dst.exists())
+
+    def test_corrupt_finished_task_metadata(self):
+        store = ReportStore(self.src)
+        tasks = PersistentTasks(store)
+        done = tasks.run_next(store)
+        self.assertEqual(done['state'], 'completed')
+        self.assertEqual(verify_database(self.src)['finished_tasks'], 1)
+        with closing(store.connect()) as db, db:
+            db.execute("UPDATE atlas_tasks SET errors=1 WHERE state='completed'")
+        with self.assertRaises(ValueError):
+            verify_database(self.src)
+        with self.assertRaises(ValueError):
+            snapshot(self.src,self.dst)
+        self.assertFalse(self.dst.exists())
