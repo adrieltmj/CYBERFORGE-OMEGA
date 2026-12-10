@@ -2,6 +2,8 @@
 import argparse
 import base64
 from omega_ports import LocalHTTPServer, open_port
+from dataclasses import asdict
+from omega_config import PROFILES, read_config, resolve_config
 import threading
 import hashlib
 import json
@@ -28,7 +30,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.91.3"
+RELEASE = "0.91.4"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -271,13 +273,22 @@ def open_server(port, path, next_port=False, *, plan_budget=MAX_CREDITS):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--version', action='version', version=RELEASE)
-    parser.add_argument('--port',type=int,default=8765,help='Port local (0 = attribution automatique)')
-    parser.add_argument('--next-port',action='store_true',help='Essayer jusqu’à dix ports consécutifs')
-    parser.add_argument('--db',default='omega-studio.sqlite3')
-    parser.add_argument('--plan-budget',type=int,default=MAX_CREDITS,help='Crédits par plan (1–128, défaut 128)')
+    parser.add_argument('--config',help='Fichier JSON de configuration explicite')
+    parser.add_argument('--profile',choices=tuple(PROFILES),help='Profil de crédits scientifiques')
+    parser.add_argument('--check-config',action='store_true',help='Afficher les réglages sans démarrer le serveur')
+    parser.add_argument('--port',type=int,help='Port local (0 = attribution automatique)')
+    parser.add_argument('--next-port',action=argparse.BooleanOptionalAction,default=None,help='Essayer jusqu’à dix ports consécutifs')
+    parser.add_argument('--db',help='Chemin de la base SQLite')
+    parser.add_argument('--plan-budget',type=int,help='Crédits par plan (1–128)')
     args=parser.parse_args()
     try:
-        with open_server(args.port,args.db,args.next_port,plan_budget=args.plan_budget) as server:
+        overrides = {key: getattr(args, key) for key in ('profile','port','next_port','db','plan_budget')
+                     if getattr(args, key) is not None}
+        config = resolve_config(read_config(args.config) if args.config is not None else {}, overrides)
+        if args.check_config:
+            print(json.dumps(asdict(config), indent=2, ensure_ascii=True))
+            return 0
+        with open_server(config.port,config.db,config.next_port,plan_budget=config.plan_budget) as server:
             print(f'OMEGA Studio {RELEASE} : http://127.0.0.1:{server.server_port}',flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
