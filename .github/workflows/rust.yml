@@ -24,3 +24,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s python -p "test_*.py" -v
+      - name: Numerical benchmark smoke test
+        if: runner.os == 'Linux'
+        run: cargo +stable run --release --example signal_benchmark
