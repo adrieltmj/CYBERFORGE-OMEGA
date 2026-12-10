@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.44 independent scientific model registry
+## 0.45 TITAN hardware diagnostics and backend measurements
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -318,3 +318,9 @@ Local verification: 102 targeted Python tests passed in 2.113 seconds, including
 The local SQLite registry can explicitly pin up to 16 dense model snapshots from verified experiment reports. Models remain available after their source reports expire, with SHA-256 model identifiers, deduplication and original source references. A full registry rejects additional unique models rather than evicting existing entries. Explicit confirmed removal is supported. Studio exposes pin, list, prediction and pairwise evaluation using the same user-supplied rows and labels. Input and output dimensions must match; users must also ensure the same feature and class meanings. The comparison is not automatically a held-out evaluation. The retained report schema remains 0.43.0. The registry is not semantic memory, optimizer checkpointing or a signed provenance system.
 
 Local validation: 107 tests in the targeted Python copy passed in 5.968 s, including five new registry tests covering retention, reopening, deduplication, capacity, removal, comparison, corruption and loopback HTTP operations. JavaScript syntax passed node --check. All five published code/test/UI blob hashes match the tested files. Actual browser, Android, native Rust, GPU and repository-wide validation remain pending. CI stays manual.
+
+## TITAN backend comparison (0.45)
+
+Studio / TITAN — Matériel et moteurs shows OS, architecture, Python version, logical CPUs, process CPU affinity count when available, and presence of the fixed local Rust executable. GPU status is explicitly not tested. The local API compares Python and optional Rust on identical fixed integer 8x8 matrix operands against independent exact reference values, with 1–3 repetitions. Wall times include matrix validation and the existing Python reference verification, and for Rust include process launch. Missing or failing native backends are reported separately; no fallback timing is mislabeled as Rust. This is not a kernel-only benchmark, a speedup or GPU validation. Results are not persisted. Workbench report version remains unchanged.
+
+Validation: 112 tests in the local targeted Python copy passed in 4.412 seconds (five new tests); additional real loopback HTTP checks passed for diagnostics, comparison, budget and origin rejection. JavaScript syntax passed node --check. Five published code/test/UI blob hashes match the tested files. Linux x86_64, Python 3.13.5, 5 logical and affinity CPUs: Python median 0.089932 ms over three repetitions; Rust executable unavailable and GPU not tested. Native successful/failing paths tested with mocks, not actual Rust execution. Full browser, Android, native Rust, GPU and repository-wide validation remain pending. No GitHub Actions dispatch.
