@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.34 resumable scientific learning
+## 0.35 local task management and server maintenance
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests and 7 ATLAS task tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -250,3 +250,15 @@ Local verification: 37 focused tests passed in 0.752 s (9 new tests and 28 regre
 ## Resumable scientific learning (0.34)
 
 PROMETHEUS adds deterministic full-batch linear regression using Adam, with up to 64 rows, 8 features, 200 epochs per call and 10,000 cumulative optimizer steps. The laboratory exposes linear_fit and returns training MSE, weights, bias and a JSON checkpoint containing Adam moments, step count, dataset fingerprint and checksum. Resume requires identical data and learning rate. Checksum verification detects accidental modification; it is not authentication. Existing SQLite plan reports can preserve checkpoints, which users may copy into subsequent linear_fit requests. Seven new tests and 37 targeted regressions passed locally (44 total in 0.744 s), including exact equivalence between 200 continuous epochs and 100+100 resumed epochs. All four changed source/test blob hashes match the tested files. This is a small CPU regression model, not a resumed Transformer or a generalization benchmark. Full browser, native Rust, GPU and workspace CI validation remain pending. GitHub Actions stays manual.
+
+## ATLAS local task management and maintenance (0.35)
+
+The laboratory offers a FIFO queue of up to eight validated scientific plans and a session history of 32 completed, partial, failed or cancelled tasks. Execution is explicitly requested one plan at a time; no background worker or arbitrary commands. Finished plan reports remain in SQLite. Pending tasks and queue history are in memory and lost on restart. The local maintenance panel displays the running server version and offers a confirmed graceful shutdown; existing same-origin and loopback checks apply. The CLI reports port conflicts without a traceback and accepts an opt-in --next-port to try up to ten consecutive ports without terminating another process.
+
+```sh
+python python/omega_control.py --version
+python python/omega_control.py --next-port
+python -m unittest discover -s python -p 'test_omega_tasks.py' -v
+```
+
+Open the exact local URL printed by the server. In the laboratory select Maintenance / Arrêter le serveur before restarting. Local verification: 51 focused tests passed in 0.937 seconds, including seven new task and lifecycle tests; real loopback HTTP tests cover queue execution, persistence, confirmed shutdown and rejected external origins. JavaScript syntax passed node --check. The five changed code/test blob hashes match the tested files. Native, GPU, full browser and full workspace CI validation remain pending. GitHub Actions remains manual.
