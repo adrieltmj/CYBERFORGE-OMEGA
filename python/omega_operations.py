@@ -9,6 +9,7 @@ from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean,
 
 from omega_deep_eval import dense_evaluate
 from omega_cosmos import heat_grid, wave_line
+from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -17,7 +18,10 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'exact_polynomial': ('NEWTON',exact_polynomial), 'heat_diffusion': ('COSMOS',heat_diffusion),
               'bootstrap_mean': ('ORACLE',bootstrap_mean), 'evaluate_linear': ('PROMETHEUS',evaluate_linear),
               'batch_statistics': ('TITAN',batch_statistics), 'dense_evaluate': ('PROMETHEUS',dense_evaluate),
-              'heat_grid': ('COSMOS',heat_grid), 'wave_line': ('COSMOS',wave_line)} )
+              'heat_grid': ('COSMOS',heat_grid), 'wave_line': ('COSMOS',wave_line),
+              'polynomial_derivatives': ('NEWTON',polynomial_derivatives),
+              'polynomial_integral': ('NEWTON',polynomial_integral),
+              'polynomial_root': ('NEWTON',polynomial_root)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
