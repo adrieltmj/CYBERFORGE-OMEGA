@@ -6,6 +6,7 @@ from omega_operations import OPERATIONS, bind_parameters
 from omega_resources import MAX_CREDITS, enforce_budget
 from omega_exchange import validate_reference, resolve_reference
 from omega_report_check import valid_report_structure
+from omega_contract import snapshot_parameters, snapshot_result
 
 VERSION = '0.47.0'
 
@@ -59,10 +60,10 @@ def _run_validated_plan(plan, events=None, run=None):
                     v=resolve_reference(v, prior)
                 params[k]=v
             bind_parameters(item['operation'], params)
-            result=func(**params); canonical(result)
+            result = snapshot_result(func(**snapshot_parameters(params)), canonical)
             prior[item['id']]=result
             record={'status':'ok','result':result}
-        except (ValueError,TypeError,ArithmeticError):
+        except (ValueError,TypeError,ArithmeticError,RecursionError):
             record={'status':'error','error':'invalid parameters or numeric budget'}
         results.append({'id':item['id'],'module':module,**record})
         if events is not None:
