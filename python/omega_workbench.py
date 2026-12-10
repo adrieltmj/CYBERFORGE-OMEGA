@@ -10,7 +10,9 @@ from omega_numerics import linear_system, damped_oscillator
 from prometheus_resume import linear_fit
 from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean, evaluate_linear, batch_statistics
 
-VERSION = '0.41.0'
+from omega_deep_eval import dense_evaluate
+
+VERSION = '0.42.0'
 
 
 def number(x, limit=1e6):
@@ -82,7 +84,7 @@ OPERATIONS = {'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'linear_system': ('NEWTON',linear_system), 'damped_oscillator': ('COSMOS',damped_oscillator), 'linear_fit': ('PROMETHEUS',linear_fit),
               'exact_polynomial': ('NEWTON',exact_polynomial), 'heat_diffusion': ('COSMOS',heat_diffusion),
               'bootstrap_mean': ('ORACLE',bootstrap_mean), 'evaluate_linear': ('PROMETHEUS',evaluate_linear),
-              'batch_statistics': ('TITAN',batch_statistics)}
+              'batch_statistics': ('TITAN',batch_statistics), 'dense_evaluate': ('PROMETHEUS',dense_evaluate)}
 
 
 def canonical(value):
