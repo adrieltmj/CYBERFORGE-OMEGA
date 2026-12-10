@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.18 neural intelligence foundation
+## 0.19 validation-driven neural learning
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 10 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 21 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -89,4 +89,15 @@ PYTHONPATH=python python -c "from prometheus import Classifier; m=Classifier(2);
 python -m unittest discover -s python -p "test_prometheus.py" -v
 ```
 
-Local validation: 10 tests passed. XOR training accuracy improved from 0.5 to 1.0 and training loss from 0.694303 to 0.001361. This is a four-example synthetic training demonstration, not a held-out evaluation or a general intelligence claim. No GPU training, generic autodiff, persistent model registry or automatic deployment yet. CI is manual.
+Local validation: 10 tests passed. XOR training accuracy improved from 0.5 to 1.0 and training loss from 0.694303 to 0.001361. This is a four-example synthetic training demonstration, not a held-out evaluation or a general intelligence claim. No GPU training, generic autodiff or automatic deployment yet. A local model registry is provided in 0.19. CI is manual.
+
+## PROMETHEUS controlled learning (0.19)
+
+The `prometheus_learning.fit` API trains a copy of the input classifier, requires separate training and validation inputs, monitors validation loss, and restores the best accepted checkpoint. A minimum improvement and patience control early stopping. `ModelRegistry` stores up to 64 content-addressed model snapshots in SQLite, rejects corrupted state and compares models on a common dataset. Model selection is explicit, not automatic deployment. SHA-256 is a consistency check, not authentication.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus*.py" -v
+PYTHONPATH=python python -c "from prometheus import Classifier; from prometheus_learning import fit; m,r=fit(Classifier(1),[[-2],[-1],[1],[2]],[0,0,1,1],[[-1.5],[-.5],[.5],[1.5]],[0,0,1,1]); print(r)"
+```
+
+Local validation: all 21 neural tests passed (11 new). Synthetic validation loss improved from 0.710313 to 0.017901 over 200 epochs. Validation accuracy went from 0 to 1 on four held-out points; this is not an independent final test set because validation is used to select checkpoints. No GitHub Actions run was dispatched.
