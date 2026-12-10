@@ -60,6 +60,24 @@ impl Matrix {
         }
         Self::new(self.rows, rhs.cols, data)
     }
+    /// Opt-in memory-oriented product: one fixed column buffer, no full transpose.
+    /// Uses the same compensated dot product and does not promise faster execution.
+    pub fn multiply_compact(&self, rhs: &Self) -> Result<Self, ComputeError> {
+        if self.cols != rhs.rows {
+            return Err(ComputeError::LengthMismatch);
+        }
+        let mut column = [0.0; MAX_DIMENSION];
+        let mut data = vec![0.0; self.rows * rhs.cols];
+        for c in 0..rhs.cols {
+            for (slot, row) in column[..rhs.rows].iter_mut().zip(rhs.data.chunks_exact(rhs.cols)) {
+                *slot = row[c];
+            }
+            for (r, row) in self.data.chunks_exact(self.cols).enumerate() {
+                data[r * rhs.cols + c] = dot(row, &column[..rhs.rows])?;
+            }
+        }
+        Self::new(self.rows, rhs.cols, data)
+    }
     pub fn add(&self, rhs: &Self) -> Result<Self, ComputeError> {
         if self.shape() != rhs.shape() {
             return Err(ComputeError::LengthMismatch);
@@ -93,6 +111,39 @@ mod tests {
         let b=m(5,2,&[1.,2.,3.,4.,5.,6.,7.,8.,9.,10.]);
         assert_eq!(a.multiply_lanes(&b),a.multiply(&b));
         assert_eq!(a.multiply_lanes(&a),Err(ComputeError::LengthMismatch));
+    }
+    #[test]
+    fn compact_rectangular_matches_default() {
+        for (rows, inner, cols) in [(1,1,1), (2,3,5), (7,13,9), (128,128,128), (128,1,128)] {
+            let a = Matrix::new(rows, inner, (0..rows*inner).map(|i| (i % 17) as f64 - 8.0).collect()).unwrap();
+            let b = Matrix::new(inner, cols, (0..inner*cols).map(|i| (i % 11) as f64 - 5.0).collect()).unwrap();
+            assert_eq!(a.multiply_compact(&b), a.multiply(&b));
+        }
+    }
+    #[test]
+    fn compact_cancellation() {
+        let a = m(1,3,&[1e16,1.,-1e16]);
+        let b = m(3,2,&[1.,2.,1.,2.,1.,2.]);
+        assert_eq!(a.multiply_compact(&b).unwrap().values(), &[1.,2.]);
+    }
+    #[test]
+    fn compact_rejects_incompatible_shapes() {
+        let a = m(1,2,&[1.,2.]);
+        assert_eq!(a.multiply_compact(&a), Err(ComputeError::LengthMismatch));
+    }
+    #[test]
+    fn compact_rejects_overflow() {
+        let a = m(1,1,&[f64::MAX]);
+        let b = m(1,1,&[2.]);
+        assert_eq!(a.multiply_compact(&b), Err(ComputeError::NonFinite));
+    }
+    #[test]
+    fn compact_preserves_inputs() {
+        let a = m(2,3,&[1.,2.,3.,4.,5.,6.]);
+        let b = m(3,2,&[7.,8.,9.,10.,11.,12.]);
+        let before = (a.clone(),b.clone());
+        assert_eq!(a.multiply_compact(&b).unwrap().values(), &[58.,64.,139.,154.]);
+        assert_eq!((a,b),before);
     }
     #[test]
     fn transpose_roundtrip() {
