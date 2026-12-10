@@ -60,3 +60,6 @@ jobs:
       - name: Native Python integration tests
         if: runner.os == 'Linux'
         run: python -m unittest discover -s bindings/python/tests -v
+      - name: Verify native scientific matrix methods against reference
+        if: runner.os == 'Linux'
+        run: python python/omega_native_check.py --repeats 3

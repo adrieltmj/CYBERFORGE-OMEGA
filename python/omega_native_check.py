@@ -48,10 +48,10 @@ def check_native(native, repeats=3):
                     if not math.isfinite(error) or error > 1e-10:
                         raise ValueError('reference mismatch')
                     return elapsed,error
-                call()  # warm-up, validated but not timed in the report
+                warmup = call()  # validate and count error, exclude timing
                 trials = [call() for _ in range(repeats)]
                 cases.append({'fixture':name,'status':'verified',
-                              'max_abs_error':max(e for _,e in trials),
+                              'max_abs_error':max(warmup[1], *(e for _,e in trials)),
                               'median_ms':statistics.median(t for t,_ in trials)})
             except (ValueError,TypeError,ArithmeticError,RuntimeError,OSError) as exc:
                 cases.append({'fixture':name,'status':'failed','error':type(exc).__name__})

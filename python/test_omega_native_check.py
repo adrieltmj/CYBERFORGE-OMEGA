@@ -41,3 +41,16 @@ class NativeCheckTests(unittest.TestCase):
     def test_invalid_repeats(self):
         for n in (0,6,True,1.5):
             with self.assertRaises(ValueError): check_native(None,n)
+
+    def test_warmup_error_in_report(self):
+        calls = 0
+        def perturbed(a,b):
+            nonlocal calls
+            calls += 1
+            value = reference(a,b)
+            if calls == 1:
+                value[0][0] += 5e-11
+            return value
+        r = check_native(SimpleNamespace(matmul=perturbed),1)
+        self.assertEqual(r['results'][0]['status'],'verified')
+        self.assertAlmostEqual(r['results'][0]['cases'][0]['max_abs_error'],5e-11,delta=1e-15)
