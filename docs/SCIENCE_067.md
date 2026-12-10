@@ -43,3 +43,9 @@ Reproduce: python python/omega_hpc.py --size 64 --repeats 7. Local x86_64 Python
 The existing PyO3 extension's matmul is available through hpc_matmul(..., backend='rust-native'), without spawning the CLI or changing the scientific registry. Inputs retain the 64-by-64 budget and finite numeric checks. Missing extension or invalid native output raises an explicit error. CPU comparisons now report Python, NumPy and Rust native availability separately. The Rust kernel and extension build are unchanged. No new required package.
 
 Build optional extension: python -m pip install ./bindings/python. Then run python python/omega_hpc.py --size 64 --repeats 7. Local adapter validation: 5 tests passed, 1 skipped because omega_native is not installed. Routing tests are included but not yet executed. Rust compilation, native performance and full integration/CI remain unverified; no native speedup claimed.
+
+## 0.70.4 candidate: deterministic CPU backend routing
+
+The optional hpc_matmul backend='auto' selects Python for workloads under 4096 scalar multiply terms, otherwise prefers installed NumPy, then installed Rust-native, then Python. This fixed heuristic is not a performance guarantee. Explicit backends and the default Python path are unchanged. The selected backend is reported; runtime backend failures are not hidden. Existing plan and report bounds apply. No extra dependency, no GPU or SIMD claim. SIMD milestone 0.70.3 is deferred until a Rust toolchain is available.
+
+Local targeted validation: 19 tests run, 18 passed, one skipped (native extension unavailable), including six new routing tests. The native path is mocked in routing tests. Full checkout and CI remain pending.

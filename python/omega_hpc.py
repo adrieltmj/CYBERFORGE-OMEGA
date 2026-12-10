@@ -4,6 +4,7 @@ import platform
 import statistics
 import time
 from omega_hpc_native import native_matmul, native_module
+from omega_hpc_policy import select_cpu_backend
 
 
 def _numpy():
@@ -28,10 +29,18 @@ def _matrix(value):
 
 
 def hpc_matmul(left, right, backend='python'):
-    """Explicit CPU backend selection; never silently fall back."""
+    """Explicit or opt-in automatic CPU backend selection."""
     a, b = _matrix(left), _matrix(right)
     if len(a[0]) != len(b):
         raise ValueError('incompatible dimensions')
+    if backend == 'auto':
+        work = len(a) * len(a[0]) * len(b[0])
+        if work < 4096:
+            backend = 'python'
+        else:
+            numpy_available = _numpy() is not None
+            backend = select_cpu_backend(len(a), len(a[0]), len(b[0]), numpy_available,
+                                         not numpy_available and native_module() is not None)
     if backend == 'python':
         columns = list(zip(*b))
         values = [[math.fsum(x*y for x,y in zip(row,col)) for col in columns] for row in a]
