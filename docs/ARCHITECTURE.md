@@ -160,3 +160,6 @@ The existing experiments results panel includes a bounded inspector for saved de
 
 ## 0.59 ATLAS visual workflow builder
 A form-based catalogue-driven editor modifies the existing bounded JSON plan using explicit block operations. It supports scalar, vector, matrix and advanced JSON parameters, and backward numeric references. Structural local checks reject dangling dependencies and stale edits; the existing server validates signatures and executes only on request. No new API or dependency. Targeted Python suite: 136 passed; JavaScript syntax and three Chromium mocked-fetch viewport checks passed; the generated plan was separately executed by the actual Python engine. Live browser and Android validation remain open. CI stays manual.
+
+## 0.60 STUDIO MK-VII integration milestone
+Allowlisted module links connect the cockpit to existing laboratory workspaces. For six modules with registered operations, an explicit action loads the existing catalogue and prepares a form without changing the JSON plan. The laboratory shares the cockpit color palette and reports local connection status. No new API or dependencies. The targeted suite (136 Python tests), JavaScript syntax and three mocked-browser viewport checks passed; direct browser navigation was blocked. Actual device and industrial validation remain open. CI stays manual.
