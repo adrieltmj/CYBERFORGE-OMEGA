@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.41 linked scientific experiments and validation
+## 0.42 bounded dense neural network evaluation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests, 5 benchmark tests, 5 visualization tests, 5 catalogue tests, 7 science extension tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 127 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests, 5 benchmark tests, 5 visualization tests, 5 catalogue tests, 7 science extension tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -300,3 +300,9 @@ Five additional bounded plan operations: exact_polynomial (rational arithmetic w
 A top-level operation parameter may reference an earlier successful result's numeric scalar using {"$ref":"earlier-id","field":"mean"}. Forward references, missing fields and nonnumeric outputs are rejected or reported as errors. The local GET /api/audit endpoint checks retained report checksums through existing read paths, and Studio Maintenance exposes it explicitly. This detects corruption, not maliciously recomputed digests; it is not a complete security audit. The catalogue exposes 14 plan operations.
 
 Local verification: 85 targeted Python tests passed in 1.751 s (seven new tests), all catalogue examples executed successfully, and JavaScript syntax passed node --check. Six changed code/test/UI blob hashes match the local tested files. The actual browser UI, Android, native Rust, GPU, broader repository and industrial readiness gates remain unverified. Release 0.41 is a multi-area foundation milestone; the full 0.50 roadmap remains incomplete. No CI dispatch.
+
+## Dense classifier experiments (0.42)
+
+The catalogue now exposes dense_evaluate, a CPU dense neural network classifier using the existing TensorTape/Adam implementation. It supports one to three hidden layers, widths up to 16, up to 64 rows in each split and 150 epochs, with an additional 100,000 parameter-row-epoch work budget. Train and test feature rows must be disjoint. It reports architecture, parameter count, initial/final training accuracy and cross-entropy, and held-out predictions, accuracy and cross-entropy. The model is not persisted by this operation. On the synthetic three-class catalogue example (47 parameters, six training rows and three distinct test rows, 80 epochs), training cross-entropy decreased from 1.715607 to 0.005665 and test accuracy was 3/3 with cross-entropy 0.005228. This checks functionality, not generalization on real data.
+
+Local verification: 98 targeted Python tests passed in 2.139 s, including five new evaluation tests and eight existing dense-network tests newly included in the targeted suite. The five changed code/test blob hashes match the tested files. The catalogue test executes all 15 registered examples. No new dependencies or CI dispatch. Full repository, browser, Android, Rust and GPU validation remain open. The model is a small classifier, not an LLM.
