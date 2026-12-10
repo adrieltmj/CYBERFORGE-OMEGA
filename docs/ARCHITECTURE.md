@@ -163,3 +163,6 @@ A form-based catalogue-driven editor modifies the existing bounded JSON plan usi
 
 ## 0.60 STUDIO MK-VII integration milestone
 Allowlisted module links connect the cockpit to existing laboratory workspaces. For six modules with registered operations, an explicit action loads the existing catalogue and prepares a form without changing the JSON plan. The laboratory shares the cockpit color palette and reports local connection status. No new API or dependencies. The targeted suite (136 Python tests), JavaScript syntax and three mocked-browser viewport checks passed; direct browser navigation was blocked. Actual device and industrial validation remain open. CI stays manual.
+
+## 0.61 CORE modular operation registry
+The small reference primitives are independent of orchestration. The fixed operation mapping and cached signatures are read-only and shared by the catalogue, static plan analysis and bounded execution. Existing plan and report formats remain intact. No runtime extension loading or new permissions. Local suite: 139 tests passed; canonical catalogue, all 17 example reports and 17 static analyses identical to local 0.60. Native/device integration remains open. CI stays manual.
