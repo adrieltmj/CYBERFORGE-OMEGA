@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.26 trainable contextual language baseline
+## 0.27 byte-pair tokenization and embeddings
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 95 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 107 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -178,3 +178,14 @@ PYTHONPATH=python python -c "from prometheus_context import ContextModel; m=Cont
 ```
 
 Ten focused local tests passed in 0.026 s. On eight next-character predictions from a separate synthetic sequence sharing the training pattern, perplexity was 1.0039273 vs 1.4489997 for add-one-smoothed bigram counts and 3 for uniform prediction. This is a controlled pattern-learning demonstration, not a natural-language benchmark or independent corpus. The two published Git blob hashes match the locally tested files. Full workspace validation remains pending; CI remains manual.
+
+## PROMETHEUS tokenizer and embeddings (0.27)
+
+The standard-library BytePairTokenizer learns up to 64 deterministic byte-pair merges on UTF-8 text and preserves valid Unicode through encode/decode, including unseen characters. Vocabulary size is 256–320; input and decoded text are bounded to 8192 bytes. Embeddings provides a seeded lookup table of up to 320 rows by 32 dimensions with sparse SGD updates, repeated-token gradient accumulation and validated JSON state. Invalid updates do not modify the table. The tokenizer and embeddings are not yet connected to a trainable Transformer.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_tokens.py" -v
+PYTHONPATH=python python -c "from prometheus_tokens import BytePairTokenizer; t=BytePairTokenizer.fit('bonjour été '*20); ids=t.encode('bonjour été'); print(ids,t.decode(ids))"
+```
+
+All 12 new tests passed locally in 0.006 seconds. The two published Git blob hashes match the tested files. No new mandatory dependencies. Arbitrary token sequences may not form valid UTF-8 and are rejected by strict decoding. Full workspace and hardware validation remain pending. CI remains manual.
