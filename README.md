@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.21 mini-batch neural training
+## 0.22 differentiable tensor foundation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 44 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 56 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -123,3 +123,14 @@ PYTHONPATH=python python -c "from prometheus import Classifier; from prometheus_
 ```
 
 All ten new tests passed locally, including numerical gradient verification. On the four training examples of XOR, loss fell from 0.694303 to 0.001252 and accuracy rose from 50% to 100%. No independent generalization benchmark is claimed. Adam state is not yet persisted; multidimensional autodiff and GPU training remain planned. GitHub Actions remains manual.
+
+## PROMETHEUS differentiable tensors (0.22)
+
+The standard-library TensorTape supports rank 1–4 dense tensors, same-shape elementwise addition and multiplication, reshape, sum, tanh, ReLU and rank-two matrix multiplication. Reverse-mode gradients are returned with each input's shape. Limits: 64 per axis, 4096 values per tensor, 256 graph nodes and 65536 stored values per graph. Backward requires a scalar output (e.g. sum). ReLU uses derivative zero at zero. No broadcasting, batched matmul, GPU tensors or integration with the existing training loop yet.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_tensor.py" -v
+PYTHONPATH=python python -c "from prometheus_tensor import TensorTape; t=TensorTape(); x=t.variable((2,),[2,3]); y=t.sum(t.multiply(x,x)); print(t.value(y)); print(t.backward(y)[x])"
+```
+
+The example returns sum 13 and gradient (4,6). All 12 new tests passed locally in 0.003 s, including finite-difference checks for both matrix operands. The published source and test Git blob hashes match the locally tested files. No new external dependency; CI remains manual. Full workspace validation remains pending.
