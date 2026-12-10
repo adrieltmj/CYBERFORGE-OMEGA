@@ -13,11 +13,11 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from omega_telemetry import Telemetry
-from omega_tasks import TaskQueue
+from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.35.0"
+RELEASE = "0.36.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -34,14 +34,17 @@ class ReportStore:
         return db
 
     def save(self, kind, value):
+        with closing(self.connect()) as db, db:
+            self.save_in_transaction(db,kind,value)
+        return value
+
+    def save_in_transaction(self, db, kind, value):
         if kind not in ('mission', 'plan') or (kind == 'plan' and not verify_report(value)):
             raise ValueError('invalid report')
         payload = canonical(value)
         digest = hashlib.sha256(payload.encode()).hexdigest()
-        with closing(self.connect()) as db, db:
-            db.execute('INSERT INTO omega_reports(kind,payload,digest) VALUES (?,?,?)', (kind,payload,digest))
-            db.execute('DELETE FROM omega_reports WHERE kind=? AND seq NOT IN (SELECT seq FROM omega_reports WHERE kind=? ORDER BY seq DESC LIMIT ?)', (kind,kind,RETENTION))
-        return value
+        db.execute('INSERT INTO omega_reports(kind,payload,digest) VALUES (?,?,?)', (kind,payload,digest))
+        db.execute('DELETE FROM omega_reports WHERE kind=? AND seq NOT IN (SELECT seq FROM omega_reports WHERE kind=? ORDER BY seq DESC LIMIT ?)', (kind,kind,RETENTION))
 
     def history(self, kind):
         if kind not in ('mission', 'plan'):
@@ -169,8 +172,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def create_server(port, path):
-    store=ReportStore(path)
-    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=TaskQueue()
+    store=ReportStore(path); tasks=PersistentTasks(store)
+    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks
     return server
 
 
