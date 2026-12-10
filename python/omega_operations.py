@@ -1,0 +1,26 @@
+"""Fixed, immutable scientific operation registry; no runtime plugins."""
+import inspect
+from types import MappingProxyType
+from omega_primitives import describe, dot, polynomial, oscillator, metrics
+from omega_matrix import matrix_product
+from omega_numerics import linear_system, damped_oscillator
+from prometheus_resume import linear_fit
+from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean, evaluate_linear, batch_statistics
+
+from omega_deep_eval import dense_evaluate
+from omega_cosmos import heat_grid, wave_line
+
+OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
+              'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
+              'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
+              'linear_system': ('NEWTON',linear_system), 'damped_oscillator': ('COSMOS',damped_oscillator), 'linear_fit': ('PROMETHEUS',linear_fit),
+              'exact_polynomial': ('NEWTON',exact_polynomial), 'heat_diffusion': ('COSMOS',heat_diffusion),
+              'bootstrap_mean': ('ORACLE',bootstrap_mean), 'evaluate_linear': ('PROMETHEUS',evaluate_linear),
+              'batch_statistics': ('TITAN',batch_statistics), 'dense_evaluate': ('PROMETHEUS',dense_evaluate),
+              'heat_grid': ('COSMOS',heat_grid), 'wave_line': ('COSMOS',wave_line)} )
+
+SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
+
+def bind_parameters(name, parameters):
+    """Check a registered operation signature without invoking it."""
+    return SIGNATURES[name].bind(**parameters)
