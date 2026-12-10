@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.19 validation-driven neural learning
+## 0.20 differentiation and optimization
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 21 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 34 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -101,3 +101,14 @@ PYTHONPATH=python python -c "from prometheus import Classifier; from prometheus_
 ```
 
 Local validation: all 21 neural tests passed (11 new). Synthetic validation loss improved from 0.710313 to 0.017901 over 200 epochs. Validation accuracy went from 0 to 1 on four held-out points; this is not an independent final test set because validation is used to select checkpoints. No GitHub Actions run was dispatched.
+
+## PROMETHEUS differentiation and optimization (0.20)
+
+The standard-library module `prometheus_math` implements reverse-mode scalar differentiation with addition, multiplication and tanh, bounded to 4096 nodes; Adam for up to 2048 parameters; and binary classification metrics including Brier score. Undefined ratios are reported as None. Adam state updates only after successful numeric validation. These are independent primitives: the existing classifier still trains with SGD. Multidimensional autodiff, GPU training and drift monitoring are not implemented here.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_math.py" -v
+PYTHONPATH=python python -c "from prometheus_math import Tape; t=Tape(); x=t.variable(3); y=t.add(t.multiply(x,x),x); print(t.value(y),t.backward(y)[x])"
+```
+
+The example returns 12.0 and 7.0. All 13 new tests passed locally, including finite-difference gradient verification and optimization of (x-3)^2. Published source and test blob hashes match the local files. CI remains manual; the full workspace has not been revalidated in this increment.
