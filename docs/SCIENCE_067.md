@@ -205,3 +205,9 @@ Adds explicit database selection, source/asset checks, read-only basic database 
 ## 0.90.1 candidate: scientific architecture consistency audit
 
 Static inventory confirms 47 operation/example/credit keys aligned across 13 declared modules. Corrects catalogue smoke-check report identity validation; eight isolated tests passed, including three new regressions. See SCIENCE_ARCHITECTURE_AUDIT.md for scope and pending release gates. Full catalogue execution and CI not run; main and native package unchanged.
+
+## 0.90.2 candidate: numerical quadrature convergence guard
+
+Corrects a false-convergence case in adaptive_integral: polynomial 65*x^4 - 16*x^6 on [0,1] gives identical 2- and 4-panel Simpson estimates, yet the 4-panel result has absolute error approximately 0.00595238. The bounded polynomial antiderivative is now independently evaluated using exact Fraction arithmetic on the validated binary64 coefficients and endpoints. Convergence requires BOTH the Simpson estimate and exact rational error of the computed float to satisfy the requested tolerance. Adds reference_abs_error (rounded float for reporting); integral, panel budget, existing reason labels and operation signature unchanged. The reference is exact for the represented inputs, not arbitrary original decimal precision. Still not a general-purpose integrator for arbitrary functions. No new external dependency.
+
+Local tests: 10/10 passed (0.024 s), including 2 new tests, one false-convergence regression and 60 seeded rational-reference comparisons. At tolerance 1e-8 with maximum 1024 panels the example converges at 128 panels, reference absolute error 7.448849410301201e-9. Source/test Git blob hashes checked against locally executed files. Full catalogue, application integration and CI not run; main and native Cargo package unchanged. This increment addresses one NEWTON numerical issue, not a full numerical audit of all engines.

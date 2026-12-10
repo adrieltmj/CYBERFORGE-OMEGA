@@ -1,4 +1,5 @@
 import math
+from fractions import Fraction
 import random
 import unittest
 from omega_solver import adaptive_integral, polynomial_minimize
@@ -46,3 +47,25 @@ class SolverTests(unittest.TestCase):
         for fn in (adaptive_integral,polynomial_minimize):
             for args in (([],0,1),([True],0,1),([float('nan')],0,1),([1],1,0),([1],-3,1),([1],0,1,0),([1],0,1,1e-8,True)):
                 with self.assertRaises(ValueError): fn(*args)
+
+    def test_false_simpson_convergence(self):
+        a = [0,0,0,0,65,0,-16]
+        r = adaptive_integral(a,0,1,1e-8,4)
+        self.assertEqual(r['estimated_error'],0)
+        self.assertGreater(r['reference_abs_error'],1e-3)
+        self.assertFalse(r['converged'])
+        refined = adaptive_integral(a,0,1,1e-8,1024)
+        self.assertTrue(refined['converged'])
+        self.assertLessEqual(refined['reference_abs_error'],1e-8)
+
+    def test_exact_reference_error(self):
+        rng = random.Random(902)
+        for _ in range(60):
+            a = [rng.randint(-100,100) for _ in range(8)]
+            lo,hi = -0.75,1.25
+            exact = sum(Fraction(c)*(Fraction(hi)**i-Fraction(lo)**i)/i for i,c in enumerate(a,1))
+            r = adaptive_integral(a,lo,hi,1e-7,256)
+            error = abs(Fraction(r['integral'])-exact)
+            self.assertEqual(r['reference_abs_error'],float(error))
+            if r['converged']:
+                self.assertLessEqual(error,Fraction(1e-7))

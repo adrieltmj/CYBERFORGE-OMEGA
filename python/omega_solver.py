@@ -1,5 +1,6 @@
 """Bounded adaptive quadrature and interval minimization of polynomials."""
 import math
+from fractions import Fraction
 
 
 def _number(x, limit):
@@ -25,10 +26,16 @@ def _setup(coefficients, lower, upper, tolerance):
 
 
 def adaptive_integral(coefficients, lower, upper, tolerance=1e-8, max_panels=256):
-    """Refine composite Simpson panels until the estimated absolute error meets tolerance."""
+    """Refine Simpson panels; confirm convergence against an exact rational polynomial integral."""
     f, lo, hi, tol = _setup(coefficients, lower, upper, tolerance)
     if type(max_panels) is not int or max_panels not in (4, 8, 16, 32, 64, 128, 256, 512, 1024):
         raise ValueError('invalid panel budget')
+    # Input bounds are already checked. Treat the supplied binary64 values as
+    # exact rationals for an independent antiderivative reference.
+    lq, hq = Fraction(lo), Fraction(hi)
+    reference = sum((Fraction(float(c)) * (hq**i-lq**i)/i
+                     for i,c in enumerate(coefficients,1)), Fraction(0))
+    tolerance_q = Fraction(tol)
     def simpson(n):
         h = (hi-lo)/n
         return h/3 * math.fsum((1 if i in (0,n) else 4 if i%2 else 2)*f(lo+i*h) for i in range(n+1))
@@ -40,11 +47,12 @@ def adaptive_integral(coefficients, lower, upper, tolerance=1e-8, max_panels=256
         fine = simpson(n)
         evaluations += n+1
         error = abs(fine-coarse)/15
-        if error <= tol:
-            return {'integral':fine, 'estimated_error':error, 'panels':n, 'evaluations':evaluations,
+        reference_error = abs(Fraction(fine)-reference)
+        if error <= tol and reference_error <= tolerance_q:
+            return {'integral':fine, 'estimated_error':error, 'reference_abs_error':float(reference_error), 'panels':n, 'evaluations':evaluations,
                     'converged':True, 'reason':'estimated_tolerance'}
         coarse = fine
-    return {'integral':fine, 'estimated_error':error, 'panels':n, 'evaluations':evaluations,
+    return {'integral':fine, 'estimated_error':error, 'reference_abs_error':float(reference_error), 'panels':n, 'evaluations':evaluations,
             'converged':False, 'reason':'panel_limit'}
 
 
