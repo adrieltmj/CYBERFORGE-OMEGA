@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.30 global integration engine
+## 0.31 measured telemetry and tablet cockpit
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -221,3 +221,9 @@ python python/omega_control.py --db omega-studio.sqlite3
 Open http://127.0.0.1:8765 in a browser. The Laboratoire button opens a structured scientific plan editor using the existing 0.29 workbench engine. The server reuses CORE, TITAN and NEWTON operations, supports all five workbench operations, records missions and plans in SQLite and checks SHA-256 digests on reads. Retention: 64 reports per kind. This is not an authentication signature. No external execution, public network binding or mandatory third-party dependencies.
 
 Local verification: 16 focused tests passed, including 5 new control-bus tests and 11 workbench regression tests. Tests cover real loopback HTTP requests, invalid origins and plans, persistence after reopening, corruption detection and retention. All four new published file blob hashes match the local sources. Full browser regression on this release, Rust/GPU integration, complete workspace CI, and hardware validation remain pending. GitHub Actions stays manual. The workbench report engine keeps its 0.29.0 format version.
+
+## Studio telemetry and compact view (0.31)
+
+The local status endpoint adds measured process CPU utilization (100% equals one logical CPU), resident memory from Linux /proc when available, and the SQLite main-file size. Unavailable fields, including GPU usage and the first CPU sample, are null; the cockpit displays N/D. Logical CPU count is labeled accurately, not server thread count. A compact landscape layout reduces panel spacing and globe height without removing the existing controls. It is opt-in through Mode compact.
+
+Local verification: 21 focused Python tests passed in 0.344 s (5 new telemetry tests and 16 existing control/workbench tests); JavaScript syntax checked with node --check. HTTP status response was tested with actual loopback requests. All five changed code/test blobs match the local sources. Actual tablet layout and browser interaction on 0.31 remain untested; GPU and native Rust integration remain pending. Full workspace CI stays manual.
