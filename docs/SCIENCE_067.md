@@ -201,3 +201,7 @@ Five standalone JavaScript core tests actually executed under Node.js 22.16.0, p
 ## 0.89.0 candidate: portable scientific Studio source launcher
 
 Adds explicit database selection, source/asset checks, read-only basic database schema recognition, explicit permission for a new database, automatic local port selection, check-only JSON and a no-shell launch command. Seven isolated local tests actually passed (0.014 s), including an unchanged existing SQLite file, missing assets, invalid ports and non-Studio database rejection. No full server run, backup automation, database migration, native package build or cross-platform execution performed. See PORTABLE_SCIENCE.md. Based on 0.88; main unchanged. CI not dispatched.
+
+## 0.90.1 candidate: scientific architecture consistency audit
+
+Static inventory confirms 47 operation/example/credit keys aligned across 13 declared modules. Corrects catalogue smoke-check report identity validation; eight isolated tests passed, including three new regressions. See SCIENCE_ARCHITECTURE_AUDIT.md for scope and pending release gates. Full catalogue execution and CI not run; main and native package unchanged.

@@ -8,7 +8,7 @@ def catalogue(names=('a','b'), count=2):
 
 
 def good(plan):
-    return {'report':{'results':[{'status':'ok'}]},'sha256':'a'*64}
+    return {'report':{'plan':plan,'results':[{'status':'ok','id':plan[0]['id'],'module':'CORE','result':{}}]},'sha256':'a'*64}
 
 
 class LabCheckTests(unittest.TestCase):
@@ -37,3 +37,25 @@ class LabCheckTests(unittest.TestCase):
         def bad(plan):
             return {'report':{'results':[{'status':'error'}]},'sha256':'a'*64}
         self.assertEqual(check_examples(catalogue(),bad,lambda r:True)['failed'],2)
+
+    def test_wrong_report_identity(self):
+        for field, value in [('id','wrong'), ('module','ATHENA')]:
+            def wrong(plan):
+                r = good(plan)
+                r['report']['results'][0][field] = value
+                return r
+            self.assertEqual(check_examples(catalogue(),wrong,lambda r:True)['failed'],2)
+
+    def test_wrong_plan(self):
+        def wrong(plan):
+            plan[0]['parameters']['different'] = 1
+            return good(plan)
+        c = catalogue()
+        self.assertEqual(check_examples(c,wrong,lambda r:True)['failed'],2)
+        self.assertEqual(c['modules'][0]['operations'][0]['example']['parameters'],{})
+
+    def test_wrong_example_name(self):
+        c = catalogue()
+        c['modules'][0]['operations'][0]['example']['operation'] = 'other'
+        r = check_examples(c,good,lambda r:True)
+        self.assertEqual((r['verified'],r['failed']),(1,1))

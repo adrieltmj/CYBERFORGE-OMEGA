@@ -1,4 +1,5 @@
 """Explicit local scientific catalogue smoke check (not full release certification)."""
+import copy
 import json
 
 
@@ -8,9 +9,15 @@ def check_examples(catalogue, execute, verify):
         for operation in module['operations']:
             name = operation['name']
             try:
-                report = execute([operation['example']])
+                expected = [copy.deepcopy(operation['example'])]
+                if expected[0]['operation'] != name:
+                    raise ValueError('catalogue operation mismatch')
+                report = execute(copy.deepcopy(expected))
                 results = report['report']['results']
-                if not verify(report) or len(results) != 1 or results[0]['status'] != 'ok':
+                if (not verify(report) or report['report']['plan'] != expected
+                        or len(results) != 1 or results[0]['status'] != 'ok'
+                        or results[0]['id'] != expected[0]['id']
+                        or results[0]['module'] != module['id']):
                     raise ValueError('unsuccessful report')
                 cases.append({'operation': name, 'module': module['id'], 'status': 'verified',
                               'report_sha256': report['sha256']})
