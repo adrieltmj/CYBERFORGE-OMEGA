@@ -1,0 +1,15 @@
+[package]
+name = "omega-native"
+version = "0.14.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+name = "omega_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+cyberforge-omega = { path = "../.." }
+pyo3 = { version = "=0.23.5", features = ["extension-module"] }
+
+[workspace]
