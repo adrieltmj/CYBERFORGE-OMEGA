@@ -154,3 +154,6 @@ Studio uses short synthesized sine cues on existing mission state changes and pr
 
 ## 0.57 COSMOS result visualization
 The existing results workspace supports bounded SVG visualization of successful thermal and wave fields from reports. It preserves raw JSON and the earlier oscillator trajectory plot. Sample selection displays actual numeric values and field-specific extrema. No synthesized time evolution or new calculation backend. Local Python suite: 136 passed; JS syntax and three Chromium mocked-fetch viewport checks passed with real numerical fixtures. Actual device and live browser integration remain pending. CI stays manual.
+
+## 0.58 PROMETHEUS neural studio
+The existing experiments results panel includes a bounded inspector for saved dense model architectures, selected layer weights and destination biases. It displays recorded accuracy and cross-entropy before and after training and on the separate test set. No live activation or per-epoch history is claimed. Python targeted suite: 136 passed; syntax and three Chromium mock-fetch viewport checks with a locally trained model passed. Native device and live browser/API validation remain pending. CI stays manual.
