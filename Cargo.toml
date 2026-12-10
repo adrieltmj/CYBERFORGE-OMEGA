@@ -1,6 +1,6 @@
 [package]
 name = "cyberforge-omega"
-version = "0.12.0"
+version = "0.13.0"
 edition = "2021"
 license = "Apache-2.0"
 description = "Bounded scientific computing kernel"
@@ -9,3 +9,8 @@ description = "Bounded scientific computing kernel"
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[workspace]
+resolver = "2"
+members = ["crates/omega-experiment"]
+default-members = ["."]
