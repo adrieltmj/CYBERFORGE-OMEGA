@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'knowledge_search': {'documents': [{'id': 'note-1', 'title': 'Diffusion thermique', 'text': 'Mesure de température', 'source': 'Exemple local'}], 'query': 'temperature'},
     'research_compare': {'baseline': [10,20,30], 'candidate': [8,20,32]},
     'adaptive_integral': {'coefficients': [0,0,0,0,1], 'lower': 0, 'upper': 1},
     'polynomial_minimize': {'coefficients': [1,-2,1], 'lower': -2, 'upper': 2},

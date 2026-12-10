@@ -27,6 +27,7 @@ from omega_ridge import ridge_evaluate
 from omega_model_selection import ridge_select
 from omega_solver import adaptive_integral, polynomial_minimize
 from omega_research import research_compare
+from omega_knowledge_search import knowledge_search
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -53,7 +54,8 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'ridge_evaluate': ('PROMETHEUS',ridge_evaluate),
               'ridge_select': ('PROMETHEUS',ridge_select),
               'adaptive_integral': ('NEWTON',adaptive_integral), 'polynomial_minimize': ('NEWTON',polynomial_minimize),
-              'research_compare': ('ATHENA',research_compare)} )
+              'research_compare': ('ATHENA',research_compare),
+              'knowledge_search': ('ATHENA',knowledge_search)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
