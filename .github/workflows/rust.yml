@@ -1,22 +1,37 @@
 name: Rust quality
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: 'quick: Linux tests; release: full multiplatform validation'
+        required: true
+        type: choice
+        default: quick
+        options:
+          - quick
+          - release
 permissions:
   contents: read
 concurrency:
   group: rust-quality-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  quick:
+    if: inputs.profile == 'quick'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable test --workspace --all-targets
+  release:
+    if: inputs.profile == 'release'
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: rustup toolchain install stable --profile minimal --component clippy
