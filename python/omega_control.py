@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from omega_telemetry import Telemetry
+from omega_events import EventJournal
 from omega_updates import check_update
 from omega_benchmark import benchmark
 from omega_catalog import catalog
@@ -26,7 +27,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.61.0"
+RELEASE = "0.62.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -166,6 +167,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models']})
             if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
+            if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
             if self.path=='/api/catalog': return self.respond(200,catalog())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
@@ -223,7 +225,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.enqueue(p))
             if self.path=='/api/jobs/run':
                 if p!={}: raise ValueError('invalid request')
-                return self.respond(200,self.server.tasks.run_next(self.server.store))
+                return self.respond(200,self.server.tasks.run_next(self.server.store, events=self.server.events))
             if self.path=='/api/jobs/cancel':
                 if not isinstance(p,dict) or set(p)!={'id'}: raise ValueError('invalid request')
                 return self.respond(200,self.server.tasks.cancel(p['id']))
@@ -236,7 +238,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(p,dict) or set(p)!={'module','input'}: raise ValueError('invalid request')
                 start=time.perf_counter(); r=calculate(p['module'],p['input'])
                 return self.respond(200,dict(module=p['module'],result=r,ms=(time.perf_counter()-start)*1000,backend='Python'))
-            if self.path=='/api/plan': return self.respond(200,self.server.store.save('plan',run_plan(p)))
+            if self.path=='/api/plan': return self.respond(200,self.server.store.save('plan',run_plan(p, events=self.server.events)))
             if self.path=='/api/report':
                 if not isinstance(p,list) or not 1<=len(p)<=8 or any(not isinstance(i,dict) or set(i)!={'module','input'} for i in p): raise ValueError('invalid mission')
                 r=dict(date=datetime.now(timezone.utc).isoformat(),backend='python',results=[dict(module=i['module'],result=calculate(i['module'],i['input'])) for i in p])
@@ -250,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def create_server(port, path):
     store=ReportStore(path); tasks=PersistentTasks(store); registry=ModelRegistry(store)
-    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry
+    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.events=EventJournal()
     return server
 
 
