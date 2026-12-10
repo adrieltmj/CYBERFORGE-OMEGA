@@ -22,3 +22,6 @@ Scoped standard-library threads perform ordered batch statistics and matrix row-
 
 ## 0.13 modular scientific foundation
 The root package remains the public numerical library and CLI, and the workspace includes the omega-experiment crate depending on that library. Existing CLI commands remain unchanged. The new experiment API accepts only typed statistics, dot products and trapezoidal integrals, rejects duplicate IDs and oversized plans before running, preserves result order and reports individual calculation errors. Plans are currently sequential and in memory; there is no arbitrary command execution, persistent experiment store or external scheduler. Run cargo test --workspace --all-targets to test both packages.
+
+## 0.14 optional native Python integration
+The separately built omega_native PyO3 extension exposes statistics, dot products, trapezoidal integration, dense multiplication, linear solving and real FFT directly to CPython. Input lists are copied into bounded Rust vectors; this is not a zero-copy or GIL-free interface. PyO3 is pinned to 0.23.5, and the extension is outside the default workspace to keep the CLI independent of Python build tools. Ten focused native integration tests require installing the extension first. GitHub Actions remains manual; neither native compilation nor performance improvement has yet been confirmed.
