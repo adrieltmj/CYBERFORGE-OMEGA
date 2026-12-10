@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'least_squares': {'matrix': [[1,0],[1,1],[1,2]], 'rhs': [2,5,8]},
+    'linear_interpolate': {'x': [0,1,2], 'y': [0,2,4], 'points': [.5,1.5]},
     'polynomial_derivatives': {'coefficients':[1,2,3], 'x':2},
     'polynomial_integral': {'coefficients':[0,0,1], 'lower':0, 'upper':1},
     'polynomial_root': {'coefficients':[-2,0,1], 'lower':1, 'upper':2},
