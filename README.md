@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.23 stacked multiclass neural network
+## 0.24 Transformer inference foundation
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 64 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 75 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -145,3 +145,14 @@ PYTHONPATH=python python -c "from prometheus_deep import DenseNetwork; m=DenseNe
 ```
 
 Eight new tests and twelve tensor regression tests passed locally (20 total). The six-example synthetic training set was correctly classified after 100 epochs; no independent evaluation is claimed. Published source and test hashes match tested files. GELU, layer normalization, residual layers, attention and optimizer checkpoints are not yet implemented. CI remains manual.
+
+## PROMETHEUS Transformer foundation (0.24)
+
+The standard-library module implements scaled dot-product attention, optional causal masking, sinusoidal positional encoding, non-affine layer normalization, GELU, residual connections, and seeded multi-head Transformer block inference. Maximum sequence length is 64 and block width 32, with head count dividing width. Matrix inputs and intermediate attention values are bounded. The block has random initialized weights and no training or tokenizer; it operates on numerical sequences, not natural language.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_attention.py" -v
+PYTHONPATH=python python -c "from prometheus_attention import TransformerBlock; print(TransformerBlock(4,2).forward([[1,2,3,4],[2,3,4,5]]))"
+```
+
+Eleven focused local tests passed (0.002 seconds), including prefix invariance under causal masking. Published source and test Git blob hashes match the local tested files. Full workspace validation remains pending. CI remains manual.
