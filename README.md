@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.45 TITAN hardware diagnostics and backend measurements
+## 0.46 ATLAS plan analysis and persistent priorities
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -324,3 +324,9 @@ Local validation: 107 tests in the targeted Python copy passed in 5.968 s, inclu
 Studio / TITAN — Matériel et moteurs shows OS, architecture, Python version, logical CPUs, process CPU affinity count when available, and presence of the fixed local Rust executable. GPU status is explicitly not tested. The local API compares Python and optional Rust on identical fixed integer 8x8 matrix operands against independent exact reference values, with 1–3 repetitions. Wall times include matrix validation and the existing Python reference verification, and for Rust include process launch. Missing or failing native backends are reported separately; no fallback timing is mislabeled as Rust. This is not a kernel-only benchmark, a speedup or GPU validation. Results are not persisted. Workbench report version remains unchanged.
 
 Validation: 112 tests in the local targeted Python copy passed in 4.412 seconds (five new tests); additional real loopback HTTP checks passed for diagnostics, comparison, budget and origin rejection. JavaScript syntax passed node --check. Five published code/test/UI blob hashes match the tested files. Linux x86_64, Python 3.13.5, 5 logical and affinity CPUs: Python median 0.089932 ms over three repetitions; Rust executable unavailable and GPU not tested. Native successful/failing paths tested with mocks, not actual Rust execution. Full browser, Android, native Rust, GPU and repository-wide validation remain pending. No GitHub Actions dispatch.
+
+## ATLAS plan analysis and priorities (0.46)
+
+POST /api/plan/analyze validates the existing bounded plan structure and callable parameter signatures without executing operations. It reports dependencies, logical stages, maximum stage width, depth and serialized input bytes. It does not predict runtime, peak memory, or verify numeric parameter values. The actual execution remains sequential in input order. SQLite task records gain a priority column through a transactional migration; existing tasks default to normal priority (0). Explicit priority changes (0–2) apply only to queued tasks, and execution selects highest priority first, then lowest task ID. Continuous high-priority arrivals could delay normal tasks. The existing manual task execution and transaction rollback behavior remain unchanged. Studio exposes analysis and priority controls. Workbench report version remains 0.43.0.
+
+Validation: 117 tests in the targeted Python copy passed in 3.023 s, including five new tests for dependency analysis, invalid references/signatures, old database migration, persistent priority ordering and real loopback HTTP requests with origin rejection. JavaScript syntax passed node --check. Six published code/test/UI blob hashes match tested sources. Browser rendering, Android, Rust, GPU and full repository validation remain pending. No CI dispatch.
