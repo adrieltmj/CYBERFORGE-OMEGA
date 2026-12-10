@@ -42,7 +42,7 @@ def linear_system(matrix, rhs):
     return {'solution':x, 'residual_inf':residual, 'backward_error':residual/norm if norm else 0.}
 
 
-def damped_oscillator(mass, stiffness, damping, position, velocity, dt, steps):
+def damped_oscillator(mass, stiffness, damping, position, velocity, dt, steps, sample_every=None):
     """RK4 for a damped linear oscillator in SI units, with a conservative step budget."""
     m,k,c,x,v,h = map(_number,(mass,stiffness,damping,position,velocity,dt))
     if min(m,k,h)<=0 or c<0 or type(steps) is not int or not 1<=steps<=4096:
@@ -53,14 +53,21 @@ def damped_oscillator(mass, stiffness, damping, position, velocity, dt, steps):
     def energy(a,b): return .5*(k*a*a+m*b*b)
     def accel(a,b): return -w2*a-gamma*b
     initial=energy(x,v)
-    for _ in range(steps):
+    if sample_every is not None and (type(sample_every) is not int or not 1<=sample_every<=steps or (steps+sample_every-1)//sample_every>256):
+        raise ValueError('invalid trajectory sampling budget')
+    trajectory = [[0.,x,v]] if sample_every is not None else None
+    for step in range(1,steps+1):
         a,b=v,accel(x,v)
         d,e=v+h*b/2,accel(x+h*a/2,v+h*b/2)
         f,g=v+h*e/2,accel(x+h*d/2,v+h*e/2)
         i,j=v+h*g,accel(x+h*f,v+h*g)
         x+=h*(a+2*d+2*f+i)/6
         v+=h*(b+2*e+2*g+j)/6
+        if trajectory is not None and (step%sample_every==0 or step==steps):
+            trajectory.append([step*h,x,v])
     final=energy(x,v)
     if not all(math.isfinite(z) for z in (x,v,initial,final)):
         raise ValueError('nonfinite simulation')
-    return {'time_s':h*steps,'position_m':x,'velocity_m_s':v,'initial_energy_j':initial,'final_energy_j':final}
+    result = {'time_s':h*steps,'position_m':x,'velocity_m_s':v,'initial_energy_j':initial,'final_energy_j':final}
+    if trajectory is not None: result['trajectory'] = trajectory
+    return result
