@@ -148,3 +148,6 @@ A fixed local GET route serves the bounded base64 JPEG in studio/earth.b64. Canv
 
 ## 0.55 globe reliability and accessibility
 The globe gains keyboard controls, explicit original-texture restoration, and honest labeling of imported images. The fixed asset endpoint enforces a bounded read, strict base64 and JPEG boundary markers, without adding a general file-serving API. Attribution and upstream MIT notice are retained. Local Python suite: 136 passed; Chromium mock-API checks passed at three viewport sizes. Android and real browser-to-server validation remain open. CI stays manual.
+
+## 0.56 local command audio
+Studio uses short synthesized sine cues on existing mission state changes and progress. Explicit session activation, volume limits, per-category controls and hidden-tab silence keep audio optional and bounded. Preferences are browser-local and separate from visual configuration. No new API or dependencies. The local targeted Python suite (136 tests), script syntax and three Chromium Web Audio interaction tests with mocked API/storage passed. Physical audio output and actual device integration remain pending. CI remains manual.
