@@ -22,6 +22,12 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(native.matmul([[1, 2, 3], [4, 5, 6]], [[7, 8], [9, 10], [11, 12]]),
                          [[58, 64], [139, 154]])
 
+    def test_lane_matrix(self):
+        a = [[1,2,3,4,5], [6,7,8,9,10]]
+        b = [[1,2], [3,4], [5,6], [7,8], [9,10]]
+        self.assertEqual(native.matmul_lanes(a,b), native.matmul(a,b))
+        self.assertEqual(native.matmul_lanes([[1e16,1,-1e16,0,0]], [[1]]*5), [[1]])
+
     def test_solve(self):
         for a, b in zip(native.solve([[3., 2.], [1., 2.]], [14., 10.]), [2., 4.]):
             self.assertAlmostEqual(a, b)

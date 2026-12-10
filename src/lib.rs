@@ -99,6 +99,63 @@ pub fn dot(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
     finite(sum + correction)
 }
 
+/// Experimental four-lane product staging; the compiler may vectorize the
+/// independent multiplies. Ordered Neumaier reduction preserves scalar semantics.
+/// No explicit SIMD instruction or speedup is guaranteed.
+pub fn dot_lanes(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
+    validate(a)?;
+    validate(b)?;
+    if a.len() != b.len() {
+        return Err(ComputeError::LengthMismatch);
+    }
+    let mut sum: f64 = 0.0;
+    let mut correction = 0.0;
+    let mut accumulate = |product: f64| -> Result<(), ComputeError> {
+        let p = finite(product)?;
+        let next = finite(sum + p)?;
+        correction = finite(correction + if sum.abs() >= p.abs() {
+            (sum - next) + p
+        } else {
+            (p - next) + sum
+        })?;
+        sum = next;
+        Ok(())
+    };
+    for (x, y) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+        let products = [x[0] * y[0], x[1] * y[1], x[2] * y[2], x[3] * y[3]];
+        for p in products {
+            accumulate(p)?;
+        }
+    }
+    let start = a.len() / 4 * 4;
+    for (&x, &y) in a[start..].iter().zip(&b[start..]) {
+        accumulate(x * y)?;
+    }
+    finite(sum + correction)
+}
+
+#[cfg(test)]
+mod lane_tests {
+    use super::*;
+
+    #[test]
+    fn lane_tail_and_cancellation() {
+        let a = [1e16, 1.0, -1e16, 3.0, -2.0, 0.5, 1.0];
+        let b = [1.0; 7];
+        for len in 1..=a.len() {
+            assert_eq!(dot_lanes(&a[..len], &b[..len]), dot(&a[..len], &b[..len]));
+        }
+    }
+
+    #[test]
+    fn lane_errors() {
+        assert_eq!(dot_lanes(&[], &[]), Err(ComputeError::Empty));
+        assert_eq!(dot_lanes(&[1.0], &[1.0, 2.0]), Err(ComputeError::LengthMismatch));
+        assert_eq!(dot_lanes(&[f64::NAN], &[1.0]), Err(ComputeError::NonFinite));
+        assert_eq!(dot_lanes(&[1.0, f64::MAX, 1.0, 1.0], &[2.0; 4]), Err(ComputeError::NonFinite));
+    }
+}
+
 /// Integrate evenly spaced measured samples using the trapezoidal rule.
 pub fn trapezoid(values: &[f64], step: f64) -> Result<f64, ComputeError> {
     validate(values)?;

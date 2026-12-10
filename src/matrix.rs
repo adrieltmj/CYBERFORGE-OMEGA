@@ -1,5 +1,5 @@
 //! Bounded dense linear algebra for numerical research.
-use crate::{dot, finite, ComputeError};
+use crate::{dot, dot_lanes, finite, ComputeError};
 
 pub const MAX_DIMENSION: usize = 128;
 
@@ -41,6 +41,13 @@ impl Matrix {
         Self { rows: self.cols, cols: self.rows, data }
     }
     pub fn multiply(&self, rhs: &Self) -> Result<Self, ComputeError> {
+        self.multiply_with(rhs, dot)
+    }
+    /// Experimental lane-staged path; opt-in, with the same ordered reduction.
+    pub fn multiply_lanes(&self, rhs: &Self) -> Result<Self, ComputeError> {
+        self.multiply_with(rhs, dot_lanes)
+    }
+    fn multiply_with(&self, rhs: &Self, product: fn(&[f64], &[f64]) -> Result<f64, ComputeError>) -> Result<Self, ComputeError> {
         if self.cols != rhs.rows {
             return Err(ComputeError::LengthMismatch);
         }
@@ -48,7 +55,7 @@ impl Matrix {
         let mut data = Vec::with_capacity(self.rows * rhs.cols);
         for row in self.data.chunks_exact(self.cols) {
             for col in transposed.data.chunks_exact(rhs.rows) {
-                data.push(dot(row, col)?);
+                data.push(product(row, col)?);
             }
         }
         Self::new(self.rows, rhs.cols, data)
@@ -79,6 +86,13 @@ mod tests {
         let a=m(2,3,&[1.,2.,3.,4.,5.,6.]);
         let b=m(3,2,&[7.,8.,9.,10.,11.,12.]);
         assert_eq!(a.multiply(&b).unwrap(),m(2,2,&[58.,64.,139.,154.]));
+    }
+    #[test]
+    fn lane_rectangular_product() {
+        let a=m(2,5,&[1.,2.,3.,4.,5.,6.,7.,8.,9.,10.]);
+        let b=m(5,2,&[1.,2.,3.,4.,5.,6.,7.,8.,9.,10.]);
+        assert_eq!(a.multiply_lanes(&b),a.multiply(&b));
+        assert_eq!(a.multiply_lanes(&a),Err(ComputeError::LengthMismatch));
     }
     #[test]
     fn transpose_roundtrip() {

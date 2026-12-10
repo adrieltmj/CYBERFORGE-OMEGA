@@ -64,6 +64,12 @@ fn matmul(left: &Bound<'_, PyList>, right: &Bound<'_, PyList>) -> PyResult<Vec<V
 }
 
 #[pyfunction]
+fn matmul_lanes(left: &Bound<'_, PyList>, right: &Bound<'_, PyList>) -> PyResult<Vec<Vec<f64>>> {
+    let output = matrix(left)?.multiply_lanes(&matrix(right)?).map_err(invalid)?;
+    Ok(output.values().chunks_exact(output.shape().1).map(|r| r.to_vec()).collect())
+}
+
+#[pyfunction]
 fn solve(a: &Bound<'_, PyList>, b: &Bound<'_, PyList>) -> PyResult<Vec<f64>> {
     linear::solve(&matrix(a)?, &samples(b, MAX_DIMENSION)?).map_err(invalid)
 }
@@ -81,6 +87,7 @@ fn omega_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(dot, m)?)?;
     m.add_function(wrap_pyfunction!(trapezoid, m)?)?;
     m.add_function(wrap_pyfunction!(matmul, m)?)?;
+    m.add_function(wrap_pyfunction!(matmul_lanes, m)?)?;
     m.add_function(wrap_pyfunction!(solve, m)?)?;
     m.add_function(wrap_pyfunction!(fft_real, m)?)?;
     Ok(())
