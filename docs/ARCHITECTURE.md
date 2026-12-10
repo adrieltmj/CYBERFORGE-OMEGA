@@ -157,3 +157,6 @@ The existing results workspace supports bounded SVG visualization of successful 
 
 ## 0.58 PROMETHEUS neural studio
 The existing experiments results panel includes a bounded inspector for saved dense model architectures, selected layer weights and destination biases. It displays recorded accuracy and cross-entropy before and after training and on the separate test set. No live activation or per-epoch history is claimed. Python targeted suite: 136 passed; syntax and three Chromium mock-fetch viewport checks with a locally trained model passed. Native device and live browser/API validation remain pending. CI stays manual.
+
+## 0.59 ATLAS visual workflow builder
+A form-based catalogue-driven editor modifies the existing bounded JSON plan using explicit block operations. It supports scalar, vector, matrix and advanced JSON parameters, and backward numeric references. Structural local checks reject dangling dependencies and stale edits; the existing server validates signatures and executes only on request. No new API or dependency. Targeted Python suite: 136 passed; JavaScript syntax and three Chromium mocked-fetch viewport checks passed; the generated plan was separately executed by the actual Python engine. Live browser and Android validation remain open. CI stays manual.
