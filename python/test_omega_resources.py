@@ -18,7 +18,13 @@ PLAN = [dict(id='a', operation='describe', parameters={'values':[1,3]}),
 class ResourceTests(unittest.TestCase):
     def test_policy_complete(self):
         self.assertEqual(set(CREDITS), set(OPERATIONS))
-        self.assertLessEqual(max(CREDITS.values())*16, MAX_CREDITS)
+        self.assertTrue(all(type(cost) is int and 1 <= cost <= MAX_CREDITS for cost in CREDITS.values()))
+        costly = [dict(id=str(i), operation='ridge_select', parameters={}) for i in range(5)]
+        self.assertTrue(estimate_validated(costly[:4])['admissible'])
+        self.assertFalse(estimate_validated(costly)['admissible'])
+        with patch('omega_workbench._run_validated_plan') as execute:
+            with self.assertRaises(PlanBudgetError): run_plan(costly)
+            execute.assert_not_called()
         for invalid in (0, 129, True, 1.5, '8'):
             with self.assertRaises(ValueError): validate_budget(invalid)
         with self.assertRaises(TypeError): CREDITS['describe']=9

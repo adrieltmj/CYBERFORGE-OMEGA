@@ -38,6 +38,27 @@ class ScientificIntegrationTests(unittest.TestCase):
         self.assertEqual(curve['result']['predictions'], [1,3])
         self.assertAlmostEqual(curve['result']['integral'], 4)
 
+    def test_sparse_cross_engine_chain(self):
+        encode = dict(id='csr', operation='sparse_encode',
+                      parameters={'matrix': [[0,3,0],[2,0,-1]]})
+        multiply = dict(id='product', operation='sparse_matvec', parameters={
+            'rows': {'$ref':'csr','field':'rows'},
+            'cols': {'$ref':'csr','field':'cols'},
+            'values': {'$ref':'csr','field':'values','kind':'vector'},
+            'indices': {'$ref':'csr','field':'indices','kind':'vector'},
+            'indptr': {'$ref':'csr','field':'indptr','kind':'vector'},
+            'vector': [2,4,1]})
+        total = dict(id='total', operation='dot', parameters={
+            'left': {'$ref':'product','field':'values','kind':'vector'}, 'right': [1,1]})
+        plan = [encode,multiply,total]
+        self.assertEqual(estimate_validated(plan)['credits'],17)
+        envelope = run_plan(plan,budget=17)
+        self.assertTrue(verify_report(envelope))
+        results = envelope['report']['results']
+        self.assertEqual([r['status'] for r in results], ['ok']*3)
+        self.assertEqual(results[1]['result']['values'], [12,3])
+        self.assertEqual(results[2]['result']['dot'],15)
+
     def test_failure_isolation(self):
         bad = dict(id='bad', operation='least_squares',
                    parameters={'matrix': [[1,2],[2,4]], 'rhs': [1,2]})
