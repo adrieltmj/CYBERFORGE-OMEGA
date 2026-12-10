@@ -145,3 +145,6 @@ A versioned allowlisted preference object controls rendering cadence, Canvas pix
 
 ## 0.54 Textured Earth renderer
 A fixed local GET route serves the bounded base64 JPEG in studio/earth.b64. Canvas performs inverse orthographic sampling of the NASA Blue Marble historical texture, with cached raster output, profile-specific resolution bounds, illustrative lighting, atmospheric glow, regional views and mission effects. Local image imports are session-only and constrained by type, dimensions and file size. The schematic globe remains a fallback. 134 targeted Python tests, actual loopback texture decoding and three mocked-browser viewport checks passed. Local HD import, real-device performance and browser/API integration remain open. Source attribution is in README. No CI dispatch.
+
+## 0.55 globe reliability and accessibility
+The globe gains keyboard controls, explicit original-texture restoration, and honest labeling of imported images. The fixed asset endpoint enforces a bounded read, strict base64 and JPEG boundary markers, without adding a general file-serving API. Attribution and upstream MIT notice are retained. Local Python suite: 136 passed; Chromium mock-API checks passed at three viewport sizes. Android and real browser-to-server validation remain open. CI stays manual.
