@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.20 differentiation and optimization
+## 0.21 mini-batch neural training
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 34 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 44 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -112,3 +112,14 @@ PYTHONPATH=python python -c "from prometheus_math import Tape; t=Tape(); x=t.var
 ```
 
 The example returns 12.0 and 7.0. All 13 new tests passed locally, including finite-difference gradient verification and optimization of (x-3)^2. Published source and test blob hashes match the local files. CI remains manual; the full workspace has not been revalidated in this increment.
+
+## PROMETHEUS mini-batch training (0.21)
+
+The `prometheus_training` module connects Adam to the existing binary classifier, trains a copy of the input model with deterministic mini-batches and optional L2 weight regularization, and reports binary classification metrics. The Standardizer fits population mean and standard deviation on training features only; transformed inputs outside the classifier's supported range are rejected. Mean-shift diagnostics compare observed feature means to a reference standard deviation. These are descriptive alerts, not statistical significance tests or comprehensive drift detection.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_training.py" -v
+PYTHONPATH=python python -c "from prometheus import Classifier; from prometheus_training import train_adam; m,r=train_adam(Classifier(2),[[0,0],[0,1],[1,0],[1,1]],[0,1,1,0],epochs=500); print(r)"
+```
+
+All ten new tests passed locally, including numerical gradient verification. On the four training examples of XOR, loss fell from 0.694303 to 0.001252 and accuracy rose from 50% to 100%. No independent generalization benchmark is claimed. Adam state is not yet persisted; multidimensional autodiff and GPU training remain planned. GitHub Actions remains manual.
