@@ -9,7 +9,7 @@ from omega_matrix import matrix_product
 from omega_numerics import linear_system, damped_oscillator
 from prometheus_resume import linear_fit
 
-VERSION = '0.39.0'
+VERSION = '0.40.0'
 
 
 def number(x, limit=1e6):
