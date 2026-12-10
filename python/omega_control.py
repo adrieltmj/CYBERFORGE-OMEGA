@@ -19,7 +19,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.38.0"
+RELEASE = "0.39.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -41,7 +41,7 @@ class ReportStore:
         return value
 
     def save_in_transaction(self, db, kind, value):
-        if kind not in ('mission', 'plan') or (kind == 'plan' and not verify_report(value)):
+        if kind not in ('mission', 'plan', 'benchmark') or (kind == 'plan' and not verify_report(value)):
             raise ValueError('invalid report')
         payload = canonical(value)
         digest = hashlib.sha256(payload.encode()).hexdigest()
@@ -49,7 +49,7 @@ class ReportStore:
         db.execute('DELETE FROM omega_reports WHERE kind=? AND seq NOT IN (SELECT seq FROM omega_reports WHERE kind=? ORDER BY seq DESC LIMIT ?)', (kind,kind,RETENTION))
 
     def history(self, kind):
-        if kind not in ('mission', 'plan'):
+        if kind not in ('mission', 'plan', 'benchmark'):
             raise ValueError('invalid report kind')
         with closing(self.connect()) as db:
             rows = db.execute('SELECT payload,digest FROM omega_reports WHERE kind=? ORDER BY seq DESC LIMIT ?', (kind,RETENTION)).fetchall()
@@ -134,6 +134,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/status':
                 return self.respond(200,dict(version=RELEASE,backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
+            if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
             if self.path in ('/api/history','/api/plans'):
                 return self.respond(200,self.server.store.history('mission' if self.path=='/api/history' else 'plan'))
             self.respond(404,{'error':'Route inconnue'})
@@ -147,7 +148,8 @@ class Handler(BaseHTTPRequestHandler):
             p=json.loads(self.rfile.read(n))
             if self.path=='/api/benchmark':
                 if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
-                return self.respond(200,benchmark(p['repeats']))
+                report=benchmark(p['repeats']); report['date']=datetime.now(timezone.utc).isoformat()
+                return self.respond(200,self.server.store.save('benchmark',report))
             if self.path=='/api/update-check':
                 if p!={}: raise ValueError('invalid request')
                 try:
