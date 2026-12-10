@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.42 bounded dense neural network evaluation
+## 0.43 persistent scientific model memory
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -306,3 +306,9 @@ Local verification: 85 targeted Python tests passed in 1.751 s (seven new tests)
 The catalogue now exposes dense_evaluate, a CPU dense neural network classifier using the existing TensorTape/Adam implementation. It supports one to three hidden layers, widths up to 16, up to 64 rows in each split and 150 epochs, with an additional 100,000 parameter-row-epoch work budget. Train and test feature rows must be disjoint. It reports architecture, parameter count, initial/final training accuracy and cross-entropy, and held-out predictions, accuracy and cross-entropy. The model is not persisted by this operation. On the synthetic three-class catalogue example (47 parameters, six training rows and three distinct test rows, 80 epochs), training cross-entropy decreased from 1.715607 to 0.005665 and test accuracy was 3/3 with cross-entropy 0.005228. This checks functionality, not generalization on real data.
 
 Local verification: 98 targeted Python tests passed in 2.139 s, including five new evaluation tests and eight existing dense-network tests newly included in the targeted suite. The five changed code/test blob hashes match the tested files. The catalogue test executes all 15 registered examples. No new dependencies or CI dispatch. Full repository, browser, Android, Rust and GPU validation remain open. The model is a small classifier, not an LLM.
+
+## ATHENA scientific model memory (0.43)
+
+New dense_evaluate reports include a versioned JSON model with architecture, parameters and SHA-256 checksum. SQLite retains the model as part of the corresponding plan report. POST /api/knowledge/search performs a bounded literal case-insensitive lookup by operation name, ID or module across retained plans (20 matches maximum). POST /api/models/predict restores a saved dense model identified by its report checksum and operation ID, validates model shape, finite parameter bounds and checksum, and returns probabilities and predicted classes for up to 64 rows. The laboratory exposes these functions in the ATHENA panel. Older reports without a model remain readable but cannot be used for this inference operation. Models expire with the existing 64-plan retention policy. This is local lexical search, not semantic retrieval or a separate model registry; optimizer state is not saved for dense training continuation. Checksums detect corruption, not authenticity.
+
+Local verification: 102 targeted Python tests passed in 2.113 seconds, including four new tests covering JSON round-trip, corruption rejection, SQLite reopening and inference, and real loopback HTTP requests with origin rejection. JavaScript syntax passed node --check. Seven changed code/test/UI blob hashes match the tested local files. Full browser, Android, Rust, GPU and repository-wide verification remain pending. CI stays manual.
