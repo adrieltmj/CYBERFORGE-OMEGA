@@ -14,6 +14,8 @@ pub enum ComputeError {
     Singular,
     NotSymmetric,
     NotPositiveDefinite,
+    InvalidWorkers,
+    WorkerFailed,
 }
 impl fmt::Display for ComputeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -120,3 +122,6 @@ pub mod matrix;
 pub mod signal;
 /// Linear systems and factorizations.
 pub mod linear;
+
+/// Bounded parallel numerical operations.
+pub mod parallel;
