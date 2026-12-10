@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.29 global scientific workbench
+## 0.30 global integration engine
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -210,3 +210,14 @@ PYTHONPATH=python python -c "from omega_workbench import run_plan; print(run_pla
 ```
 
 Eleven new focused tests passed locally in 0.002 seconds. For the unit oscillator at t=1 s, absolute position error against cos(1) was approximately 6.97e-11 and relative energy drift 1.39e-12. These are results for one reference problem, not a general accuracy guarantee. Published Python source and test blob hashes match locally tested files. The workbench is not yet connected to the separately developed Studio MK-IV, Rust native execution, persistent report storage or a GPU. Full workspace validation remains pending. GitHub Actions remains manual.
+
+## Integrated OMEGA Studio (0.30)
+
+The animated MK-IV cockpit is now in the repository at studio/index.html. Start the loopback-only Python server from the repository root:
+
+```sh
+python python/omega_control.py --db omega-studio.sqlite3
+````
+Open http://127.0.0.1:8765 in a browser. The Laboratoire button opens a structured scientific plan editor using the existing 0.29 workbench engine. The server reuses CORE, TITAN and NEWTON operations, supports all five workbench operations, records missions and plans in SQLite and checks SHA-256 digests on reads. Retention: 64 reports per kind. This is not an authentication signature. No external execution, public network binding or mandatory third-party dependencies.
+
+Local verification: 16 focused tests passed, including 5 new control-bus tests and 11 workbench regression tests. Tests cover real loopback HTTP requests, invalid origins and plans, persistence after reopening, corruption detection and retention. All four new published file blob hashes match the local sources. Full browser regression on this release, Rust/GPU integration, complete workspace CI, and hardware validation remain pending. GitHub Actions stays manual. The workbench report engine keeps its 0.29.0 format version.
