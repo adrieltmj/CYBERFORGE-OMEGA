@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const html=fs.readFileSync(process.argv[2] || require('node:path').join(__dirname,'../workbench.html'),'utf8');
+const html=fs.readFileSync(process.argv[2] || require('node:path').join(__dirname,'../workbench.html'),'utf8').replace(/\r\n/g, '\n');
 const code=html.split('// CSV_PLAN_CORE_BEGIN\n')[1].split('// CSV_PLAN_CORE_END')[0];
 const csvPlan=vm.runInNewContext(code+'\n;csvPlan',{TextEncoder});
 const step=id=>({id,operation:'describe',parameters:{values:[1]}});

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const html = fs.readFileSync(process.argv[2] || require('node:path').join(__dirname,'../workbench.html'),'utf8');
+const html = fs.readFileSync(process.argv[2] || require('node:path').join(__dirname,'../workbench.html'),'utf8').replace(/\r\n/g, '\n');
 const code = html.split('// SCIENTIFIC_VIEW_CORE_BEGIN\n')[1].split('// SCIENTIFIC_VIEW_CORE_END')[0];
 const {scientificViews,scientificSeries,scientificColor} = vm.runInNewContext(code+'\n;({scientificViews,scientificSeries,scientificColor})');
 const envelope = (operation,result,status='ok') => ({report:{plan:[{id:'x',operation}],results:[{id:'x',status,result}]}});
