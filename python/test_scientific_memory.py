@@ -101,3 +101,15 @@ class MemoryTests(unittest.TestCase):
             db.execute("PRAGMA user_version = 99")
         with self.assertRaises(RuntimeError):
             ScientificMemory(self.path)
+
+    def test_exact_math_cache(self):
+        first = self.store.run("exact_evaluate", coefficients=["1/3", "2/3"], x="1/2")
+        second = self.store.run("exact_evaluate", coefficients=["1/3", "2/3"], x="1/2")
+        self.assertEqual(first["result"], "2/3")
+        self.assertTrue(second["cached"])
+        self.assertEqual(self.store.restore(first["key"])["result"], "2/3")
+
+    def test_numerical_math_cache(self):
+        result = self.store.run("bisect_root", coefficients=[-2, 0, 1], lower=0, upper=2)
+        self.assertTrue(result["result"]["converged"])
+        self.assertAlmostEqual(result["result"]["root"], 2**0.5, places=8)
