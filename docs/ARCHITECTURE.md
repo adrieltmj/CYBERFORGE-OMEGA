@@ -133,3 +133,6 @@ The loopback audit uses the existing bounded read-only SQLite verifier to cover 
 
 ## 0.50 integrated local validation milestone
 Two new release smoke tests exercise all 17 registered plan operations over loopback HTTP and the complete scientific workflow from persistent task analysis and training to model inference and verified SQLite restoration. They use disposable databases, not user data. The targeted local suite ran 134 tests in 5.515 s with no failures. This establishes evidence of local integration only; the 1.0 quality gates and industrial multiplatform validation remain open. CI stays manual.
+
+## 0.51 Studio MK-V foundation
+The cockpit and laboratory share a restrained visual foundation through inline CSS overrides. The cockpit defaults to a scientific view with optional orbital schematics and animations off. The laboratory groups existing sections through hash-addressed workspace navigation without replacing their controls or handlers. Browser mock-API smoke tests on three viewport sizes and 134 targeted Python tests passed. Direct browser navigation was blocked in the test environment, so live browser-to-server and Android validation are pending. The JSON editor remains; this is the first UI modernization increment, not the complete redesign. No API schema change or CI dispatch.
