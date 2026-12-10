@@ -20,11 +20,12 @@ from omega_knowledge import search_reports, predict_saved
 from omega_registry import ModelRegistry
 from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
+from omega_backup import verify_database
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.48.0"
+RELEASE = "0.49.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -116,6 +117,18 @@ def calculate(module, s):
     raise ValueError('unsupported operation or parameters')
 
 
+def unique_object(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result: raise ValueError('duplicate JSON key')
+        result[key]=value
+    return result
+
+
+def reject_constant(value):
+    raise ValueError('nonfinite JSON constant')
+
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup(); self.connection.settimeout(5)
@@ -139,8 +152,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/status':
                 return self.respond(200,dict(version=RELEASE,backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
             if self.path=='/api/audit':
-                counts={kind:len(self.server.store.history(kind)) for kind in ('mission','plan','benchmark')}
-                return self.respond(200,{'checksums':'verified','report_counts':counts})
+                audit=verify_database(self.server.store.path)
+                return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models']})
             if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/catalog': return self.respond(200,catalog())
@@ -149,14 +162,19 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ('/api/history','/api/plans'):
                 return self.respond(200,self.server.store.history('mission' if self.path=='/api/history' else 'plan'))
             self.respond(404,{'error':'Route inconnue'})
-        except (ValueError,OSError,sqlite3.Error): self.respond(500,{'error':'Lecture ou intégrité du stockage impossible'})
+        except (ValueError,TypeError,ArithmeticError,RecursionError,OSError,sqlite3.Error): self.respond(500,{'error':'Lecture ou intégrité du stockage impossible'})
 
     def do_POST(self):
         if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
         try:
-            n=int(self.headers.get('Content-Length','-1'))
+            lengths=self.headers.get_all('Content-Length',[])
+            if len(lengths)!=1 or self.headers.get('Transfer-Encoding') is not None:
+                raise ValueError('invalid body framing')
+            n=int(lengths[0])
             if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
-            p=json.loads(self.rfile.read(n))
+            raw=self.rfile.read(n)
+            if len(raw)!=n: raise ValueError('incomplete body')
+            p=json.loads(raw,object_pairs_hook=unique_object,parse_constant=reject_constant)
             if self.path=='/api/backend-comparison':
                 if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
                 return self.respond(200,compare_backends(p['repeats']))
