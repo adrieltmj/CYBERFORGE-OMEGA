@@ -6,7 +6,9 @@ from contextlib import closing
 from pathlib import Path
 from legacy_science import describe, regression, monte_carlo_pi, integrate_polynomial, spectrum
 
-ENGINE = "0.15.0"
+from newton import exact_evaluate, differentiate, antiderivative, bisect_root, minimize_unimodal
+
+ENGINE = "0.16.0"
 MAX_RECORDS = 256
 MAX_JSON_BYTES = 131072
 MAX_PAGES = 16384
@@ -16,6 +18,11 @@ OPERATIONS = {
     "monte_carlo_pi": monte_carlo_pi,
     "integrate_polynomial": integrate_polynomial,
     "spectrum": spectrum,
+    "exact_evaluate": exact_evaluate,
+    "differentiate": differentiate,
+    "antiderivative": antiderivative,
+    "bisect_root": bisect_root,
+    "minimize_unimodal": minimize_unimodal,
 }
 
 
