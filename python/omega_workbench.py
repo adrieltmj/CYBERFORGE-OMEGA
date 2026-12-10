@@ -35,12 +35,21 @@ def validate_plan(plan):
     return plan
 
 
-def run_plan(plan):
+def run_plan(plan, *, events=None, source="direct"):
     """Run only listed operations; return ordered results and content fingerprint."""
     plan = validate_plan(plan)
+    if events is None:
+        return _run_validated_plan(plan)
+    with events.plan(source, len(plan)) as run:
+        return _run_validated_plan(plan, events, run)
+
+
+def _run_validated_plan(plan, events=None, run=None):
     results=[]; prior={}
-    for item in plan:
+    for index, item in enumerate(plan, 1):
         module,func=OPERATIONS[item['operation']]
+        if events is not None:
+            events.operation(run, index, module, item['operation'])
         try:
             params={}
             for k,v in item['parameters'].items():
@@ -57,8 +66,13 @@ def run_plan(plan):
         except (ValueError,TypeError,ArithmeticError):
             record={'status':'error','error':'invalid parameters or numeric budget'}
         results.append({'id':item['id'],'module':module,**record})
+        if events is not None:
+            events.operation(run, index, module, item['operation'], record['status'])
     report={'version':VERSION,'plan':plan,'results':results}
-    return {'report':report,'sha256':hashlib.sha256(canonical(report).encode()).hexdigest()}
+    envelope = {'report':report,'sha256':hashlib.sha256(canonical(report).encode()).hexdigest()}
+    if events is not None:
+        events.computed(run, sum(r['status'] != 'ok' for r in results))
+    return envelope
 
 
 def verify_report(envelope):
