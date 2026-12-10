@@ -1,5 +1,7 @@
 """Loopback-only scientific control bus for the cockpit and structured plans."""
 import argparse
+import errno
+import threading
 import hashlib
 import json
 import math
@@ -11,9 +13,11 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from omega_telemetry import Telemetry
+from omega_tasks import TaskQueue
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
+RELEASE = "0.35.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -123,7 +127,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ('/','/workbench'):
                 return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
             if self.path=='/api/status':
-                return self.respond(200,dict(backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
+                return self.respond(200,dict(version=RELEASE,backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
+            if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path in ('/api/history','/api/plans'):
                 return self.respond(200,self.server.store.history('mission' if self.path=='/api/history' else 'plan'))
             self.respond(404,{'error':'Route inconnue'})
@@ -135,6 +140,18 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','-1'))
             if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
             p=json.loads(self.rfile.read(n))
+            if self.path=='/api/jobs': return self.respond(200,self.server.tasks.enqueue(p))
+            if self.path=='/api/jobs/run':
+                if p!={}: raise ValueError('invalid request')
+                return self.respond(200,self.server.tasks.run_next(self.server.store))
+            if self.path=='/api/jobs/cancel':
+                if not isinstance(p,dict) or set(p)!={'id'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.tasks.cancel(p['id']))
+            if self.path=='/api/shutdown':
+                if p!={'confirm':True} or p['confirm'] is not True: raise ValueError('confirmation required')
+                self.respond(200,{'status':'stopping'})
+                threading.Thread(target=self.server.shutdown,daemon=True).start()
+                return
             if self.path=='/api/calculate':
                 if not isinstance(p,dict) or set(p)!={'module','input'}: raise ValueError('invalid request')
                 start=time.perf_counter(); r=calculate(p['module'],p['input'])
@@ -153,12 +170,39 @@ class Handler(BaseHTTPRequestHandler):
 
 def create_server(port, path):
     store=ReportStore(path)
-    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry()
+    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=TaskQueue()
     return server
 
 
+def open_server(port, path, next_port=False):
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError('invalid port')
+    for candidate in range(port, min(65536, port+(10 if next_port else 1))):
+        try:
+            return create_server(candidate, path)
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+    raise OSError(errno.EADDRINUSE, 'Port occupé : arrêter le serveur existant ou utiliser --next-port.')
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--version', action='version', version=RELEASE)
+    parser.add_argument('--port',type=int,default=8765)
+    parser.add_argument('--next-port',action='store_true',help='Essayer jusqu’à dix ports consécutifs')
+    parser.add_argument('--db',default='omega-studio.sqlite3')
+    args=parser.parse_args()
+    try:
+        with open_server(args.port,args.db,args.next_port) as server:
+            print(f'OMEGA Studio {RELEASE} : http://127.0.0.1:{server.server_port}',flush=True)
+            server.serve_forever()
+    except KeyboardInterrupt:
+        return 0
+    except (ValueError,OSError,sqlite3.Error) as exc:
+        parser.exit(1,f'OMEGA : {exc}\n')
+    return 0
+
+
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(); parser.add_argument('--port',type=int,default=8765); parser.add_argument('--db',default='omega-studio.sqlite3'); args=parser.parse_args()
-    with create_server(args.port,args.db) as server:
-        print(f'OMEGA Studio : http://127.0.0.1:{server.server_port}',flush=True)
-        server.serve_forever()
+    raise SystemExit(main())
