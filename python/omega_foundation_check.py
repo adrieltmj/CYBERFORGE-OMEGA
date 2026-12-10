@@ -1,0 +1,102 @@
+"""Static acceptance check of critical built-in scientific source interfaces."""
+import argparse
+import ast
+import json
+from pathlib import Path
+
+# This is an independent, deliberately small compatibility contract.
+REQUIRED = {
+    'omega_registry.py': {'ModelRegistry': 'class'},
+    'omega_operation_registry.py': {'build_registry': 'function', 'MAX_CREDITS': 'assignment'},
+    'omega_operations.py': {'OPERATIONS': 'assignment', 'SIGNATURES': 'assignment',
+                            'CREDITS': 'assignment', 'bind_parameters': 'function'},
+    'omega_resources.py': {'CREDITS': 'import', 'MAX_CREDITS': 'import',
+                           'PlanBudgetError': 'class', 'validate_budget': 'function',
+                           'enforce_budget': 'function'},
+    'omega_config.py': {'StudioConfig': 'class', 'read_config': 'function',
+                        'resolve_config': 'function'},
+    'omega_workbench.py': {'run_plan': 'function', 'verify_report': 'function',
+                           'report_capacity': 'function', 'VERSION': 'assignment'},
+    'omega_contract.py': {'snapshot_parameters': 'function', 'snapshot_result': 'function'},
+    'omega_errors.py': {'classify_step_error': 'function', 'ERROR_CODES': 'assignment'},
+    'omega_events.py': {'EventJournal': 'class'},
+    'omega_observability.py': {'summarize_events': 'function'},
+    'omega_task_integrity.py': {'validate_task_metadata': 'function', 'validate_queued_plan': 'function'},
+    'omega_persistent_tasks.py': {'PersistentTasks': 'class'},
+    'omega_backup.py': {'verify_database': 'function', 'snapshot': 'function'},
+    'omega_control.py': {'ReportStore': 'class', 'create_server': 'function',
+                         'open_server': 'function', 'RELEASE': 'assignment'},
+    'omega_science_load.py': {'run_load': 'function'},
+    'omega_architecture_check.py': {'audit_contracts': 'function'},
+}
+MAX_SOURCE_BYTES = 256 * 1024
+
+
+def _targets(node):
+    if isinstance(node, ast.Name):
+        yield node.id
+    elif isinstance(node, (ast.Tuple, ast.List)):
+        for item in node.elts:
+            yield from _targets(item)
+
+
+def _bindings(tree):
+    """Recognize direct module-scope declarations, not conditional/dynamic exports."""
+    found = {}
+    def add(name, kind):
+        found.setdefault(name, []).append(kind)
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            add(node.name, 'function')
+        elif isinstance(node, ast.AsyncFunctionDef):
+            add(node.name, 'async_function')
+        elif isinstance(node, ast.ClassDef):
+            add(node.name, 'class')
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                for name in _targets(target):
+                    add(name, 'assignment')
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                add(alias.asname or alias.name.split('.')[0], 'import')
+    return found
+
+
+def check_interfaces(root):
+    errors = []
+    checked = 0
+    for filename, required in sorted(REQUIRED.items()):
+        path = Path(root) / 'python' / filename
+        try:
+            with path.open('rb') as stream:
+                raw = stream.read(MAX_SOURCE_BYTES + 1)
+            if len(raw) > MAX_SOURCE_BYTES:
+                raise ValueError('source limit exceeded')
+            found = _bindings(ast.parse(raw.decode('utf-8'), filename=filename))
+        except (OSError, ValueError, SyntaxError, RecursionError) as exc:
+            errors.append({'file': filename, 'issue': type(exc).__name__})
+            continue
+        for name, kind in sorted(required.items()):
+            checked += 1
+            observed = found.get(name, [])
+            if observed != [kind]:
+                errors.append({'file': filename, 'symbol': name, 'expected': kind,
+                               'observed': observed})
+    return {'schema': 1, 'scope': 'critical_static_scientific_interfaces',
+            'files_expected': len(REQUIRED), 'symbols_expected': sum(map(len, REQUIRED.values())),
+            'symbols_checked': checked, 'errors': errors, 'passed': not errors,
+            'runtime_verified': False, 'industrial_certification': False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
+    args = parser.parse_args()
+    report = check_interfaces(args.root)
+    print(json.dumps(report, indent=2, allow_nan=False))
+    return 0 if report['passed'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

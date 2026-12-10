@@ -45,11 +45,15 @@ jobs:
           python-version: '3.12'
       - name: Check scientific candidate version metadata
         run: python python/omega_release_check.py
+      - name: Check critical scientific source interfaces
+        run: python python/omega_foundation_check.py
       - name: Check scientific architecture contracts
         run: python python/omega_architecture_check.py
       - name: Check portable local runtime
         run: python python/omega_platform_check.py --strict
       - run: python -m unittest discover -s python -p "test_*.py" -v
+      - name: Check bounded scientific queue load
+        run: python python/omega_science_load.py --batches 9 --workers 4
       - name: Scientific Studio JavaScript tests
         run: node --test studio/tests/csv_plan.test.cjs studio/tests/report_notice.test.cjs studio/tests/visualization.test.cjs
       - name: Numerical benchmark smoke test

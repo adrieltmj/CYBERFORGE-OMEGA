@@ -2,9 +2,9 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## Current scientific source candidate — 0.90.10
+## Current scientific source candidate — 0.91.10
 
-See [distribution status and version metadata](docs/SCIENCE_DISTRIBUTION_0910.md) and [portable launch](docs/PORTABLE_SCIENCE.md). The Studio is a development candidate, not a certified distribution; native package and report schema versions are separate. Historical milestones and test counts below are not current release validation.
+See [industrial foundation acceptance preparation](docs/INDUSTRIAL_FOUNDATION_09110.md), [version metadata](docs/SCIENCE_RELEASE.json) and [portable launch](docs/PORTABLE_SCIENCE.md). The Studio is a development candidate, not a certified distribution; native package and report schema versions are separate. Historical milestones and test counts below are not current release validation.
 
 ## 0.50 integrated local scientific laboratory — validation milestone
 
