@@ -31,3 +31,9 @@ Local targeted unit suite rerun: 33/33 (9 new). Full checkout integration and CI
 TITAN runs up to four independent compact SVD jobs in stable input order. The default is serial; requesting multiple workers opts into a local spawn-based process pool, bounded by available CPUs, job count and a maximum of four processes. Invalid numeric budgets are rejected before dispatch; solver-level errors are isolated per job. Backend failures are surfaced, not silently hidden. The worker limit is not a measurement of actual simultaneous CPU usage. No speedup, distributed computing, Android support or GPU acceleration is claimed. Fixed registry cost: 8 credits (existing policy maximum, not a measured runtime estimate).
 
 Local targeted suite: 40/40, including 7 new parallel tests and an actual two-worker process pool comparison against serial results. Full checkout integration and CI remain pending.
+
+## 0.70.1 optional NumPy CPU backend
+
+TITAN exposes hpc_matmul with explicit Python or optional NumPy float64 matrix multiplication (maximum 64 by 64 inputs, 8 fixed credits). The default Python backend needs no extra package; selecting an unavailable NumPy backend fails explicitly. Existing plan size, report size and transfer limits still apply. Benchmarking stays separate from the deterministic plan operation registry. No SIMD implementation or GPU claim.
+
+Reproduce: python python/omega_hpc.py --size 64 --repeats 7. Local x86_64 Python 3.13.5 test: 7/7 unit tests passed; median Python 12.921288 ms and NumPy 1.156203 ms, maximum absolute difference 0 for this deterministic binary-fraction fixture. About 11.2x on this run only, not a universal speedup or general floating-point accuracy guarantee. Includes input conversion and output conversion, excludes comparison and warmup. Full checkout integration, native Android and CI remain pending.
