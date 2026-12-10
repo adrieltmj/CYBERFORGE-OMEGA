@@ -37,7 +37,7 @@ SERVICES = {
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict'],
     'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove'],
-    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel'],
+    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze'],
     'ORACLE': ['POST /api/calculate (ORACLE)'],
     'DAEDALUS': ['POST /api/calculate (DAEDALUS)'],
     'AEGIS': ['Loopback and same-origin request checks (internal)'],
