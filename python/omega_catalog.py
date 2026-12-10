@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'symmetric_eigen': {'matrix': [[2,1],[1,2]]},
     'least_squares': {'matrix': [[1,0],[1,1],[1,2]], 'rhs': [2,5,8]},
     'linear_interpolate': {'x': [0,1,2], 'y': [0,2,4], 'points': [.5,1.5]},
     'polynomial_derivatives': {'coefficients':[1,2,3], 'x':2},

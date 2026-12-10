@@ -12,6 +12,7 @@ from omega_cosmos import heat_grid, wave_line
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
 from omega_interpolation import linear_interpolate
+from omega_spectral import symmetric_eigen
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -24,7 +25,8 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'polynomial_derivatives': ('NEWTON',polynomial_derivatives),
               'polynomial_integral': ('NEWTON',polynomial_integral),
               'polynomial_root': ('NEWTON',polynomial_root),
-              'least_squares': ('NEWTON',least_squares), 'linear_interpolate': ('NEWTON',linear_interpolate)} )
+              'least_squares': ('NEWTON',least_squares), 'linear_interpolate': ('NEWTON',linear_interpolate),
+              'symmetric_eigen': ('NEWTON',symmetric_eigen)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
