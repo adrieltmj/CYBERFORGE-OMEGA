@@ -61,3 +61,9 @@ Targeted local validation: 26 tests run, 24 passed, two skipped (native Rust ext
 The local server accepts --port 0 for OS-selected loopback ports, and retains the ten-port retry bound. The server reports the current development candidate version 0.70.5; this is not a main-branch release and does not change the Rust package or report schema versions. Missing optional shared libraries and CUDA driver discovery failures no longer block the CPU fallback. All HPC output shapes and finite numeric values are checked. Explicit backend errors remain visible. Four Rust CLI integration cases skip locally only if the binary is absent; GitHub Actions or OMEGA_REQUIRE_RUST=1 treats absence as failure. Input-validation tests are not skipped.
 
 Local targeted tests: 35 run, 33 passed, two skipped for unavailable Rust extension/CUDA. Includes nine new regressions and actual loopback socket binding. Full server integration, full checkout test suite, Rust CLI and Android verification remain pending.
+
+## 0.70.6 candidate: bounded packed workspace
+
+TITAN adds blocked_matmul (8 fixed credits). Inputs up to 64 by 64; an adjustable 8–32768 byte packed float array budget must hold at least one column. One buffer is reused across column blocks. The logical packed payload is reported, not process RSS or total memory; input lists, result lists, interpreter objects and report serialization are excluded. No full transposition or additional full operand copies inside this operation. Compensated dot products use math.fsum. Existing plan and report limits remain. No speed or total RAM reduction measured.
+
+Targeted local tests: 8 passed, including 80 deterministic comparisons to math.fsum reference, maximal shape, cancellation and budget checks. Registry/catalogue integration, full test suite and CI not executed in this increment. Candidate server version 0.70.6; main and native package versions unchanged. SIMD and native GPU verification remain pending.

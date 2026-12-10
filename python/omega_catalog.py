@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'blocked_matmul': {'left': [[1,2]], 'right': [[3,4],[5,6]], 'workspace_bytes': 16},
     'hpc_matmul': {'left': [[1,2]], 'right': [[3],[4]], 'backend': 'python'},
     'parallel_svd': {'matrices': [[[3,1],[1,3]], [[1,2,3]]], 'workers': 1},
     'pseudo_inverse': {'matrix': [[1,2],[2,4]]},
