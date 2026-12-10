@@ -1,0 +1,12 @@
+[package]
+name = "omega-experiment"
+version = "0.13.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Typed, bounded scientific experiment runner"
+
+[dependencies]
+cyberforge-omega = { path = "../.." }
+
+[lints.rust]
+unsafe_code = "forbid"
