@@ -18,11 +18,12 @@ from omega_benchmark import benchmark
 from omega_catalog import catalog
 from omega_knowledge import search_reports, predict_saved
 from omega_registry import ModelRegistry
+from omega_titan import capabilities, compare_backends
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.44.0"
+RELEASE = "0.45.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -139,6 +140,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/audit':
                 counts={kind:len(self.server.store.history(kind)) for kind in ('mission','plan','benchmark')}
                 return self.respond(200,{'checksums':'verified','report_counts':counts})
+            if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/catalog': return self.respond(200,catalog())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
@@ -154,6 +156,9 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','-1'))
             if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
             p=json.loads(self.rfile.read(n))
+            if self.path=='/api/backend-comparison':
+                if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
+                return self.respond(200,compare_backends(p['repeats']))
             if self.path=='/api/registry/pin':
                 if not isinstance(p,dict) or set(p)!={'report_sha256','operation_id'}: raise ValueError('invalid request')
                 return self.respond(200,self.server.registry.pin(**p))
