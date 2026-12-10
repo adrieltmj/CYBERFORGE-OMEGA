@@ -169,3 +169,6 @@ The small reference primitives are independent of orchestration. The fixed opera
 
 ## 0.62 CORE event journal
 A per-server bounded in-memory journal observes direct and queued registered plan calculations, with sequence, run number, elapsed session time and restricted lifecycle metadata. The read-only local endpoint provides a snapshot; ATLAS exposes manual refresh. The journal is deliberately separate from reproducible reports and SQLite transactions; plan_computed is not a commit acknowledgement. No live streaming, dynamic subscribers, persistent audit log or new permission. Local tests: 143 passed; JS syntax and three mocked-browser layout checks passed with an actual event fixture. Native device integration remains open. CI remains manual.
+
+## 0.63 ATLAS dependency graph
+A read-only SVG projection of the static plan analysis groups operations by dependency level. It supports node selection and highlights dependencies without running computations. Cross-checks against the plan snapshot reject inconsistent analyses and stale responses. Sequential execution and existing limits remain. Local Python suite: 143 passed; syntax and three mocked-fetch Chromium viewport tests passed with real analysis fixtures. Actual device integration remains open. CI stays manual.
