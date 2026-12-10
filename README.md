@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.43 persistent scientific model memory
+## 0.44 independent scientific model registry
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -312,3 +312,9 @@ Local verification: 98 targeted Python tests passed in 2.139 s, including five n
 New dense_evaluate reports include a versioned JSON model with architecture, parameters and SHA-256 checksum. SQLite retains the model as part of the corresponding plan report. POST /api/knowledge/search performs a bounded literal case-insensitive lookup by operation name, ID or module across retained plans (20 matches maximum). POST /api/models/predict restores a saved dense model identified by its report checksum and operation ID, validates model shape, finite parameter bounds and checksum, and returns probabilities and predicted classes for up to 64 rows. The laboratory exposes these functions in the ATHENA panel. Older reports without a model remain readable but cannot be used for this inference operation. Models expire with the existing 64-plan retention policy. This is local lexical search, not semantic retrieval or a separate model registry; optimizer state is not saved for dense training continuation. Checksums detect corruption, not authenticity.
 
 Local verification: 102 targeted Python tests passed in 2.113 seconds, including four new tests covering JSON round-trip, corruption rejection, SQLite reopening and inference, and real loopback HTTP requests with origin rejection. JavaScript syntax passed node --check. Seven changed code/test/UI blob hashes match the tested local files. Full browser, Android, Rust, GPU and repository-wide verification remain pending. CI stays manual.
+
+## ATHENA independent model registry (0.44)
+
+The local SQLite registry can explicitly pin up to 16 dense model snapshots from verified experiment reports. Models remain available after their source reports expire, with SHA-256 model identifiers, deduplication and original source references. A full registry rejects additional unique models rather than evicting existing entries. Explicit confirmed removal is supported. Studio exposes pin, list, prediction and pairwise evaluation using the same user-supplied rows and labels. Input and output dimensions must match; users must also ensure the same feature and class meanings. The comparison is not automatically a held-out evaluation. The retained report schema remains 0.43.0. The registry is not semantic memory, optimizer checkpointing or a signed provenance system.
+
+Local validation: 107 tests in the targeted Python copy passed in 5.968 s, including five new registry tests covering retention, reopening, deduplication, capacity, removal, comparison, corruption and loopback HTTP operations. JavaScript syntax passed node --check. All five published code/test/UI blob hashes match the tested files. Actual browser, Android, native Rust, GPU and repository-wide validation remain pending. CI stays manual.
