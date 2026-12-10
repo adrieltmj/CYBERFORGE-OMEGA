@@ -1,0 +1,133 @@
+//! Bounded dense linear algebra for numerical research.
+use crate::{dot, finite, ComputeError};
+
+pub const MAX_DIMENSION: usize = 128;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Matrix {
+    rows: usize,
+    cols: usize,
+    data: Vec<f64>,
+}
+impl Matrix {
+    pub fn new(rows: usize, cols: usize, data: Vec<f64>) -> Result<Self, ComputeError> {
+        if rows == 0 || cols == 0 {
+            return Err(ComputeError::Empty);
+        }
+        if rows > MAX_DIMENSION || cols > MAX_DIMENSION {
+            return Err(ComputeError::TooLarge);
+        }
+        if data.len() != rows * cols {
+            return Err(ComputeError::LengthMismatch);
+        }
+        if data.iter().any(|x| !x.is_finite()) {
+            return Err(ComputeError::NonFinite);
+        }
+        Ok(Self { rows, cols, data })
+    }
+    pub fn shape(&self) -> (usize, usize) {
+        (self.rows, self.cols)
+    }
+    pub fn values(&self) -> &[f64] {
+        &self.data
+    }
+    pub fn transpose(&self) -> Self {
+        let mut data = vec![0.0; self.data.len()];
+        for r in 0..self.rows {
+            for c in 0..self.cols {
+                data[c * self.rows + r] = self.data[r * self.cols + c];
+            }
+        }
+        Self { rows: self.cols, cols: self.rows, data }
+    }
+    pub fn multiply(&self, rhs: &Self) -> Result<Self, ComputeError> {
+        if self.cols != rhs.rows {
+            return Err(ComputeError::LengthMismatch);
+        }
+        let transposed = rhs.transpose();
+        let mut data = Vec::with_capacity(self.rows * rhs.cols);
+        for row in self.data.chunks_exact(self.cols) {
+            for col in transposed.data.chunks_exact(rhs.rows) {
+                data.push(dot(row, col)?);
+            }
+        }
+        Self::new(self.rows, rhs.cols, data)
+    }
+    pub fn add(&self, rhs: &Self) -> Result<Self, ComputeError> {
+        if self.shape() != rhs.shape() {
+            return Err(ComputeError::LengthMismatch);
+        }
+        let data = self.data.iter().zip(&rhs.data)
+            .map(|(a,b)| finite(a+b)).collect::<Result<Vec<_>,_>>()?;
+        Self::new(self.rows, self.cols, data)
+    }
+    pub fn identity(n: usize) -> Result<Self, ComputeError> {
+        if n == 0 { return Err(ComputeError::Empty); }
+        if n > MAX_DIMENSION { return Err(ComputeError::TooLarge); }
+        let mut data = vec![0.0; n*n];
+        for i in 0..n { data[i*n+i] = 1.0; }
+        Self::new(n,n,data)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn m(r:usize,c:usize,x:&[f64])->Matrix { Matrix::new(r,c,x.to_vec()).unwrap() }
+    #[test]
+    fn rectangular_product() {
+        let a=m(2,3,&[1.,2.,3.,4.,5.,6.]);
+        let b=m(3,2,&[7.,8.,9.,10.,11.,12.]);
+        assert_eq!(a.multiply(&b).unwrap(),m(2,2,&[58.,64.,139.,154.]));
+    }
+    #[test]
+    fn transpose_roundtrip() {
+        let a=m(2,3,&[1.,2.,3.,4.,5.,6.]);
+        assert_eq!(a.transpose().values(), &[1.,4.,2.,5.,3.,6.]);
+        assert_eq!(a.transpose().transpose(),a);
+    }
+    #[test]
+    fn identity_product() {
+        let a=m(2,3,&[1.,2.,3.,4.,5.,6.]);
+        assert_eq!(a.multiply(&Matrix::identity(3).unwrap()).unwrap(),a);
+        assert_eq!(Matrix::identity(2).unwrap().multiply(&a).unwrap(),a);
+    }
+    #[test]
+    fn addition() {
+        assert_eq!(m(1,2,&[1.,2.]).add(&m(1,2,&[3.,4.])).unwrap().values(), &[4.,6.]);
+    }
+    #[test]
+    fn incompatible() {
+        assert_eq!(m(1,2,&[1.,2.]).multiply(&m(1,2,&[1.,2.])),Err(ComputeError::LengthMismatch));
+    }
+    #[test]
+    fn addition_shape() {
+        assert_eq!(m(1,2,&[1.,2.]).add(&m(2,1,&[1.,2.])),Err(ComputeError::LengthMismatch));
+    }
+    #[test]
+    fn empty() {
+        assert_eq!(Matrix::new(0,1,vec![]),Err(ComputeError::Empty));
+    }
+    #[test]
+    fn oversized() {
+        assert_eq!(Matrix::new(usize::MAX,2,vec![]),Err(ComputeError::TooLarge));
+        assert_eq!(Matrix::identity(129),Err(ComputeError::TooLarge));
+    }
+    #[test]
+    fn wrong_length() {
+        assert_eq!(Matrix::new(2,2,vec![1.]),Err(ComputeError::LengthMismatch));
+    }
+    #[test]
+    fn nonfinite() {
+        assert_eq!(Matrix::new(1,1,vec![f64::NAN]),Err(ComputeError::NonFinite));
+    }
+    #[test]
+    fn overflow() {
+        assert_eq!(m(1,1,&[f64::MAX]).multiply(&m(1,1,&[2.])),Err(ComputeError::NonFinite));
+        assert_eq!(m(1,1,&[f64::MAX]).add(&m(1,1,&[f64::MAX])),Err(ComputeError::NonFinite));
+    }
+    #[test]
+    fn cancellation() {
+        assert_eq!(m(1,3,&[1e16,1.,-1e16]).multiply(&m(3,1,&[1.,1.,1.])).unwrap().values(), &[1.]);
+    }
+}
