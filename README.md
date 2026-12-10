@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.36 persistent scientific task management
+## 0.37 release visibility and scientific report summaries
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -268,3 +268,9 @@ Open the exact local URL printed by the server. In the laboratory select Mainten
 ATLAS now stores queued plans and task summaries in the same SQLite database as experiment reports. Existing reports remain compatible; the new table is created on startup. Up to eight pending plans and 32 recent task summaries survive restarts, with stable IDs and SHA-256 checks on queued plan payloads. Plan selection, report insertion and task completion share one write transaction, so storage failure rolls back all three changes. Execution remains explicit, sequential and synchronous. Previously queued in-memory 0.35 tasks cannot be migrated after shutdown. The cockpit displays the running server version rather than a fixed release label. Workbench report schema remains 0.35.0.
 
 Local verification: 58 focused tests passed in 0.524 seconds, including seven new persistence tests (restart, retention, cancellation, corruption and injected transactional failure). Both HTML scripts passed node --check. All five changed code/test/UI blob hashes match the tested local files. A SQLite write lock is held during plan execution; long plans can delay other database writers. Full browser, tablet, native Rust, GPU and full repository validation remain pending. No automatic update installation or remote version check is implemented. CI remains manual.
+
+## Release visibility and report summaries (0.37)
+
+The laboratory Maintenance panel offers an explicit read-only version check against the public main branch Cargo.toml, using a fixed HTTPS URL, no redirects, a 16 KiB response limit and a four-second socket timeout. It compares numeric versions, not commit hashes, and never downloads or executes code. The server does not send local experiment data in this request. Installation remains manual via git pull --ff-only origin main followed by a restart. The report panel displays the actual count and proportion of successful operations in the selected report or history. Workbench report format remains 0.35.0.
+
+Local validation: 63 focused Python tests passed in 0.606 s, including five new update-check tests using mocked network responses. The laboratory script passed node --check. Four changed source/test/UI blob hashes match the locally tested files. Actual GitHub HTTPS access from NEXORA, the new HTTP endpoint and browser interactions were not independently tested end-to-end. Full repository, Rust and GPU validation remain pending. CI stays manual.
