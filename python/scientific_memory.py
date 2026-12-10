@@ -41,6 +41,9 @@ def verify(row):
         raise IntegrityError("request checksum mismatch")
     if digest(row["key"] + ":" + row["result"]) != row["checksum"]:
         raise IntegrityError("result checksum mismatch")
+    request = json.loads(row["request"])
+    if request.get("operation") != row["operation"]:
+        raise IntegrityError("operation metadata mismatch")
     return json.loads(row["result"])
 
 
@@ -48,6 +51,9 @@ class ScientificMemory:
     def __init__(self, path):
         self.path = Path(path)
         with closing(self._connect()) as db, db:
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version not in (0, 1):
+                raise RuntimeError("unsupported scientific memory schema")
             db.execute("""CREATE TABLE IF NOT EXISTS experiments (
                 seq INTEGER PRIMARY KEY,
                 key TEXT NOT NULL UNIQUE,
@@ -57,9 +63,6 @@ class ScientificMemory:
                 checksum TEXT NOT NULL,
                 created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )""")
-            version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
-                raise RuntimeError("unsupported scientific memory schema")
             db.execute("PRAGMA user_version = 1")
 
     def _connect(self):
