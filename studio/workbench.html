@@ -19,7 +19,7 @@ main{max-width:1500px;padding:24px}header{padding:0 0 16px;display:flex;flex-dir
 #atlasGraph{padding:12px;border:1px solid var(--line);border-radius:10px;margin:12px 0 16px}#atlasGraph h3{margin:0 0 8px;color:var(--cyan)}.agViewport{max-width:100%;max-height:360px;overflow:auto;background:#030d14;border:1px solid var(--line);border-radius:8px}.agViewport svg{display:block;max-width:none}.agNode{cursor:pointer}#agChoice{width:100%;max-width:100%}#agDetail{overflow-wrap:anywhere}.agViewport:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 
 #resourceBudget{padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:16px}#resourceBudget h3{color:var(--cyan)}#rbProgress{width:100%;accent-color:var(--cyan)}#rbItems{overflow-wrap:anywhere;max-height:240px;overflow:auto}
-</style></head><body><main><header><small>CYBERFORGE OMEGA / STUDIO MK-VII</small><h1>Laboratoire scientifique</h1><a href="/">← Retour au cockpit</a><p>Plans locaux contrôlés · CORE, TITAN, NEWTON, COSMOS, PROMETHEUS · Rapports SQLite et SHA-256.</p></header><div class="grid"><section><h2>01 / Plan d'expérience</h2><label for="plan">JSON — jusqu'à 16 opérations</label><textarea id="plan" spellcheck="false">[
+</style></head><body><main><header><small>CYBERFORGE OMEGA / STUDIO MK-VII</small><h1>Laboratoire scientifique</h1><a href="/">← Retour au cockpit</a><p>Plans locaux contrôlés · CORE, TITAN, NEWTON, COSMOS, PROMETHEUS · Rapports SQLite et SHA-256.</p></header><div class="grid"><section><h2>01 / Plan d'expérience</h2><details id="csvStudio" style="margin:12px 0 16px;padding:12px;border:1px solid var(--line);border-radius:10px"><summary style="cursor:pointer;min-height:44px;color:var(--cyan);font-weight:600">ATHENA — Importer un jeu de données</summary><p>Choisissez un CSV UTF-8 local (12 Kio maximum) ou collez des mesures numériques avec en-têtes. Le serveur valide les données lorsque vous exécutez le plan. Rien n'est envoyé à la sélection du fichier.</p><label for="csvFile">Fichier local</label><input id="csvFile" type="file" accept=".csv,text/csv" style="max-width:100%"><label for="csvDelimiter">Séparateur</label><select id="csvDelimiter"><option value=",">Virgule</option><option value=";">Point-virgule</option></select><label for="csvText">Contenu CSV</label><textarea id="csvText" spellcheck="false" maxlength="12288" rows="5" placeholder="temperature,pression" style="min-height:120px"></textarea><p id="csvCount" class="muted">0 / 12288 octets UTF-8</p><button id="csvAppend" type="button" class="primary">Ajouter au plan</button><button id="csvReplace" type="button">Remplacer le plan</button><p id="csvStatus" role="status">Aucun import préparé.</p></details><label for="plan">JSON — jusqu'à 16 opérations</label><textarea id="plan" spellcheck="false">[
   {"id":"stats","operation":"describe","parameters":{"values":[1,2,3]}},
   {"id":"vector","operation":"dot","parameters":{"left":[1,2],"right":[3,4]}},
   {"id":"matrix","operation":"matrix_product","parameters":{"left":[[1,2],[3,4]],"right":[[5,6],[7,8]],"backend":"python"}},
@@ -227,4 +227,57 @@ function scientificDraw() {
 el('scientificChoice').onchange=scientificChoose;
 el('scientificColumn').onchange=scientificReset;
 el('scientificSample').oninput=scientificDraw;
+// CSV_PLAN_CORE_BEGIN
+function csvPlan(text, delimiter, currentText, mode) {
+    if (typeof text !== 'string' || !text.trim() || new TextEncoder().encode(text).length > 12288 || text.includes('\0')) throw Error('CSV vide ou trop volumineux.');
+    if (![',',';'].includes(delimiter) || !['append','replace'].includes(mode)) throw Error('Option invalide.');
+    let plan = [];
+    if (mode === 'append') {
+        if (new TextEncoder().encode(currentText).length > 65536) throw Error('Plan trop volumineux.');
+        plan = JSON.parse(currentText);
+        if (!Array.isArray(plan) || plan.length >= 16) throw Error('Plan invalide ou complet.');
+    }
+    const seen = new Set();
+    for (const step of plan) {
+        if (!step || typeof step.id !== 'string' || !step.id.length || step.id.length > 64 || seen.has(step.id) || typeof step.operation !== 'string' || !step.parameters || typeof step.parameters !== 'object' || Array.isArray(step.parameters)) throw Error('Bloc existant invalide.');
+        seen.add(step.id);
+    }
+    let i=1;
+    while (seen.has('dataset'+i)) i++;
+    plan.push({id:'dataset'+i,operation:'dataset_import',parameters:{csv_text:text,delimiter}});
+    const output=JSON.stringify(plan,null,2);
+    if (new TextEncoder().encode(output).length > 65536) throw Error('Plan trop volumineux.');
+    return output;
+}
+// CSV_PLAN_CORE_END
+let csvReadSequence=0;
+function csvCount(){
+    const size=new TextEncoder().encode(el('csvText').value).length;
+    el('csvCount').textContent=size+' / 12288 octets UTF-8';
+}
+el('csvText').addEventListener('input',()=>{csvReadSequence++;csvCount();});
+el('csvFile').addEventListener('change',async()=>{
+    const seq=++csvReadSequence, file=el('csvFile').files[0];
+    if(!file)return;
+    try{
+        if(file.size<1||file.size>12288)throw Error('Fichier vide ou supérieur à 12 Kio.');
+        const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+        if(seq!==csvReadSequence)return;
+        if(!text.trim()||text.includes('\0'))throw Error('Texte CSV invalide.');
+        el('csvText').value=text;csvCount();
+        el('csvStatus').textContent='Fichier lu localement. Préparez le plan avant exécution.';
+    }catch(e){if(seq===csvReadSequence)el('csvStatus').textContent='Lecture refusée : '+e.message;}
+});
+function csvPrepare(mode){
+    try{
+        const output=csvPlan(el('csvText').value,el('csvDelimiter').value,el('plan').value,mode);
+        if(mode==='replace'&&!confirm('Remplacer le plan actuel par cet import ?'))return;
+        el('plan').value=output;
+        el('plan').dispatchEvent(new Event('input',{bubbles:true}));
+        if(!el('vbEditor').hidden){el('vbEditor').hidden=true;vbSay('Plan modifié : rechargez le catalogue et le plan.');}
+        el('csvStatus').textContent='Bloc CSV prêt. Aucun calcul ni envoi lancé.';
+    }catch(e){el('csvStatus').textContent='Import non préparé : '+e.message;}
+}
+el('csvAppend').onclick=()=>csvPrepare('append');
+el('csvReplace').onclick=()=>csvPrepare('replace');
 </script></body></html>
