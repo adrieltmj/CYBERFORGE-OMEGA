@@ -10,3 +10,6 @@ The Python 0.8 archive remains separate for now; the full Python migration, nati
 - cargo run -- stats 1 2 3 4
 
 The research scope is scientific computing and defensive research using synthetic data. The software does not implement real-world attack execution.
+
+## 0.10 matrix engine
+Dense row-major matrices up to 128 by 128. Addition, transpose, identity and compensated multiplication. The CLI and Python adapter allow a combined 256 input scalars per matrix multiplication. No native Python extension yet. The 0.8 archive remains separate. No benchmark speedup is claimed.
