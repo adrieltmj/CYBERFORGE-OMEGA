@@ -1,6 +1,5 @@
 """Fixed, immutable scientific operation registry; no runtime plugins."""
-import inspect
-from types import MappingProxyType
+from omega_registry import build_registry, MAX_CREDITS
 from omega_primitives import describe, dot, polynomial, oscillator, metrics
 from omega_matrix import matrix_product
 from omega_numerics import linear_system, damped_oscillator
@@ -31,36 +30,58 @@ from omega_research import research_compare
 from omega_knowledge_search import knowledge_search
 from omega_dataset import dataset_import
 
-OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
-              'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
-              'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
-              'linear_system': ('NEWTON',linear_system), 'damped_oscillator': ('COSMOS',damped_oscillator), 'linear_fit': ('PROMETHEUS',linear_fit),
-              'exact_polynomial': ('NEWTON',exact_polynomial), 'heat_diffusion': ('COSMOS',heat_diffusion),
-              'bootstrap_mean': ('ORACLE',bootstrap_mean), 'evaluate_linear': ('PROMETHEUS',evaluate_linear),
-              'batch_statistics': ('TITAN',batch_statistics), 'dense_evaluate': ('PROMETHEUS',dense_evaluate),
-              'heat_grid': ('COSMOS',heat_grid), 'wave_line': ('COSMOS',wave_line),
-              'polynomial_derivatives': ('NEWTON',polynomial_derivatives),
-              'polynomial_integral': ('NEWTON',polynomial_integral),
-              'polynomial_root': ('NEWTON',polynomial_root),
-              'least_squares': ('NEWTON',least_squares), 'linear_interpolate': ('NEWTON',linear_interpolate),
-              'symmetric_eigen': ('NEWTON',symmetric_eigen), 'compact_svd': ('NEWTON',compact_svd),
-              'pseudo_inverse': ('NEWTON',pseudo_inverse), 'matrix_diagnostics': ('NEWTON',matrix_diagnostics),
-              'quadratic_minimize': ('NEWTON',quadratic_minimize),
-              'parallel_svd': ('TITAN',parallel_svd), 'hpc_matmul': ('TITAN',hpc_matmul),
-              'blocked_matmul': ('TITAN',blocked_matmul),
-              'sparse_encode': ('TITAN',sparse_encode), 'sparse_matvec': ('TITAN',sparse_matvec),
-              'tensor_permute': ('TITAN',tensor_permute), 'tensor_contract': ('TITAN',tensor_contract),
-              'multivariate_stats': ('CORE',multivariate_stats), 'normal_probability': ('CORE',normal_probability),
-              'wilson_interval': ('ORACLE',wilson_interval),
-              'logistic_growth': ('COSMOS',logistic_growth), 'monte_carlo_integral': ('COSMOS',monte_carlo_integral),
-              'ridge_evaluate': ('PROMETHEUS',ridge_evaluate), 'scaled_ridge_evaluate': ('PROMETHEUS',scaled_ridge_evaluate),
-              'ridge_select': ('PROMETHEUS',ridge_select),
-              'adaptive_integral': ('NEWTON',adaptive_integral), 'polynomial_minimize': ('NEWTON',polynomial_minimize),
-              'research_compare': ('ATHENA',research_compare),
-              'knowledge_search': ('ATHENA',knowledge_search),
-              'dataset_import': ('ATHENA',dataset_import)} )
+# Reviewed built-in declarations: a single source for ownership, signatures and credits.
+_DECLARATIONS = (
+    ('describe', 'CORE', describe, 1),
+    ('dot', 'TITAN', dot, 1),
+    ('polynomial', 'NEWTON', polynomial, 2),
+    ('oscillator', 'COSMOS', oscillator, 4),
+    ('metrics', 'PROMETHEUS', metrics, 1),
+    ('matrix_product', 'TITAN', matrix_product, 3),
+    ('linear_system', 'NEWTON', linear_system, 4),
+    ('damped_oscillator', 'COSMOS', damped_oscillator, 4),
+    ('linear_fit', 'PROMETHEUS', linear_fit, 6),
+    ('exact_polynomial', 'NEWTON', exact_polynomial, 2),
+    ('heat_diffusion', 'COSMOS', heat_diffusion, 5),
+    ('bootstrap_mean', 'ORACLE', bootstrap_mean, 6),
+    ('evaluate_linear', 'PROMETHEUS', evaluate_linear, 7),
+    ('batch_statistics', 'TITAN', batch_statistics, 4),
+    ('dense_evaluate', 'PROMETHEUS', dense_evaluate, 8),
+    ('heat_grid', 'COSMOS', heat_grid, 6),
+    ('wave_line', 'COSMOS', wave_line, 5),
+    ('polynomial_derivatives', 'NEWTON', polynomial_derivatives, 2),
+    ('polynomial_integral', 'NEWTON', polynomial_integral, 5),
+    ('polynomial_root', 'NEWTON', polynomial_root, 4),
+    ('least_squares', 'NEWTON', least_squares, 8),
+    ('linear_interpolate', 'NEWTON', linear_interpolate, 3),
+    ('symmetric_eigen', 'NEWTON', symmetric_eigen, 8),
+    ('compact_svd', 'NEWTON', compact_svd, 8),
+    ('pseudo_inverse', 'NEWTON', pseudo_inverse, 8),
+    ('matrix_diagnostics', 'NEWTON', matrix_diagnostics, 8),
+    ('quadratic_minimize', 'NEWTON', quadratic_minimize, 8),
+    ('parallel_svd', 'TITAN', parallel_svd, 8),
+    ('hpc_matmul', 'TITAN', hpc_matmul, 8),
+    ('blocked_matmul', 'TITAN', blocked_matmul, 8),
+    ('sparse_encode', 'TITAN', sparse_encode, 8),
+    ('sparse_matvec', 'TITAN', sparse_matvec, 8),
+    ('tensor_permute', 'TITAN', tensor_permute, 4),
+    ('tensor_contract', 'TITAN', tensor_contract, 8),
+    ('multivariate_stats', 'CORE', multivariate_stats, 8),
+    ('normal_probability', 'CORE', normal_probability, 2),
+    ('wilson_interval', 'ORACLE', wilson_interval, 2),
+    ('logistic_growth', 'COSMOS', logistic_growth, 8),
+    ('monte_carlo_integral', 'COSMOS', monte_carlo_integral, 8),
+    ('ridge_evaluate', 'PROMETHEUS', ridge_evaluate, 8),
+    ('scaled_ridge_evaluate', 'PROMETHEUS', scaled_ridge_evaluate, 8),
+    ('ridge_select', 'PROMETHEUS', ridge_select, 32),
+    ('adaptive_integral', 'NEWTON', adaptive_integral, 8),
+    ('polynomial_minimize', 'NEWTON', polynomial_minimize, 8),
+    ('research_compare', 'ATHENA', research_compare, 4),
+    ('knowledge_search', 'ATHENA', knowledge_search, 8),
+    ('dataset_import', 'ATHENA', dataset_import, 8),
+)
 
-SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
+OPERATIONS, SIGNATURES, CREDITS = build_registry(_DECLARATIONS)
 
 def bind_parameters(name, parameters):
     """Check a registered operation signature without invoking it."""
