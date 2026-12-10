@@ -58,3 +58,6 @@ A CPU-only reference implementation of scaled dot-product attention, causal mask
 
 ## 0.25 language baseline
 Immutable character bigram counts trained from bounded text, add-one smoothing, fixed vocabulary, deterministic sampling and validated JSON roundtrip. Evaluation reports negative log-likelihood and perplexity against uniform prediction. No Transformer training, subword tokenizer or natural-language understanding. The 10 focused tests passed locally and both published blobs match the tested files. See QUALITY_GATES.md for the 1.0 acceptance criteria. Full CI remains manual and pending.
+
+## 0.26 contextual language baseline
+ContextModel is a CPU-only position-specific linear softmax classifier of next characters. The fixed context is 1–4 characters, vocabulary 2–16, with at most 1040 weights and biases. It implements stable log-softmax, seeded SGD on a model copy, explicit work limits, validated JSON model state and seeded sampling. The 10 new focused tests passed locally and source/test Git blob hashes match. A synthetic periodic pattern test compares the same eight prediction targets with smoothed bigram counts; no general language capability is claimed. Transformer training, embeddings and optimizer checkpoint persistence remain pending. No GitHub Actions run was dispatched.
