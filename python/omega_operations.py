@@ -1,5 +1,5 @@
 """Fixed, immutable scientific operation registry; no runtime plugins."""
-from omega_registry import build_registry, MAX_CREDITS
+from omega_operation_registry import build_registry, MAX_CREDITS
 from omega_primitives import describe, dot, polynomial, oscillator, metrics
 from omega_matrix import matrix_product
 from omega_numerics import linear_system, damped_oscillator
