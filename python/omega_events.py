@@ -3,6 +3,7 @@ from collections import deque
 from contextlib import contextmanager
 from threading import Lock
 from time import monotonic
+from omega_errors import ERROR_CODES
 
 
 class EventJournal:
@@ -36,12 +37,16 @@ class EventJournal:
             self._append('plan_failed', run)
             raise
 
-    def operation(self, run, index, module, operation, status=None):
+    def operation(self, run, index, module, operation, status=None, *, error_code=None):
+        if error_code is not None and (status != 'error' or not isinstance(error_code, str)
+                                       or error_code not in ERROR_CODES):
+            raise ValueError('invalid scientific error code')
         if status is None:
             self._append('operation_started', run, index=index, module=module, operation=operation)
         else:
+            fields = {} if error_code is None else {'error_code': error_code}
             self._append('operation_finished', run, index=index, module=module,
-                         operation=operation, status=status)
+                         operation=operation, status=status, **fields)
 
     def computed(self, run, errors):
         self._append('plan_computed', run, errors=errors)

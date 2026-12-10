@@ -7,6 +7,7 @@ from omega_resources import MAX_CREDITS, enforce_budget
 from omega_exchange import validate_reference, resolve_reference
 from omega_report_check import valid_report_structure
 from omega_contract import snapshot_parameters, snapshot_result
+from omega_errors import RECOVERABLE_STEP_ERRORS, LEGACY_STEP_MESSAGE, classify_step_error
 
 VERSION = '0.47.0'
 
@@ -53,21 +54,32 @@ def _run_validated_plan(plan, events=None, run=None):
         module,func=OPERATIONS[item['operation']]
         if events is not None:
             events.operation(run, index, module, item['operation'])
+        error_code = None
+        stage = 'reference'
         try:
             params={}
             for k,v in item['parameters'].items():
                 if isinstance(v,dict) and '$ref' in v:
                     v=resolve_reference(v, prior)
                 params[k]=v
+            stage = 'parameters'
             bind_parameters(item['operation'], params)
-            result = snapshot_result(func(**snapshot_parameters(params)), canonical)
+            arguments = snapshot_parameters(params)
+            stage = 'execution'
+            value = func(**arguments)
+            stage = 'result'
+            result = snapshot_result(value, canonical)
             prior[item['id']]=result
             record={'status':'ok','result':result}
-        except (ValueError,TypeError,ArithmeticError,RecursionError):
-            record={'status':'error','error':'invalid parameters or numeric budget'}
+        except RECOVERABLE_STEP_ERRORS as exc:
+            error_code = classify_step_error(stage, exc)
+            record={'status':'error','error':LEGACY_STEP_MESSAGE}
         results.append({'id':item['id'],'module':module,**record})
         if events is not None:
-            events.operation(run, index, module, item['operation'], record['status'])
+            if error_code is None:
+                events.operation(run, index, module, item['operation'], record['status'])
+            else:
+                events.operation(run, index, module, item['operation'], record['status'], error_code=error_code)
     report={'version':VERSION,'plan':plan,'results':results}
     envelope = {'report':report,'sha256':hashlib.sha256(canonical(report).encode()).hexdigest()}
     if events is not None:
