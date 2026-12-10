@@ -50,7 +50,7 @@ pub fn fft(input: &[Complex], inverse: bool) -> Result<Vec<Complex>, ComputeErro
     }
     let mut width = 2;
     while width <= n {
-        let theta = if inverse { 2.0 * PI } else { -2.0 * PI } / width as f64;
+        let theta = (if inverse { 2.0 * PI } else { -2.0 * PI }) / width as f64;
         for block in data.chunks_exact_mut(width) {
             let (left, right) = block.split_at_mut(width / 2);
             for (k, (a, b)) in left.iter_mut().zip(right).enumerate() {
