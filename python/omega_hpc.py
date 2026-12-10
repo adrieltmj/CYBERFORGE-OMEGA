@@ -5,6 +5,7 @@ import statistics
 import time
 from omega_hpc_native import native_matmul, native_module
 from omega_hpc_policy import select_cpu_backend
+from omega_hpc_tensor import tensor_matmul
 
 
 def _numpy():
@@ -29,7 +30,7 @@ def _matrix(value):
 
 
 def hpc_matmul(left, right, backend='python'):
-    """Explicit or opt-in automatic CPU backend selection."""
+    """Explicit CPU/CUDA selection or opt-in automatic CPU selection."""
     a, b = _matrix(left), _matrix(right)
     if len(a[0]) != len(b):
         raise ValueError('incompatible dimensions')
@@ -51,6 +52,8 @@ def hpc_matmul(left, right, backend='python'):
         values = (np.asarray(a, dtype=np.float64) @ np.asarray(b, dtype=np.float64)).tolist()
     elif backend == 'rust-native':
         values = native_matmul(a,b)
+    elif backend in ('torch-cpu', 'cuda'):
+        values = tensor_matmul(a,b,backend)
     else:
         raise ValueError('unknown backend')
     if any(not math.isfinite(x) for row in values for x in row):

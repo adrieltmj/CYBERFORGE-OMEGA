@@ -49,3 +49,9 @@ Build optional extension: python -m pip install ./bindings/python. Then run pyth
 The optional hpc_matmul backend='auto' selects Python for workloads under 4096 scalar multiply terms, otherwise prefers installed NumPy, then installed Rust-native, then Python. This fixed heuristic is not a performance guarantee. Explicit backends and the default Python path are unchanged. The selected backend is reported; runtime backend failures are not hidden. Existing plan and report bounds apply. No extra dependency, no GPU or SIMD claim. SIMD milestone 0.70.3 is deferred until a Rust toolchain is available.
 
 Local targeted validation: 19 tests run, 18 passed, one skipped (native extension unavailable), including six new routing tests. The native path is mocked in routing tests. Full checkout and CI remain pending.
+
+## 0.70.5 candidate: optional explicit PyTorch CPU and CUDA
+
+The existing hpc_matmul operation accepts 'torch-cpu' and 'cuda' in addition to the previous choices. Both use float64, bounded matrix inputs, inference without gradients and finite output/shape validation. PyTorch is optional and loaded only upon explicit tensor backend use. Automatic routing remains CPU-only. CUDA availability is reported separately from CPU availability; unavailable requested backends fail explicitly. No automatic GPU allocation or GPU speedup claim. The existing CPU benchmark is unchanged.
+
+Targeted local validation: 26 tests run, 24 passed, two skipped (native Rust extension and CUDA unavailable). Actual PyTorch 2.10.0 CPU matrix multiplication matches the Python reference on the test matrices. CUDA dispatch and unavailable behavior were tested with mocks, not GPU hardware. Full suite, CI and Android compatibility remain pending. The earlier SIMD milestone is still pending.
