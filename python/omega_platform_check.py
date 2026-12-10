@@ -8,6 +8,7 @@ import sqlite3
 import sys
 import tempfile
 from pathlib import Path
+from contextlib import closing
 
 
 def _sqlite():
@@ -21,6 +22,28 @@ def _sqlite():
                 raise ValueError('SQLite roundtrip mismatch')
         finally:
             db.close()
+
+
+def _sqlite_uri():
+    """Verify paths containing spaces, non-ASCII and URI-reserved characters."""
+    with tempfile.TemporaryDirectory(prefix='omega-check-') as directory:
+        path = Path(directory) / 'mesures échantillon #%.db'
+        with closing(sqlite3.connect(str(path))) as db, db:
+            db.execute('CREATE TABLE probe (value INTEGER)')
+            db.execute('INSERT INTO probe VALUES (42)')
+        with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+            if db.execute('SELECT value FROM probe').fetchone() != (42,):
+                raise ValueError('SQLite URI roundtrip mismatch')
+            try:
+                db.execute('INSERT INTO probe VALUES (43)')
+            except sqlite3.OperationalError as exc:
+                if getattr(exc, 'sqlite_errorcode', 0) & 255 != sqlite3.SQLITE_READONLY:
+                    raise
+            else:
+                raise ValueError('SQLite read-only mode not enforced')
+        with closing(sqlite3.connect(str(path))) as db:
+            if db.execute('SELECT value FROM probe').fetchall() != [(42,)]:
+                raise ValueError('SQLite probe data changed')
 
 
 def _loopback():
@@ -42,7 +65,8 @@ def _probe(name, fn):
 def readiness():
     root = Path(__file__).resolve().parents[1]
     executable = root / 'target' / 'release' / ('cyberforge-omega.exe' if os.name == 'nt' else 'cyberforge-omega')
-    checks = [_probe('sqlite_file_roundtrip', _sqlite), _probe('loopback_ephemeral_port', _loopback)]
+    checks = [_probe('sqlite_file_roundtrip', _sqlite), _probe('loopback_ephemeral_port', _loopback),
+              _probe('sqlite_unicode_readonly_uri', _sqlite_uri)]
     return {'schema': 1, 'system': platform.system(), 'machine': platform.machine(),
             'python': platform.python_version(), 'android_api': getattr(sys, 'getandroidapilevel', lambda: None)(),
             'checks': checks, 'core_probes_passed': all(x['status'] == 'verified' for x in checks),
