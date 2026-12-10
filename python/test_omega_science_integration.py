@@ -2,7 +2,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from urllib.error import HTTPError
 
 from omega_catalog import catalog
 from omega_resources import PlanBudgetError, estimate_validated
@@ -35,6 +34,7 @@ class ScientificIntegrationTests(unittest.TestCase):
         self.assertEqual([fit['status'], p['status'], curve['status']], ['ok']*3)
         self.assertAlmostEqual(fit['result']['solution'][0], 2)
         self.assertAlmostEqual(fit['result']['solution'][1], 3)
+        self.assertAlmostEqual(p['result']['dot'], 11)
         self.assertEqual(curve['result']['predictions'], [1,3])
         self.assertAlmostEqual(curve['result']['integral'], 4)
 
