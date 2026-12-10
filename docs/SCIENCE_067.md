@@ -255,3 +255,7 @@ Local verified subset of 68 files: 237 Python tests collected, 234 passed, 3 ski
 ## 0.90.10 candidate: scientific release metadata and distribution preparation
 
 Separate Studio, Rust, native binding and report schema versions; static read-only metadata verification with seven isolated tests passed. Manual release gate and current candidate documentation added. No packaged release or full certification. See SCIENCE_DISTRIBUTION_0910.md.
+
+### 0.90.10 hotfix: strict Rust Clippy gate
+
+GitHub Actions run 48618215253: all 72 Rust tests passed on Linux and all 72 passed on Windows before the strict Clippy gate rejected two constant-size chunks_exact calls at src/lib.rs:124. Replaced them with slice as_chunks::<4>() (Rust 1.88 or newer) and iterated the remainder slices directly. Preserves equal-length validation, ordered four-product staging, compensated accumulation and scalar tail; no lint suppression or CI weakening. No version bump. Existing lane tail/cancellation and error tests retained. Local rustc/cargo unavailable; new commit requires rerunning release workflow. No new CI run dispatched by this change. macOS job was queued at inspection.

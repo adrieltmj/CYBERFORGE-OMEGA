@@ -121,14 +121,15 @@ pub fn dot_lanes(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
         sum = next;
         Ok(())
     };
-    for (x, y) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+    let (a_blocks, a_tail) = a.as_chunks::<4>();
+    let (b_blocks, b_tail) = b.as_chunks::<4>();
+    for (x, y) in a_blocks.iter().zip(b_blocks) {
         let products = [x[0] * y[0], x[1] * y[1], x[2] * y[2], x[3] * y[3]];
         for p in products {
             accumulate(p)?;
         }
     }
-    let start = a.len() / 4 * 4;
-    for (&x, &y) in a[start..].iter().zip(&b[start..]) {
+    for (&x, &y) in a_tail.iter().zip(b_tail) {
         accumulate(x * y)?;
     }
     finite(sum + correction)
