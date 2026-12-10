@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.14 optional native Python integration
+## 0.15 scientific memory
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -12,7 +12,8 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Bounded parallel matrix multiplication and ordered batch descriptive statistics.
 - Historical Python science module (statistics, Monte Carlo, regression, bootstrap, DFT and integration).
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
-- 64 Rust tests, 11 Python adapter tests and 10 migrated science tests; CI configured for Linux, Windows and macOS.
+- Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
+- 64 Rust tests, 11 Python adapter tests and 10 migrated science tests and 16 scientific memory tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -44,3 +45,14 @@ python -m unittest discover -s bindings/python/tests -v
 
 Example: `python -c "import omega_native as o; print(o.summarize([1,2,3]))"`.
 The extension is separate from the default Cargo workspace to preserve the dependency-free Rust CLI, including on Termux. Native Android support has not been validated. GitHub Actions is manual only: choose quick for Rust tests or release for full validation.
+
+## Scientific memory (Python standard library)
+
+From the repository root:
+
+```sh
+PYTHONPATH=python python -c "from scientific_memory import ScientificMemory; m=ScientificMemory('omega_memory.sqlite'); print(m.run('describe', values=[10,20,30])); print(m.run('describe', values=[10,20,30]))"
+python -m unittest discover -s python -p "test_scientific_memory.py" -v
+```
+
+Local database files contain input data and results. Do not publish sensitive data. SHA-256 checks detect accidental corruption, not a malicious writer who can recompute hashes. History retains up to 256 records and the cache is version-specific. The native extension remains at 0.14.0 until a separate native release.
