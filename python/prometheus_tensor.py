@@ -95,6 +95,17 @@ class TensorTape:
                   for i in range(r) for j in range(c))
         return self._append((r,c), values, (a,b), 'matmul')
 
+    def cross_entropy(self, logits, target):
+        """Stable categorical cross entropy for one row of one-hot targets."""
+        x,y = self._pair(logits,target)
+        if len(x.shape)!=2 or x.shape[0]!=1 or x.shape[1]<2 or any(v not in (0.,1.) for v in y.values) or sum(y.values)!=1.:
+            raise ValueError('expected one row of logits and one-hot targets')
+        maximum = max(x.values)
+        shifted = [v-maximum for v in x.values]
+        logsum = math.log(math.fsum(math.exp(v) for v in shifted))
+        loss = logsum-shifted[y.values.index(1.)]
+        return self._append((1,),[loss],(logits,target),'cross_entropy')
+
     def backward(self, output):
         if math.prod(self.value(output).shape) != 1:
             raise ValueError('backward requires a scalar output; reduce with sum')
@@ -122,6 +133,13 @@ class TensorTape:
                 accumulate(p[0],g)
             elif op=='sum':
                 accumulate(p[0],[g[0]]*len(x.values))
+            elif op=='cross_entropy':
+                y=self.value(p[1]); maximum=max(x.values)
+                shifted=[v-maximum for v in x.values]
+                exps=[math.exp(v) for v in shifted]; total=math.fsum(exps)
+                accumulate(p[0],(g[0]*(v/total-label) for v,label in zip(exps,y.values)))
+                logsum=math.log(total)
+                accumulate(p[1],(g[0]*(logsum-v) for v in shifted))
             elif op=='matmul':
                 y=self.value(p[1]); r,k=x.shape; c=y.shape[1]
                 accumulate(p[0],(math.fsum(g[i*c+j]*y.values[q*c+j] for j in range(c)) for i in range(r) for q in range(k)))
