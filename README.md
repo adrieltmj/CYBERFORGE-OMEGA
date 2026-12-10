@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.22 differentiable tensor foundation
+## 0.23 stacked multiclass neural network
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 56 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 64 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -134,3 +134,14 @@ PYTHONPATH=python python -c "from prometheus_tensor import TensorTape; t=TensorT
 ```
 
 The example returns sum 13 and gradient (4,6). All 12 new tests passed locally in 0.003 s, including finite-difference checks for both matrix operands. The published source and test Git blob hashes match the locally tested files. No new external dependency; CI remains manual. Full workspace validation remains pending.
+
+## PROMETHEUS deep neural architecture (0.23)
+
+DenseNetwork supports 1–4 trainable dense layers, widths up to 16, and 2–16 output classes. It uses TensorTape, Xavier initialization, tanh hidden activations, stable categorical cross entropy, softmax predictions, and Adam mini-batches. Training returns a copy. Work is bounded to 128 samples, 300 epochs and a combined parameter-sample-epoch budget of 2,000,000. No new dependencies.
+
+```sh
+python -m unittest discover -s python -p "test_prometheus_deep.py" -v
+PYTHONPATH=python python -c "from prometheus_deep import DenseNetwork; m=DenseNetwork([2,4,4,3]); m=m.train([[-2,0],[-1,0],[0,1],[0,2],[1,0],[2,0]],[0,0,1,1,2,2]); print(m.predict([0,1]))"
+```
+
+Eight new tests and twelve tensor regression tests passed locally (20 total). The six-example synthetic training set was correctly classified after 100 epochs; no independent evaluation is claimed. Published source and test hashes match tested files. GELU, layer normalization, residual layers, attention and optimizer checkpoints are not yet implemented. CI remains manual.
