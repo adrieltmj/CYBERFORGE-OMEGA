@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.38 scientific reference benchmarks
+## 0.39 scientific trajectories and benchmark history
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests, 5 benchmark tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 122 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests, 7 ATLAS task tests, 7 persistent task tests, 5 update-check tests, 5 benchmark tests, 5 visualization tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -280,3 +280,9 @@ Local validation: 63 focused Python tests passed in 0.606 s, including five new 
 From the repository root, run `python python/omega_benchmark.py --repeats 5` for a JSON report, or use Laboratory / TITAN — Benchmarks CPU in Studio. Six fixed Python cases cover descriptive statistics, 8x8 matrix multiplication, linear equations, polynomial differentiation, harmonic oscillation and a small linear training problem. Each case warms up once, runs 1–9 measured repetitions and reports min/median/max wall time, maximum reference error and tolerance. The training criterion is training MSE, not held-out performance. The report records Python version, OS, architecture and logical CPU count. The HTTP endpoint is loopback-only with existing same-origin checks. No arbitrary workloads, remote execution or new dependencies.
 
 Local verification: 68 focused tests passed in 0.802 s, including five new tests and a real HTTP request; JavaScript syntax passed node --check. Five-repeat benchmark on Linux x86_64, Python 3.13.5, 5 logical CPUs: statistics 0.087087 ms, matrix 0.063619 ms, linear system 0.010394 ms, polynomial gradient 0.041623 ms, oscillator 0.032543 ms, linear fit 1.365733 ms (medians). All six reference cases passed. These microbenchmarks are not evidence of speedup, Android performance, native Rust/GPU throughput or general model quality. The four changed code/test/UI blobs match local tested files. Reports are displayed on demand, not persisted by the benchmark endpoint. Full repository, device and browser validation remain pending. CI stays manual.
+
+## Scientific trajectories and benchmark history (0.39)
+
+The damped_oscillator operation accepts an optional sample_every integer and returns up to 257 [time_s, position_m, velocity_m_s] samples including initial and final states. Without sampling, its original result fields are unchanged. The laboratory plots the latest sampled trajectory as an SVG position-versus-time graph; it is calculated data, not synthetic dashboard decoration. Benchmark requests now store timestamped reports in SQLite with SHA-256 consistency checks and retention of 64 benchmark reports, in addition to the existing 64 mission and 64 plan reports. GET /api/benchmarks and the history button expose stored benchmark results. CLI-only benchmark runs still do not save reports. The workbench report version is 0.39.0; existing report hashes remain verifiable.
+
+Local validation: all 73 tests in the targeted local Python suite passed in 1.690 s, including five new visualization tests covering the analytical critically damped solution, sampling bounds, original return fields, plan integration and real HTTP benchmark history with persistence after reopening the database. JavaScript syntax passed node --check. Five changed code/test/UI blob hashes match tested files. The plot's rendered browser behavior, full repository CI, native Rust, GPU and actual Android performance remain unverified. No automatic speedup or full industrial readiness is claimed. CI stays manual.
