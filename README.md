@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.32 verified optional native matrix integration
+## 0.33 numerical reference solvers
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests, 5 control-bus tests, 5 telemetry tests, 7 matrix integration tests, 9 numerical solver tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -240,3 +240,9 @@ cargo build --release
 ```
 
 Local verification: 28 focused tests passed in 0.204 s, including seven new tests. Native routing and rejection were tested with mocks, not a compiled Rust binary. No native speedup is claimed, because the verification computes a Python reference too. The five code/test file hashes match the locally checked sources. Complete browser, Android and workspace validation remain pending. CI remains manual.
+
+## Numerical reference solvers (0.33)
+
+The workbench adds linear_system (square systems up to 32 unknowns, scaled partial-pivot elimination, infinity-norm residual and normwise backward error) and damped_oscillator (RK4 for a linear damped oscillator in SI units, up to 4096 steps with a conservative step bound). Both run on CPU using the standard library. Small pivots and invalid numerical inputs are rejected. A small backward error does not guarantee a small forward error for ill-conditioned systems. The laboratory example includes both operations; the report version is 0.33.0 and older report fingerprints remain verifiable.
+
+Local verification: 37 focused tests passed in 0.752 s (9 new tests and 28 regressions). Tests include analytic critically damped and undamped oscillator solutions and linear systems with disparate row scales. All four changed source/test/UI Git blobs match the local files. Full workspace CI, browser/device validation, native Rust execution and GPU performance remain pending. CI remains manual.
