@@ -2,7 +2,7 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## 0.28 differentiable attention foundation
+## 0.29 global scientific workbench
 
 - Rust library: descriptive statistics, compensated dot product and trapezoidal integration.
 - Rust CLI: JSON statistics for finite numerical samples.
@@ -14,7 +14,7 @@ Open scientific computing and intelligent software research ecosystem. Apache-2.
 - Cargo workspace with a separate typed scientific experiment runner (32 experiments, 200,000 input values per plan).
 - Local SQLite experiment history, versioned result cache, SHA-256 consistency checks and bounded retention.
 - NEWTON: exact rational polynomial evaluation, differentiation, antiderivatives, bracketed roots and unimodal minimization, integrated with the local memory.
-- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
+- 64 Rust tests, 11 Python adapter tests, 10 migrated science tests, 18 scientific memory tests, 14 NEWTON tests, 9 TITAN tests, 115 PROMETHEUS tests, 11 workbench tests and 10 optional native integration tests; CI configured for Linux, Windows and macOS.
 
 ## Quick start
 
@@ -199,3 +199,14 @@ python -m unittest discover -s python -p "test_prometheus_trainable_attention.py
 ```
 
 Local verification: 28 tests passed in 0.231 s, including eight new attention tests and twenty tensor/deep-network regressions. Finite differences verify every Q/K/V parameter gradient of a small layer. On a three-position synthetic training sequence, 100 epochs reduced MSE from 1.287495677 to 0.001222909. This is a training demonstration, not a held-out benchmark. Both new published Git blobs match the tested files. Single-head CPU only, no integrated language model or checkpoint persistence. Full workspace validation pending; CI remains manual.
+
+## OMEGA scientific workbench (0.29)
+
+The Python workbench exposes five fixed numerical operations under a common structured plan API: CORE descriptive statistics, TITAN compensated dot product (CPU), NEWTON polynomial value and derivative via TensorTape, COSMOS linear undamped oscillator (RK4), and PROMETHEUS binary classification metrics. ATLAS-style sequential orchestration validates plan IDs and operation names, preserves order and isolates parameter errors. SPECTRE-style integrity verification uses SHA-256 over a deterministic JSON report; this is a checksum, not an authentication signature. Plans are limited to 16 operations and 64 KiB of canonical JSON; oscillator steps are bounded to 4096. No arbitrary execution or external calls.
+
+```sh
+python -m unittest discover -s python -p "test_omega_workbench.py" -v
+PYTHONPATH=python python -c "from omega_workbench import run_plan; print(run_plan([{'id':'physics','operation':'oscillator','parameters':{'mass':1,'stiffness':1,'position':1,'velocity':0,'dt':.01,'steps':100}}]))"
+```
+
+Eleven new focused tests passed locally in 0.002 seconds. For the unit oscillator at t=1 s, absolute position error against cos(1) was approximately 6.97e-11 and relative energy drift 1.39e-12. These are results for one reference problem, not a general accuracy guarantee. Published Python source and test blob hashes match locally tested files. The workbench is not yet connected to the separately developed Studio MK-IV, Rust native execution, persistent report storage or a GPU. Full workspace validation remains pending. GitHub Actions remains manual.
