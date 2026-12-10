@@ -1,5 +1,6 @@
 """Loopback-only scientific control bus for the cockpit and structured plans."""
 import argparse
+import base64
 import errno
 import threading
 import hashlib
@@ -25,7 +26,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.54.0"
+RELEASE = "0.55.0"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -150,8 +151,13 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ('/','/workbench'):
                 return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
             if self.path=='/api/earth-texture':
-                data=(STUDIO/'earth.b64').read_text(encoding='ascii')
-                if len(data)>24000: raise ValueError('texture budget exceeded')
+                with (STUDIO/'earth.b64').open('rb') as texture:
+                    raw=texture.read(24001)
+                if not 0<len(raw)<=24000: raise ValueError('texture budget exceeded')
+                data=raw.decode('ascii')
+                jpeg=base64.b64decode(data,validate=True)
+                if not jpeg.startswith(b'\xff\xd8') or not jpeg.endswith(b'\xff\xd9'):
+                    raise ValueError('invalid JPEG markers')
                 return self.respond(200,{'jpeg':data})
             if self.path=='/api/status':
                 return self.respond(200,dict(version=RELEASE,backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
