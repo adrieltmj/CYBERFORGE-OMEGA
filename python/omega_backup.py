@@ -8,6 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from omega_knowledge import restore_model
 from omega_workbench import validate_plan, verify_report
+from omega_projects import audit_projects
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -62,6 +63,7 @@ def verify_database(path):
             if not isinstance(raw,str) or len(raw.encode())>65536: raise ValueError('model size exceeded')
             value=json.loads(raw); restore_model(value)
             if value['sha256']!=key: raise ValueError('model fingerprint mismatch')
+        audit_projects(db)
         return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models)}
 
 
