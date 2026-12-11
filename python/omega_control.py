@@ -61,6 +61,7 @@ from omega_neural_transformer import prepare as transformer_preview,train as tra
 from omega_neural_language import prepare_language,train_language,generate as language_generate,test_language
 from omega_neural_checkpoint import CheckpointStore,preview as checkpoint_preview,summary as checkpoint_summary
 from omega_neural_distributed import preview as distributed_preview,run as distributed_run
+from omega_neural_external import inventory as external_inventory,preview as external_preview,run as external_run
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -638,6 +639,17 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/neural/external/inventory':
+                if not isinstance(p,dict) or set(p)!={'confirm'}:raise ValueError('invalid external inventory request')
+                return self.respond(200,external_inventory(**p))
+            if self.path=='/api/neural/external/preview':
+                if not isinstance(p,dict) or set(p)!={'name','prompt','max_tokens','context','confirm'}:raise ValueError('invalid external preview')
+                return self.respond(200,external_preview(self.server.autotune.snapshot(),**p))
+            if self.path=='/api/neural/external/run':
+                if not isinstance(p,dict) or set(p)!={'name','prompt','max_tokens','context','execution_sha256','confirm'}:raise ValueError('invalid external inference')
+                if not self.server.logos_lock.acquire(blocking=False):return self.respond(409,{'error':'Moteur de langage occupé'})
+                try:return self.respond(200,external_run(self.server.autotune,**p))
+                finally:self.server.logos_lock.release()
             if self.path=='/api/neural/distributed/preview':
                 if not isinstance(p,dict) or set(p)!={'key','workers','max_steps'}:raise ValueError('invalid parallel preview')
                 return self.respond(200,distributed_preview(self.server.checkpoints.get(p['key']),self.server.autotune.snapshot(),p['workers'],p['max_steps']))
