@@ -18,6 +18,7 @@ LIMITS={'eco':(8,128*1024),'balanced':(16,512*1024),
         'performance':(32,1024*1024),'workstation':(64,2*1024*1024)}
 MAX_ROWS=64
 MAX_BYTES=2*1024*1024
+MAX_REPORT_BYTES=65536
 
 
 def digest(raw):
@@ -48,7 +49,7 @@ def key_for(engine,plan):
 def _check(key,engine,payload,checksum,size):
     if not isinstance(engine,str) or not re.fullmatch('[0-9a-f]{64}',engine):
         raise ValueError('invalid cache engine identity')
-    if not isinstance(payload,str) or type(size) is not int or size!=len(payload.encode()) or not 0<size<=65536 or digest(payload)!=checksum:
+    if not isinstance(payload,str) or type(size) is not int or size!=len(payload.encode()) or not 0<size<=MAX_REPORT_BYTES or digest(payload)!=checksum:
         raise ValueError('cache checksum mismatch')
     value=json.loads(payload)
     if not verify_report(value): raise ValueError('invalid cached report')
@@ -74,7 +75,7 @@ def audit_cache(db):
 class ComputeCache:
     def __init__(self,store):
         self.store=store;self.engine=engine_identity()
-        self.hits=0;self.misses=0
+        self.hits=0;self.misses=0;self.oversized_skips=0
         with closing(store.connect()) as db,db:
             db.execute('CREATE TABLE IF NOT EXISTS omega_compute_cache (seq INTEGER PRIMARY KEY AUTOINCREMENT, cache_key TEXT UNIQUE NOT NULL, engine TEXT NOT NULL, payload TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL)')
             # Old versions are never reusable.
@@ -105,10 +106,14 @@ class ComputeCache:
                 return value,'hit'
         self.misses+=1
         # Cache misses use serial execution to keep measured adaptive trials separate.
-        value=tuner.execute(plan,budget=budget,events=events,mode='serial')
+        value=tuner.execute(plan,budget=budget,events=events,mode='serial',protect_serial=True)
         if not verify_report(value) or value['report']['plan']!=plan: raise ValueError('invalid calculated report')
         if all(r['status']=='ok' for r in value['report']['results']):
-            raw=canonical(value);row=(key,self.engine,raw,digest(raw),len(raw.encode()))
+            raw=canonical(value);size=len(raw.encode())
+            if size>MAX_REPORT_BYTES:
+                self.oversized_skips+=1
+                return value,'miss'
+            row=(key,self.engine,raw,digest(raw),size)
             _check(*row)
             with closing(self.store.connect()) as db,db:
                 db.execute('BEGIN IMMEDIATE')
@@ -122,7 +127,7 @@ class ComputeCache:
             count,total=db.execute('SELECT COUNT(*),COALESCE(SUM(bytes),0) FROM omega_compute_cache').fetchone()
         rows,limit=LIMITS[profile]
         return dict(entries=count,bytes=total,entry_limit=rows,byte_limit=limit,
-                    hits=self.hits,misses=self.misses,scope='explicit_reviewed_plans',operations=sorted(ALLOWED))
+                    hits=self.hits,misses=self.misses,oversized_skips=self.oversized_skips,report_byte_limit=MAX_REPORT_BYTES,scope='explicit_reviewed_plans',operations=sorted(ALLOWED))
 
     def clear(self,confirm):
         if confirm is not True: raise ValueError('confirmation required')

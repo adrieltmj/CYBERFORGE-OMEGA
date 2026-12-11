@@ -11,6 +11,7 @@ import time
 from fractions import Fraction
 from pathlib import Path
 from omega_autotune import AutoTuner
+from omega_input_guard import identity,verify_input
 
 SCALE=10**6
 MAX_LINE=64
@@ -37,10 +38,11 @@ def stream_statistics(path,tuner=None,*,max_seconds=3600,clock=time.monotonic):
     if type(max_seconds) not in (int,float) or not 0<max_seconds<=86400:
         raise ValueError('invalid time budget')
     tuner=tuner or AutoTuner()
-    path=Path(path).resolve();initial=path.stat()
+    path=Path(path).resolve();initial=identity(path.stat())
     count=total=squares=0;low=high=None
     digest=hashlib.sha256();started=clock()
     with path.open('rb') as stream:
+        verify_input(path,stream,initial)
         while True:
             tune=tuner.snapshot()
             sensors=tune.get('sensors',{})
@@ -52,7 +54,9 @@ def stream_statistics(path,tuner=None,*,max_seconds=3600,clock=time.monotonic):
                 raise ValueError('resource pressure; no partial statistic returned')
             if clock()-started>=max_seconds: raise ValueError('time budget exceeded')
             done=False
-            for _ in range(BATCH[tune['profile']]):
+            for i in range(BATCH[tune['profile']]):
+                if i%256==0 and clock()-started>=max_seconds:
+                    raise ValueError('time budget exceeded')
                 raw=stream.readline(MAX_LINE+1)
                 if not raw: done=True;break
                 if len(raw)>MAX_LINE: raise ValueError('sample line too large')
@@ -61,9 +65,8 @@ def stream_statistics(path,tuner=None,*,max_seconds=3600,clock=time.monotonic):
                 low=n if low is None else min(low,n)
                 high=n if high is None else max(high,n)
             if done: break
-    final=path.stat()
-    if (initial.st_dev,initial.st_ino,initial.st_size,initial.st_mtime_ns)!=(final.st_dev,final.st_ino,final.st_size,final.st_mtime_ns):
-        raise ValueError('dataset changed during calculation')
+        verify_input(path,stream,initial)
+        if clock()-started>=max_seconds: raise ValueError('time budget exceeded')
     if not count: raise ValueError('empty dataset')
     return dict(count=count,source_sha256=digest.hexdigest(),mean=ratio(total,count*SCALE),
                 variance=ratio(count*squares-total*total,count*count*SCALE*SCALE),

@@ -13,6 +13,8 @@ import time
 from contextlib import closing
 from pathlib import Path
 from omega_autotune import AutoTuner,MIB
+from omega_cpu_policy import AdmissionPaused
+from omega_input_guard import identity,verify_input,PreparationPaused,preparation_guard
 from omega_operations import bind_parameters
 from omega_resources import MAX_CREDITS,enforce_budget
 from omega_workbench import canonical,validate_plan,verify_report
@@ -56,13 +58,15 @@ def _plan(raw):
     return plan
 
 
-def inspect_source(stream):
+def inspect_source(stream,guard=None):
     """Validate each independent plan and hash the source, using bounded memory."""
     stream.seek(0);digest=hashlib.sha256();count=0
     while True:
+        if guard is not None and count%64==0: guard()
         raw=_readline(stream)
         if not raw: break
         _plan(raw);digest.update(raw);count+=1
+    if guard is not None: guard()
     if not count: raise ValueError('empty campaign')
     return dict(sha256=digest.hexdigest(),plans=count,bytes=stream.tell())
 
@@ -114,15 +118,17 @@ class Campaign:
         if not verify_report(envelope): raise ValueError('invalid campaign report')
         return dict(sequence=seq,input_sha256=input_sha,report=envelope)
 
-    def _verify_prefix(self,db,stream,state):
+    def _verify_prefix(self,db,stream,state,guard=None):
         stream.seek(0)
         count=0
         for seq,sha,payload,digest in db.execute('SELECT seq,input_sha,payload,digest FROM campaign_results ORDER BY seq'):
+            if guard is not None and count%64==0: guard()
             raw=_readline(stream)
             count+=1
             if seq!=count or not raw or _hash(raw)!=sha: raise ValueError('campaign prefix mismatch')
             value=self._check_record(seq,sha,payload,digest)
             if value['report']['report']['plan']!=_plan(raw): raise ValueError('campaign plan mismatch')
+        if guard is not None: guard()
         if count!=state['completed'] or stream.tell()!=state['offset']:
             raise ValueError('campaign checkpoint mismatch')
 
@@ -130,20 +136,25 @@ class Campaign:
         if type(max_plans) is not int or max_plans<1 or type(max_seconds) not in (int,float) or not 0<max_seconds<=86400:
             raise ValueError('invalid invocation budget')
         source=Path(source).resolve()
-        if source==self.path: raise ValueError('source and checkpoint must differ')
+        original=identity(source.stat())
+        if source==self.path or original[:2]==identity(self.path.stat())[:2]:
+            raise ValueError('source and checkpoint must differ')
         started=clock();done=0;reason='invocation_budget'
+        def guard():
+            preparation_guard(clock,started,max_seconds,lambda:_pressure(self.tuner.snapshot()) or not _disk_ok(self.path))
         with source.open('rb') as stream,closing(self.connect()) as db:
-            # Read the source before computing. Keep the same descriptor and
-            # require immutable input while the job is in progress.
-            original=source.stat();info=inspect_source(stream)
+            # Validate the open descriptor and current pathname, including ctime.
             def unchanged():
-                now=source.stat()
-                return (now.st_dev,now.st_ino,now.st_size,now.st_mtime_ns)==(original.st_dev,original.st_ino,original.st_size,original.st_mtime_ns)
-            if not unchanged(): raise ValueError('source changed during inspection')
-            with db:
-                db.execute('BEGIN IMMEDIATE')
-                state=self._prepare(db,info);self._verify_prefix(db,stream,state)
-                if not unchanged(): raise ValueError('source changed during checkpoint validation')
+                verify_input(source,stream,original)
+            unchanged()
+            try:
+                info=inspect_source(stream,guard);unchanged()
+                with db:
+                    db.execute('BEGIN IMMEDIATE')
+                    state=self._prepare(db,info);self._verify_prefix(db,stream,state,guard)
+                    unchanged()
+            except PreparationPaused as exc:
+                return dict(**self.status(),processed=0,reason=exc.reason)
             while done<max_plans and clock()-started<max_seconds:
                 tune=self.tuner.snapshot()
                 if _pressure(tune) or not _disk_ok(self.path):
@@ -151,7 +162,7 @@ class Campaign:
                 size=min(SLICE[tune['profile']],tune.get('energy',{}).get('batch_plan_limit',16))
                 for _ in range(min(size,max_plans-done)):
                     if clock()-started>=max_seconds: break
-                    if not unchanged(): raise ValueError('source changed during execution')
+                    unchanged()
                     if not _disk_ok(self.path):
                         return dict(**self.status(),processed=done,reason='resource_pressure')
                     tune=self.tuner.snapshot()
@@ -166,10 +177,15 @@ class Campaign:
                         raw=_readline(stream)
                         if not raw: raise ValueError('unexpected source end')
                         plan=_plan(raw)
-                        report=self.tuner.execute(plan,budget=MAX_CREDITS)
+                        try:
+                            report=self.tuner.execute(plan,budget=MAX_CREDITS)
+                        except AdmissionPaused:
+                            # No result or progress is written for a paused plan.
+                            db.rollback()
+                            return dict(**self.status(),processed=done,reason='resource_pressure')
                         if not verify_report(report) or report['report']['plan']!=plan:
                             raise ValueError('invalid computed report')
-                        if not unchanged(): raise ValueError('source changed during execution')
+                        unchanged()
                         payload=canonical(report)
                         seq=state['completed']+1
                         db.execute('INSERT INTO campaign_results VALUES (?,?,?,?)',(seq,_hash(raw),payload,_hash(payload.encode())))

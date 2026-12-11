@@ -187,10 +187,11 @@ class AutoTuner:
             self.last=now
             return copy.deepcopy(self.current)
 
-    def execute(self,plan,*,budget,events=None,mode='auto'):
-        if mode not in ('auto','serial'): raise ValueError('invalid execution mode')
+    def execute(self,plan,*,budget,events=None,mode='auto',protect_serial=False):
+        if mode not in ('auto','serial') or type(protect_serial) is not bool: raise ValueError('invalid execution mode')
+        protected=mode=='auto' or protect_serial
         state=self.snapshot();workers=state['limits']['workers']
-        if mode=='auto':
+        if protected:
             check_admission(state)
         # Preserve inputs and exact report schema. Small jobs and observer/GPU
         # operations retain the ordinary serial executor.
@@ -213,7 +214,7 @@ class AutoTuner:
                 self.last_route=execution_summary(route,used_workers,state['profile'],decision,status,elapsed)
                 if self.current is not None: self.current['last_execution']=dict(self.last_route)
         def guard(required_workers=1):
-            if mode=='auto':
+            if protected:
                 check_admission(self.snapshot(),required_workers)
         started=self.clock()
         record('running',0.)
@@ -222,7 +223,7 @@ class AutoTuner:
             if parallel:
                 result=run_parallel_plan(plan,workers,budget=budget,events=events,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit,admission_guard=guard)
             else:
-                result=run_plan(plan,budget=budget,events=events,admission_guard=guard if mode=='auto' else None)
+                result=run_plan(plan,budget=budget,events=events,admission_guard=guard if protected else None)
         except AdmissionPaused:
             record('paused',self.clock()-started)
             raise
