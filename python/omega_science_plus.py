@@ -58,5 +58,7 @@ def batch_statistics(samples, workers=2):
         raise ValueError('invalid batch budget')
     rows=[_values(x) for x in samples]
     def stats(x): return {'mean':statistics.mean(x),'variance':statistics.pvariance(x)}
+    if workers == 1 or len(rows) == 1:
+        return {'results':[stats(x) for x in rows],'workers':workers}
     with ThreadPoolExecutor(max_workers=workers) as pool:
         return {'results':list(pool.map(stats,rows)),'workers':workers}
