@@ -22,7 +22,7 @@ class ValidationGateTests(unittest.TestCase):
             r=validate(python_only=True)
         self.assertTrue(r['passed'])
         self.assertFalse(r['full_local_gate_passed'])
-        self.assertEqual(len(r['steps']),1)
+        self.assertEqual(len(r['steps']),2)
 
     def test_failed_build_no_stale_binary(self):
         def run(name,args,timeout,root):
