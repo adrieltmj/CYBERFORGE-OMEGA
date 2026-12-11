@@ -17,6 +17,7 @@ from socketserver import ThreadingMixIn, TCPServer
 from pathlib import Path
 from omega_telemetry import Telemetry, resident_bytes
 from omega_hardware_live import HardwareSampler
+from omega_autotune import AutoTuner
 from omega_resources import MAX_CREDITS, PlanBudgetError, estimate_validated, validate_budget
 from omega_events import EventJournal
 from omega_updates import check_update
@@ -161,8 +162,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/api/live':
             if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
             with self.server.live_lock:
+                tune=self.server.autotune.snapshot()
                 data = dict(schema=1, telemetry=self.server.live_telemetry.sample(self.server.store.path),
-                            journal=self.server.events.snapshot(),hardware=self.server.hardware_sampler.sample())
+                            journal=self.server.events.snapshot(),hardware=tune['sensors'],autotune=tune)
             return self.respond(200,data)
         if not self.server.operation_lock.acquire(timeout=.1):
             return self.respond(503,{'error':'Moteur occupé'})
@@ -190,6 +192,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/audit':
                 audit=verify_database(self.server.store.path)
                 return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models']})
+            if self.path=='/api/autotune': return self.respond(200,self.server.autotune.snapshot())
             if self.path=='/api/gpu': return self.respond(200,gpu_capabilities())
             if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/projects': return self.respond(200,self.server.projects.list())
@@ -293,6 +296,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/creation/design':
                 if not isinstance(p,dict) or set(p)!={'goal','parameters'}: raise ValueError('invalid creation request')
                 return self.respond(200,design_goal(p['goal'],p['parameters'],self.server.plan_budget))
+            if self.path=='/api/plan/auto':
+                if not isinstance(p,dict) or set(p)!={'plan','mode'}: raise ValueError('invalid adaptive plan request')
+                value=self.server.autotune.execute(p['plan'],mode=p['mode'],budget=self.server.plan_budget,events=self.server.events)
+                return self.respond(200,self.server.store.save('plan',value))
             if self.path in ('/api/plan/schedule','/api/plan/parallel'):
                 if not isinstance(p,dict) or set(p)!={'plan','workers'}: raise ValueError('invalid scheduling request')
                 if self.path=='/api/plan/schedule':
@@ -392,7 +399,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
@@ -419,6 +426,8 @@ def main():
     try:
         with open_server(args.port,args.db,args.next_port,plan_budget=args.plan_budget) as server:
             print(f'OMEGA Studio {RELEASE} : http://127.0.0.1:{server.server_port}',flush=True)
+            tune=server.autotune.snapshot()
+            print(f"Auto-réglage : {tune['profile']} · {tune['limits']['workers']} processus CPU maximum (auto)",flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         return 0
