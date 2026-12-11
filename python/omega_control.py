@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from pathlib import Path
 from omega_telemetry import Telemetry, resident_bytes
+from omega_hardware_live import HardwareSampler
 from omega_resources import MAX_CREDITS, PlanBudgetError, estimate_validated, validate_budget
 from omega_events import EventJournal
 from omega_updates import check_update
@@ -155,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
             with self.server.live_lock:
                 data = dict(schema=1, telemetry=self.server.live_telemetry.sample(self.server.store.path),
-                            journal=self.server.events.snapshot())
+                            journal=self.server.events.snapshot(),hardware=self.server.hardware_sampler.sample())
             return self.respond(200,data)
         if not self.server.operation_lock.acquire(timeout=.1):
             return self.respond(503,{'error':'Moteur occupé'})
@@ -340,7 +341,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
