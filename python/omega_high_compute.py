@@ -4,6 +4,7 @@ import math
 import os
 import subprocess
 from omega_bridge import native_path
+from omega_cpu_policy import cpu_capacity
 
 
 def _number(v):
@@ -74,9 +75,10 @@ def matrix_product_parallel(left,right,workers=4,backend='auto',verification='fu
         return dict(values=_reference_product(a,b),backend='python',workers_requested=workers,verification='compensated_sum')
     if not path.is_file() or not os.access(path,os.X_OK):
         raise ValueError('native executable unavailable')
+    effective_workers=min(workers,cpu_capacity()['effective_cpus'],r)
     raw=' '.join(repr(x) for matrix in (a,b) for row in matrix for x in row)
     try:
-        proc=subprocess.run([str(path),'matmul-stdin',str(r),str(k),str(c),str(workers)],input=raw,
+        proc=subprocess.run([str(path),'matmul-stdin',str(r),str(k),str(c),str(effective_workers)],input=raw,
                             capture_output=True,text=True,encoding='utf-8',check=True,timeout=10)
         result=json.loads(proc.stdout)
         values=result['values']
