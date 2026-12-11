@@ -24,6 +24,7 @@ from omega_benchmark import benchmark
 from omega_catalog import catalog
 from omega_knowledge import search_reports, predict_saved
 from omega_registry import ModelRegistry
+from omega_projects import ProjectStore
 from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
 from omega_backup import verify_database
@@ -185,6 +186,7 @@ class Handler(BaseHTTPRequestHandler):
                 audit=verify_database(self.server.store.path)
                 return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models']})
             if self.path=='/api/hardware': return self.respond(200,capabilities())
+            if self.path=='/api/projects': return self.respond(200,self.server.projects.list())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
             if self.path=='/api/catalog': return self.respond(200,catalog())
@@ -215,6 +217,16 @@ class Handler(BaseHTTPRequestHandler):
             raw=self.rfile.read(n)
             if len(raw)!=n: raise ValueError('incomplete body')
             p=json.loads(raw,object_pairs_hook=unique_object,parse_constant=reject_constant)
+            if self.path.startswith('/api/projects/'):
+                routes={'/api/projects/read':({'key'},self.server.projects.read),
+                        '/api/projects/create':({'parent','kind','name','content'},self.server.projects.create),
+                        '/api/projects/update':({'key','revision','name','content'},self.server.projects.update),
+                        '/api/projects/delete':({'key','revision','confirm'},self.server.projects.delete)}
+                route=routes.get(self.path)
+                if route is None: return self.respond(404,{'error':'Route inconnue'})
+                if not isinstance(p,dict) or set(p)!=route[0]: raise ValueError('invalid project request')
+                try: return self.respond(200,route[1](**p))
+                except ValueError as exc: return self.respond(400,{'error':str(exc)})
             if self.path=='/api/backend-comparison':
                 if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
                 return self.respond(200,compare_backends(p['repeats']))
@@ -343,8 +355,8 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
-    store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
+    store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.tasks=tasks; server.registry=registry; server.projects=projects; server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
