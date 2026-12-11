@@ -30,7 +30,8 @@ def matrix_product(left, right, backend='python'):
         raise ValueError('invalid backend')
     if len(a[0]) != len(b) or len(a)*len(a[0])+len(b)*len(b[0]) > 256:
         raise ValueError('incompatible dimensions or input budget exceeded')
-    reference = [[math.fsum(x*y for x,y in zip(row,col)) for col in zip(*b)] for row in a]
+    columns = tuple(zip(*b))
+    reference = [[math.fsum(x*y for x,y in zip(row,col)) for col in columns] for row in a]
     if backend == 'python':
         return {'backend':'python','values':reference}
     path = native_path()
@@ -46,7 +47,7 @@ def matrix_product(left, right, backend='python'):
     if len(result) != len(reference) or any(len(r)!=len(s) for r,s in zip(result,reference)):
         raise ValueError('native matrix shape mismatch')
     for row, expected, source in zip(result,reference,a):
-        for actual, want, col in zip(row,expected,zip(*b)):
+        for actual, want, col in zip(row,expected,columns):
             scale = math.fsum(abs(x*y) for x,y in zip(source,col))
             if not math.isfinite(actual) or abs(actual-want)>1e-12*max(1.,scale):
                 raise ValueError('native matrix verification failed')
