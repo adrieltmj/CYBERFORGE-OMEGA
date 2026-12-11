@@ -46,3 +46,6 @@ class HighComputeTests(unittest.TestCase):
             actual=matrix_product_parallel(a,b,workers=workers,backend='rust')
             self.assertEqual(actual['backend'],'rust')
             self.assertEqual(actual['values'],expected)
+            projected=matrix_product_parallel(a,b,workers=workers,backend='rust',verification='projected')
+            self.assertEqual(projected['values'],expected)
+            self.assertEqual(projected['verification'],'deterministic_projection_screen')
