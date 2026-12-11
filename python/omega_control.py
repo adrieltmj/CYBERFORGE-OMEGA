@@ -58,6 +58,7 @@ from omega_prometheus_extreme import NeuralStore,prepare_training
 from omega_neural_hardware import preview_adaptive,run_adaptive
 from omega_neural_dataset import DatasetStore,prepare_dataset,training_spec
 from omega_neural_transformer import prepare as transformer_preview,train as transformer_train,predict as transformer_predict
+from omega_neural_language import prepare_language,train_language,generate as language_generate,test_language
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -635,6 +636,21 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/neural/language/preview':
+                if not isinstance(p,dict) or set(p)!={'key','settings'}:raise ValueError('invalid language preview')
+                return self.respond(200,prepare_language(self.server.datasets.get(p['key']),p['settings']))
+            if self.path=='/api/neural/language/train':
+                if not isinstance(p,dict) or set(p)!={'key','settings','language_sha256','confirm'}:raise ValueError('invalid language training')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,train_language(self.server.datasets.get(p['key']),p['settings'],p['language_sha256'],p['confirm'],admit=lambda:check_admission(self.server.autotune.snapshot())))
+            if self.path=='/api/neural/language/generate':
+                if not isinstance(p,dict) or set(p)!={'bundle','prompt','max_new_tokens','confirm'}:raise ValueError('invalid text generation')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,language_generate(**p,admit=lambda:check_admission(self.server.autotune.snapshot())))
+            if self.path=='/api/neural/language/test':
+                if not isinstance(p,dict) or set(p)!={'key','bundle','confirm'}:raise ValueError('invalid language test')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,test_language(self.server.datasets.get(p['key']),p['bundle'],p['confirm'],admit=lambda:check_admission(self.server.autotune.snapshot())))
             if self.path=='/api/neural/transformer/preview':
                 if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid transformer preview')
                 return self.respond(200,transformer_preview(p['spec']))

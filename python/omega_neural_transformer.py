@@ -185,7 +185,7 @@ def train(spec,training_sha256,confirm,*,admit=None):
     report['sha256']=_hash(report)
     return report
 
-def predict(artifact,tokens):
+def load_artifact(artifact):
     if not isinstance(artifact,dict) or set(artifact)!={'schema','policy','config','weights','training_sha256','optimizer_steps','epochs_completed','training_complete','sha256'}:
         raise ValueError('invalid transformer artifact')
     a=dict(artifact);key=a.pop('sha256');_id(key);_id(a['training_sha256'])
@@ -195,6 +195,9 @@ def predict(artifact,tokens):
     if not isinstance(a['weights'],list) or len(a['weights'])!=n or type(a['optimizer_steps']) is not int or not 1<=a['optimizer_steps']<=720 or type(a['epochs_completed']) is not int or not 0<=a['epochs_completed']<=30 or type(a['training_complete']) is not bool:
         raise ValueError('artifact shape or counters')
     m=Transformer(c);m.weights=[finite(x) for x in a['weights']]
-    p=m.predict(tokens)
-    return dict(artifact_sha256=key,probabilities=p,next_token=max(range(c['vocab']),key=p[-1].__getitem__),
-                calibrated=False,training_complete=a['training_complete'])
+    return m
+
+def predict(artifact,tokens):
+    m=load_artifact(artifact);p=m.predict(tokens)
+    return dict(artifact_sha256=artifact['sha256'],probabilities=p,next_token=max(range(m.config['vocab']),key=p[-1].__getitem__),
+                calibrated=False,training_complete=artifact['training_complete'])
