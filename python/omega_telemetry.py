@@ -2,6 +2,7 @@
 import math
 import os
 import time
+from threading import Lock
 from pathlib import Path
 
 
@@ -23,21 +24,25 @@ class Telemetry:
     def __init__(self, wall=time.perf_counter, cpu=time.process_time):
         self.wall, self.cpu = wall, cpu
         self.last = None
+        self._lock = Lock()
 
     def sample(self, db_path):
-        now, used = self.wall(), self.cpu()
-        percent = None
-        if self.last is not None:
-            elapsed, delta = now-self.last[0], used-self.last[1]
-            if elapsed > 0 and delta >= 0:
-                value = 100*delta/elapsed
-                if math.isfinite(value):
-                    percent = round(value, 2)
-            # A repeated clock tick must not discard accumulated CPU time.
-            if elapsed != 0 or delta < 0:
-                self.last = (now, used)
-        else:
-            self.last = (now, used)
+        # Serialize clock reads and the shared baseline across HTTP threads.
+        with self._lock:
+            now, used = self.wall(), self.cpu()
+            percent = None
+            if math.isfinite(now) and math.isfinite(used):
+                if self.last is not None:
+                    elapsed, delta = now-self.last[0], used-self.last[1]
+                    if elapsed > 0 and delta >= 0:
+                        value = 100*delta/elapsed
+                        if math.isfinite(value):
+                            percent = round(value, 2)
+                    # Preserve accumulated CPU time at a repeated wall-clock tick.
+                    if elapsed != 0 or delta < 0:
+                        self.last = (now, used)
+                else:
+                    self.last = (now, used)
         try:
             db_bytes = Path(db_path).stat().st_size
         except OSError:

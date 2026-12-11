@@ -14,7 +14,20 @@ from omega_atlas_recovery import verify_recovery_registry
 from omega_atlas_receipts import verify_receipt_ledger
 from omega_studio_projects import verify_projects
 from omega_task_integrity import validate_task_metadata, validate_queued_plan
-from omega_workbench import verify_report
+from omega_workbench import verify_report, canonical
+
+
+def _unique(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:
+            raise ValueError('duplicate JSON key')
+        result[key]=value
+    return result
+
+
+def _reject_constant(value):
+    raise ValueError('nonfinite JSON constant')
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -33,7 +46,9 @@ def _budget(db):
 def _payload(raw, digest):
     if not isinstance(raw,str) or len(raw.encode())>65536 or hashlib.sha256(raw.encode()).hexdigest()!=digest:
         raise ValueError('payload checksum mismatch')
-    return json.loads(raw)
+    value=json.loads(raw,object_pairs_hook=_unique,parse_constant=_reject_constant)
+    canonical(value)
+    return value
 
 
 def verify_database(path):

@@ -46,7 +46,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.99.1"
+RELEASE = "0.99.2"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -79,12 +79,16 @@ class ReportStore:
         if kind not in ('mission', 'plan', 'benchmark'):
             raise ValueError('invalid report kind')
         with closing(self.connect()) as db:
-            rows = db.execute('SELECT payload,digest FROM omega_reports WHERE kind=? ORDER BY seq DESC LIMIT ?', (kind,RETENTION)).fetchall()
+            rows = db.execute('SELECT payload,digest FROM omega_reports WHERE kind=? ORDER BY seq DESC LIMIT ?', (kind,RETENTION+1)).fetchall()
+        if len(rows)>RETENTION:
+            raise ValueError('report retention exceeded')
         result = []
         for payload,digest in reversed(rows):
-            if hashlib.sha256(payload.encode()).hexdigest() != digest:
+            if (not isinstance(payload,str) or len(payload.encode())>65536
+                    or hashlib.sha256(payload.encode()).hexdigest()!=digest):
                 raise ValueError('report checksum mismatch')
-            value = json.loads(payload)
+            value = json.loads(payload,object_pairs_hook=unique_object,parse_constant=reject_constant)
+            canonical(value)
             if kind == 'plan' and not verify_report(value):
                 raise ValueError('plan checksum mismatch')
             result.append(value)

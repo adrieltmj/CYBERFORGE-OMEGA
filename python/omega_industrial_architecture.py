@@ -164,6 +164,8 @@ def audit_source(root):
         routes=route_inventory(control,catalog,trees['omega_studio_preferences'])
         for route in routes['missing_documented_routes']:
             errors.append({'check':'missing_documented_route','route':route})
+        for route in routes['undocumented_routes']:
+            errors.append({'check':'undocumented_route','route':route})
         for route,filename in routes['professional_pages'].items():
             if not isinstance(filename,str) or Path(filename).name!=filename or not (root/'studio'/filename).is_file():
                 errors.append({'check':'missing_page','route':route})

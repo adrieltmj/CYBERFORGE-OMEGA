@@ -1,5 +1,4 @@
 """Read-only numeric visualization of verified retained scientific reports."""
-import math
 import re
 from omega_workbench import verify_report
 
@@ -46,6 +45,9 @@ def _reports(store):
     for envelope in store.history('plan'):
         if not verify_report(envelope):
             raise ValueError('invalid scientific report')
+        # Ordered dictionaries retain the first insertion position on overwrite.
+        # Move repeated reports to their latest retained position.
+        records.pop(envelope['sha256'],None)
         records[envelope['sha256']] = envelope['report']
     return records
 

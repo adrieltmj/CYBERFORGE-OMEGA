@@ -121,19 +121,19 @@ EXAMPLES = {
 }
 # Documented services are separate from runnable structured plan operations.
 SERVICES = {
-    'CORE': ['GET /api/status', 'POST /api/calculate (CORE)'],
+    'CORE': ['GET /api/status', 'GET /api/catalog', 'POST /api/calculate (CORE)'],
     'TITAN': ['POST /api/benchmark', 'GET /api/benchmarks', 'GET /api/hardware', 'POST /api/backend-comparison'],
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict', 'GET /api/ai/capabilities'],
-    'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove', 'GET /api/tables', 'POST /api/tables/pin', 'POST /api/tables/load', 'POST /api/tables/search', 'POST /api/tables/remove', 'GET /api/datasets', 'POST /api/datasets/publish', 'POST /api/datasets/history'],
-    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'GET /api/workers', 'POST /api/workers/register', 'POST /api/workers/refresh', 'POST /api/workers/remove', 'POST /api/workers/balance', 'GET /api/recovery', 'POST /api/recovery/create', 'POST /api/recovery/load', 'POST /api/recovery/advance', 'POST /api/recovery/remove'],
+    'ATHENA': ['POST /api/report', 'GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove', 'GET /api/tables', 'POST /api/tables/pin', 'POST /api/tables/load', 'POST /api/tables/search', 'POST /api/tables/remove', 'GET /api/datasets', 'POST /api/datasets/publish', 'POST /api/datasets/history'],
+    'ATLAS': ['POST /api/plan', 'POST /api/plan/resources', 'GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'GET /api/workers', 'POST /api/workers/register', 'POST /api/workers/refresh', 'POST /api/workers/remove', 'POST /api/workers/balance', 'GET /api/recovery', 'POST /api/recovery/create', 'POST /api/recovery/load', 'POST /api/recovery/advance', 'POST /api/recovery/remove'],
     'ORACLE': ['POST /api/calculate (ORACLE)'],
     'DAEDALUS': ['POST /api/calculate (DAEDALUS)'],
-    'AEGIS': ['Loopback and same-origin request checks (internal)'],
+    'AEGIS': ['Loopback and same-origin request checks (internal)', 'GET /api/events', 'GET /api/events/summary', 'POST /api/update-check', 'POST /api/shutdown'],
     'SPECTRE': ['POST /api/calculate (SPECTRE)'],
     'MIRAGE': ['POST /api/calculate (MIRAGE)'],
-    'STUDIO': ['GET /', 'GET /workbench', 'GET /studio', 'GET /projects', 'GET /api/projects', 'POST /api/projects/save', 'POST /api/projects/history', 'POST /api/projects/load', 'GET /editor', 'POST /api/editor/compile', 'GET /visualization', 'GET /api/visualization', 'POST /api/visualization/data', 'GET /ai-studio', 'POST /api/ai-studio/run', 'GET /simulation-studio', 'GET /api/simulation-studio/capabilities', 'POST /api/simulation-studio/run', 'GET /resources-studio', 'POST /api/resources-studio/preview', 'GET /exports', 'POST /api/exports/experiment', 'POST /api/exports/verify'],
+    'STUDIO': ['GET /', 'GET /api/earth-texture', 'GET /workbench', 'GET /studio', 'GET /projects', 'GET /api/projects', 'POST /api/projects/save', 'POST /api/projects/history', 'POST /api/projects/load', 'GET /editor', 'POST /api/editor/compile', 'GET /visualization', 'GET /api/visualization', 'POST /api/visualization/data', 'GET /ai-studio', 'POST /api/ai-studio/run', 'GET /simulation-studio', 'GET /api/simulation-studio/capabilities', 'POST /api/simulation-studio/run', 'GET /resources-studio', 'POST /api/resources-studio/preview', 'GET /exports', 'POST /api/exports/experiment', 'POST /api/exports/verify'],
 }
 
 
