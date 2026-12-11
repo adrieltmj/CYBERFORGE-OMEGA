@@ -5,6 +5,7 @@ import statistics
 import time
 from omega_hpc_native import native_matmul, native_module
 from omega_hpc_policy import select_cpu_backend
+from omega_hpc_contract import matrix_workload, MAX_DIMENSION, CPU_AUTO_THRESHOLD
 from omega_hpc_tensor import tensor_matmul
 
 
@@ -17,9 +18,9 @@ def _numpy():
 
 
 def _matrix(value):
-    if not isinstance(value, list) or not 1 <= len(value) <= 64:
+    if not isinstance(value, list) or not 1 <= len(value) <= MAX_DIMENSION:
         raise ValueError('invalid matrix height')
-    if not isinstance(value[0], list) or not 1 <= len(value[0]) <= 64:
+    if not isinstance(value[0], list) or not 1 <= len(value[0]) <= MAX_DIMENSION:
         raise ValueError('invalid matrix width')
     width = len(value[0])
     if any(not isinstance(row, list) or len(row) != width for row in value):
@@ -29,19 +30,38 @@ def _matrix(value):
     return [[float(x) for x in row] for row in value]
 
 
+def preview_matmul(rows, inner, columns, backend='auto'):
+    """Resolve the existing routing policy without running a calculation.
+
+    Auto may probe optional CPU packages. Explicit backends are not probed.
+    Availability of a package does not verify its numerical or hardware behavior.
+    """
+    report = matrix_workload(rows, inner, columns, backend)
+    selected = backend
+    reason = 'explicit_request'
+    availability = 'builtin' if backend == 'python' else 'not_checked'
+    if backend == 'auto':
+        if report['scalar_products'] < CPU_AUTO_THRESHOLD:
+            selected, reason, availability = 'python', 'small_workload', 'builtin'
+        else:
+            numpy_available = _numpy() is not None
+            native_available = not numpy_available and native_module() is not None
+            selected = select_cpu_backend(rows, inner, columns, numpy_available, native_available)
+            if selected == 'python':
+                reason, availability = 'no_optional_cpu_backend', 'builtin'
+            else:
+                reason, availability = 'optional_cpu_backend', 'package_probe_passed'
+    return dict(report, selected_backend=selected, selection_reason=reason,
+                availability=availability, calculation_executed=False,
+                hardware_verified=False)
+
+
 def hpc_matmul(left, right, backend='python'):
     """Explicit CPU/CUDA selection or opt-in automatic CPU selection."""
     a, b = _matrix(left), _matrix(right)
     if len(a[0]) != len(b):
         raise ValueError('incompatible dimensions')
-    if backend == 'auto':
-        work = len(a) * len(a[0]) * len(b[0])
-        if work < 4096:
-            backend = 'python'
-        else:
-            numpy_available = _numpy() is not None
-            backend = select_cpu_backend(len(a), len(a[0]), len(b[0]), numpy_available,
-                                         not numpy_available and native_module() is not None)
+    backend = preview_matmul(len(a), len(a[0]), len(b[0]), backend)['selected_backend']
     if backend == 'python':
         columns = list(zip(*b))
         values = [[math.fsum(x*y for x,y in zip(row,col)) for col in columns] for row in a]
