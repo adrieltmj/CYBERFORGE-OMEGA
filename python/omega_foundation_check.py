@@ -61,6 +61,7 @@ REQUIRED = {
     'omega_simulation_backend.py': {'heat_batch_backend': 'function'},
     'omega_cosmos_check.py': {'audit_cosmos': 'function', 'references': 'function'},
     'omega_table.py': {'table_create': 'function', 'table_profile': 'function', 'restore_table': 'function'},
+    'omega_table_io.py': {'typed_table_import': 'function', 'typed_table_export': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},

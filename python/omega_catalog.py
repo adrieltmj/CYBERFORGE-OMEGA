@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'typed_table_import': {'text':'id\n1\n2\n','format':'csv','columns':[{'name':'id','type':'integer','nullable':False}]},
+    'typed_table_export': {'table':{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'},'format':'csv'},
     'table_create': {'columns': [{'name':'id','type':'integer','nullable':False}], 'rows': [[1],[2],[2]]},
     'table_profile': {'table': {'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'}},
     'heat_batch_backend': {'initial_grids': [[[0,0,0],[0,100,0],[0,0,0]],[[1,1,1],[1,1,1],[1,1,1]]], 'ratio': .125, 'steps': 2},
