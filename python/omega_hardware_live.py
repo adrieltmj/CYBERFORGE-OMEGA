@@ -2,6 +2,7 @@
 from pathlib import Path
 import math
 import time
+from omega_energy import power_supply
 
 
 def _read(path):
@@ -77,5 +78,6 @@ class HardwareSampler:
         self.cached=dict(host_cpu_percent=cpu,host_memory_total_bytes=total_mem,
             host_memory_available_bytes=available,cpu_soc_temperature_c=max(sensors) if sensors else None,
             battery_percent=min(batteries) if batteries else None,gpu_percent=gpu,gpu_source=gpu_source)
+        self.cached.update(power_supply(sys,_read,_number))
         self.cached_at=now
         return dict(self.cached)
