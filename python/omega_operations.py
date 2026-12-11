@@ -25,6 +25,8 @@ from omega_model_search import dense_model_search
 
 from omega_optimization import box_least_squares, resource_allocate
 
+from omega_gpu import gpu_matmul
+
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
               'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
@@ -54,7 +56,8 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'coupled_oscillators': ('COSMOS',coupled_oscillators),
               'dense_model_search': ('PROMETHEUS',dense_model_search),
               'box_least_squares': ('NEWTON',box_least_squares),
-              'resource_allocate': ('NEWTON',resource_allocate)} )
+              'resource_allocate': ('NEWTON',resource_allocate),
+              'gpu_matmul': ('TITAN',gpu_matmul)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
