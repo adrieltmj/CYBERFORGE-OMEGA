@@ -32,19 +32,46 @@ def _check_finite(values):
         raise ValueError('nonfinite numeric result')
 
 
-def matrix_product_parallel(left,right,workers=4,backend='auto'):
-    """Bounded plan-friendly multiplication; full native cross-check for every output."""
+def _reference_product(a,b):
+    columns=list(zip(*b))
+    return [[math.fsum(x*y for x,y in zip(row,col)) for col in columns] for row in a]
+
+
+def _verify_projected(a,b,values):
+    """Deterministic numerical screening, not a proof of matrix equality.
+
+    Three fixed signed projections and corner spot checks. An adversarial
+    or coincident error can evade them. Full verification remains default.
+    """
+    r,k,c=len(a),len(a[0]),len(b[0])
+    row_bounds=[math.fsum(abs(x) for x in row) for row in b]
+    scale=[math.fsum(abs(x)*y for x,y in zip(row,row_bounds)) for row in a]
+    for pattern in range(3):
+        signs=[1. if pattern==0 or (j%2==0 if pattern==1 else ((j*2654435761) & 0x80000000)==0) else -1. for j in range(c)]
+        bx=[math.fsum(v*w for v,w in zip(row,signs)) for row in b]
+        for i,row in enumerate(a):
+            expected=math.fsum(v*w for v,w in zip(row,bx))
+            actual=math.fsum(values[i*c+j]*signs[j] for j in range(c))
+            if not math.isfinite(actual) or abs(actual-expected)>2e-12*max(1.,scale[i]):
+                raise ValueError('native projection mismatch')
+    for i,j in {(0,0),(r-1,c-1),(0,c-1),(r-1,0),(r//2,c//2)}:
+        terms=[a[i][t]*b[t][j] for t in range(k)]
+        expected=math.fsum(terms)
+        if abs(values[i*c+j]-expected)>1e-12*max(1.,math.fsum(map(abs,terms))):
+            raise ValueError('native sample mismatch')
+
+
+def matrix_product_parallel(left,right,workers=4,backend='auto',verification='full'):
+    """Full verification by default; projected screening is explicit opt-in."""
     a,b=_matrix(left,128,128),_matrix(right,128,128)
     r,k,c=len(a),len(a[0]),len(b[0])
     if k!=len(b) or r*k+k*c>2048 or r*c>1024:
         raise ValueError('matrix input or result budget exceeded')
-    if type(workers) is not int or not 1<=workers<=8 or backend not in ('auto','rust','python'):
-        raise ValueError('invalid backend or worker count')
-    columns=list(zip(*b))
-    reference=[[math.fsum(x*y for x,y in zip(row,col)) for col in columns] for row in a]
+    if type(workers) is not int or not 1<=workers<=8 or backend not in ('auto','rust','python') or verification not in ('full','projected'):
+        raise ValueError('invalid backend, worker count or verification policy')
     path=native_path()
     if backend=='python' or (backend=='auto' and (not path.is_file() or not os.access(path,os.X_OK))):
-        return dict(values=reference,backend='python',workers_requested=workers,verification='compensated_sum')
+        return dict(values=_reference_product(a,b),backend='python',workers_requested=workers,verification='compensated_sum')
     if not path.is_file() or not os.access(path,os.X_OK):
         raise ValueError('native executable unavailable')
     raw=' '.join(repr(x) for matrix in (a,b) for row in matrix for x in row)
@@ -55,15 +82,21 @@ def matrix_product_parallel(left,right,workers=4,backend='auto'):
         values=result['values']
         if result['rows']!=r or result['cols']!=c or not isinstance(values,list) or len(values)!=r*c:
             raise ValueError('native shape mismatch')
-        for i,row in enumerate(a):
-            for j,col in enumerate(columns):
-                v=values[i*c+j]
-                if type(v) not in (int,float) or not math.isfinite(v) or abs(v-reference[i][j])>1e-12*max(1.,math.fsum(abs(x*y) for x,y in zip(row,col))):
-                    raise ValueError('native result mismatch')
+        if any(type(v) not in (int,float) or not math.isfinite(v) or abs(v)>k*1e12 for v in values):
+            raise ValueError('invalid native result')
+        if verification=='projected':
+            _verify_projected(a,b,values)
+        else:
+            columns=list(zip(*b))
+            reference=_reference_product(a,b)
+            for i,row in enumerate(a):
+                for j,col in enumerate(columns):
+                    if abs(values[i*c+j]-reference[i][j])>1e-12*max(1.,math.fsum(abs(x*y) for x,y in zip(row,col))):
+                        raise ValueError('native result mismatch')
     except (OSError,subprocess.SubprocessError,ValueError,TypeError,KeyError,ArithmeticError) as exc:
         raise ValueError('native matrix computation failed') from exc
-    return dict(values=[values[i*c:(i+1)*c] for i in range(r)],backend='rust',workers_requested=workers,verification='full_python_crosscheck')
-
+    return dict(values=[values[i*c:(i+1)*c] for i in range(r)],backend='rust',workers_requested=workers,
+                verification='full_python_crosscheck' if verification=='full' else 'deterministic_projection_screen')
 
 def least_squares_qr(matrix,rhs):
     """Householder QR, overdetermined full-rank systems, without normal equations."""
