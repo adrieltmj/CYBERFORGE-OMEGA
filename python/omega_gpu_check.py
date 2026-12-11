@@ -8,6 +8,27 @@ from omega_hpc import hpc_matmul
 from omega_hpc_tensor import _torch, _cuda_available
 
 
+def _cuda_snapshot(torch):
+    """Inspect the current CUDA device; memory availability is a snapshot."""
+    index = torch.cuda.current_device()
+    if type(index) is not int or index < 0:
+        raise ValueError('invalid CUDA device index')
+    properties = torch.cuda.get_device_properties(index)
+    free, total = torch.cuda.mem_get_info(index)
+    if (type(free) is not int or type(total) is not int
+            or total <= 0 or not 0 <= free <= total):
+        raise ValueError('invalid CUDA memory information')
+    name = properties.name
+    major, minor = properties.major, properties.minor
+    if (not isinstance(name, str) or not name or len(name) > 256
+            or type(major) is not int or type(minor) is not int
+            or major < 0 or minor < 0):
+        raise ValueError('invalid CUDA device properties')
+    return {'device_index': index, 'device_name': name,
+            'compute_capability': [major, minor],
+            'free_device_bytes': free, 'total_device_bytes': total}
+
+
 def check_gpu(size=32, backend='torch-cpu', payload_limit=98304, repeats=3):
     if type(size) is not int or not 2 <= size <= 64:
         raise ValueError('invalid size')
@@ -20,7 +41,8 @@ def check_gpu(size=32, backend='torch-cpu', payload_limit=98304, repeats=3):
     payload = 3*size*size*8
     report = {'backend':backend, 'size':size, 'dtype':'float64',
               'tensor_payload_bytes':payload, 'payload_limit_bytes':payload_limit,
-              'free_device_bytes':None, 'repeats':repeats}
+              'device_index':None, 'device_name':None, 'compute_capability':None,
+              'free_device_bytes':None, 'total_device_bytes':None, 'repeats':repeats}
     if payload > payload_limit:
         return dict(report, status='rejected', reason='payload_budget')
     torch = _torch()
@@ -28,17 +50,20 @@ def check_gpu(size=32, backend='torch-cpu', payload_limit=98304, repeats=3):
         return dict(report, status='unavailable', reason='backend_unavailable')
     try:
         if backend == 'cuda':
-            free, _ = torch.cuda.mem_get_info()
-            report['free_device_bytes'] = int(free)
-            if free < payload:
+            report.update(_cuda_snapshot(torch))
+            if report['free_device_bytes'] < payload:
                 return dict(report, status='rejected', reason='device_free_memory')
         a = [[((i*17+j*7)%31-15)/13 for j in range(size)] for i in range(size)]
         b = [[((i*11+j*3)%29-14)/17 for j in range(size)] for i in range(size)]
         expected = [[math.fsum(x*y for x,y in zip(row,col)) for col in zip(*b)] for row in a]
         def measured_call():
+            if backend == 'cuda' and torch.cuda.current_device() != report['device_index']:
+                raise ValueError('CUDA device changed before calculation')
             start = time.perf_counter_ns()
             result = hpc_matmul(a,b,backend)
             elapsed = (time.perf_counter_ns()-start)/1e6
+            if backend == 'cuda' and torch.cuda.current_device() != report['device_index']:
+                raise ValueError('CUDA device changed during calculation')
             if result['backend'] != backend or result.get('dtype') != 'float64':
                 raise ValueError('unexpected backend or dtype')
             values = result['values']

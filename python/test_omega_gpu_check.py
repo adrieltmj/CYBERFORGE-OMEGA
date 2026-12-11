@@ -1,8 +1,15 @@
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
-from omega_gpu_check import check_gpu
+from omega_gpu_check import check_gpu, _cuda_snapshot
 from omega_hpc_tensor import tensor_capabilities
+
+
+def fake_cuda(free=1024, total=4096):
+    return SimpleNamespace(cuda=SimpleNamespace(
+        is_available=lambda: True, current_device=lambda: 1,
+        get_device_properties=lambda index: SimpleNamespace(name='test GPU', major=8, minor=0),
+        mem_get_info=lambda index: (free, total)))
 
 
 class GPUCheckTests(unittest.TestCase):
@@ -16,9 +23,12 @@ class GPUCheckTests(unittest.TestCase):
             self.assertEqual(check_gpu()['status'],'unavailable')
 
     def test_cuda_memory_rejection(self):
-        fake = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda:True,mem_get_info=lambda:(1,100)))
+        fake = fake_cuda(1, 100)
         with patch('omega_gpu_check._torch',return_value=fake), patch('omega_gpu_check.hpc_matmul') as compute:
-            self.assertEqual(check_gpu(2,'cuda')['reason'],'device_free_memory')
+            result = check_gpu(2,'cuda')
+            self.assertEqual(result['reason'],'device_free_memory')
+            self.assertEqual(result['device_index'], 1)
+            self.assertEqual(result['total_device_bytes'], 100)
             compute.assert_not_called()
 
     def test_failure_and_no_fallback(self):
@@ -37,7 +47,11 @@ class GPUCheckTests(unittest.TestCase):
 
     @unittest.skipUnless(tensor_capabilities()['cuda'],'CUDA unavailable')
     def test_real_cuda(self):
-        self.assertEqual(check_gpu(64,'cuda')['status'],'verified')
+        result = check_gpu(64,'cuda')
+        self.assertEqual(result['status'],'verified')
+        self.assertIsInstance(result['device_index'], int)
+        self.assertTrue(result['device_name'])
+        self.assertGreaterEqual(result['total_device_bytes'], result['free_device_bytes'])
 
     def test_malformed_results(self):
         for values in ([[0]], [[0,0],[0,float('nan')]], [[True,0],[0,0]]):
@@ -66,3 +80,22 @@ class GPUCheckTests(unittest.TestCase):
             with self.assertRaises(ValueError): check_gpu(repeats=repeats)
         with patch('omega_gpu_check._torch',return_value=object()), patch('omega_gpu_check.hpc_matmul',return_value={'backend':'torch-cpu','dtype':'float32','values':[[0,0],[0,0]]}):
             self.assertEqual(check_gpu(2)['status'],'failed')
+
+    def test_cuda_snapshot_metadata(self):
+        fake = fake_cuda()
+        with patch.object(fake.cuda, 'mem_get_info', wraps=fake.cuda.mem_get_info) as memory:
+            self.assertEqual(_cuda_snapshot(fake), {'device_index':1, 'device_name':'test GPU',
+                'compute_capability':[8,0], 'free_device_bytes':1024, 'total_device_bytes':4096})
+            memory.assert_called_once_with(1)
+
+    def test_invalid_cuda_memory_snapshot(self):
+        for free, total in ((-1, 100), (101, 100), (0, 0), (True, 100)):
+            with patch('omega_gpu_check._torch', return_value=fake_cuda(free,total)), patch('omega_gpu_check.hpc_matmul') as compute:
+                self.assertEqual(check_gpu(2,'cuda')['status'],'failed')
+                compute.assert_not_called()
+
+    def test_cuda_device_change_rejected(self):
+        fake = fake_cuda()
+        with patch.object(fake.cuda, 'current_device', side_effect=[1, 2]), patch('omega_gpu_check._torch', return_value=fake), patch('omega_gpu_check.hpc_matmul') as compute:
+            self.assertEqual(check_gpu(2,'cuda')['status'],'failed')
+            compute.assert_not_called()
