@@ -187,6 +187,33 @@ async function main() {
     assert.equal(await mobile.getByRole('separator',{name:'Redimensionner les deux vues'}).getAttribute('aria-orientation'),'horizontal');
     await fixedViewport(mobile);
     await mobile.close();
+    // V12: project explorer through the real loopback server.
+    await page.goto(url+'/workbench#projects');
+    await page.locator('#pxNew').waitFor();
+    page.once('dialog',d=>d.accept('Projet test'));
+    await page.locator('#pxNew').click();
+    await page.locator('#pxTitle').filter({hasText:'Projet test'}).waitFor();
+    await page.locator('#pxKind').selectOption('folder');
+    page.once('dialog',d=>d.accept('Physique'));
+    await page.locator('#pxAdd').click();
+    await page.locator('#pxTitle').filter({hasText:'Physique'}).waitFor();
+    await page.locator('#pxKind').selectOption('experiment');
+    page.once('dialog',d=>d.accept('Expérience 01'));
+    await page.locator('#pxAdd').click();
+    await page.locator('#pxTitle').filter({hasText:'Expérience 01'}).waitFor();
+    await page.locator('#pxName').fill('Expérience enregistrée');
+    await page.locator('#pxSave').click();
+    await page.locator('#pxTitle').filter({hasText:'Expérience enregistrée'}).waitFor();
+    await page.reload();
+    await page.locator('#pxRefresh').click();
+    await page.getByRole('button',{name:'Développer ou réduire Projet test',exact:true}).click();
+    await page.getByRole('button',{name:'Développer ou réduire Physique',exact:true}).click();
+    await page.locator('#pxTree').getByRole('button',{name:'Expérience · Expérience enregistrée',exact:true}).click();
+    await page.locator('#pxTitle').filter({hasText:'Expérience enregistrée'}).waitFor();
+    page.once('dialog',d=>d.accept());
+    await page.locator('#pxOpen').click();
+    assert.equal(await page.locator('#plan').isVisible(),true);
+    await fixedViewport(page);
     assert.deepEqual(errors,[]);
     console.log('Workspace browser checks passed');
   } finally {
