@@ -11,6 +11,8 @@ from omega_deep_eval import dense_evaluate
 from omega_cosmos import heat_grid, wave_line
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 
+from omega_high_compute import matrix_product_parallel, least_squares_qr, tridiagonal_solve
+
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
               'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
@@ -21,7 +23,10 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'heat_grid': ('COSMOS',heat_grid), 'wave_line': ('COSMOS',wave_line),
               'polynomial_derivatives': ('NEWTON',polynomial_derivatives),
               'polynomial_integral': ('NEWTON',polynomial_integral),
-              'polynomial_root': ('NEWTON',polynomial_root)} )
+              'polynomial_root': ('NEWTON',polynomial_root),
+              'matrix_product_parallel': ('TITAN',matrix_product_parallel),
+              'least_squares_qr': ('NEWTON',least_squares_qr),
+              'tridiagonal_solve': ('NEWTON',tridiagonal_solve)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
