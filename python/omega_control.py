@@ -37,7 +37,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.97.6"
+RELEASE = "0.97.7"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -174,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200,dict(version=RELEASE,backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
             if self.path=='/api/audit':
                 audit=verify_database(self.server.store.path)
-                return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models'],'tables':audit['tables'],'dataset_versions':audit['dataset_versions'],'datasets':audit['datasets'],'workers':audit['workers'],'recovery_jobs':audit['recovery_jobs']})
+                return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models'],'tables':audit['tables'],'dataset_versions':audit['dataset_versions'],'datasets':audit['datasets'],'workers':audit['workers'],'recovery_jobs':audit['recovery_jobs'],'receipt_channels':audit['receipt_channels']})
             if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/tables': return self.respond(200,self.server.tables.list())

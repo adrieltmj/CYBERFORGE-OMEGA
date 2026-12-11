@@ -76,6 +76,7 @@ REQUIRED = {
     'omega_atlas_balance.py': {'atlas_balance_round': 'function', 'balance_registered': 'function'},
     'omega_atlas_dag.py': {'atlas_dag_plan': 'function'},
     'omega_atlas_recovery.py': {'RecoveryRegistry': 'class', 'verify_recovery_registry': 'function'},
+    'omega_atlas_receipts.py': {'ReceiptVerifier': 'class', 'sign_receipt': 'function', 'verify_receipt_ledger': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
