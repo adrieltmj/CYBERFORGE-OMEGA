@@ -53,6 +53,7 @@ REQUIRED = {
     'omega_simulation_contract.py': {'simulation_grid_plan': 'function', 'simulation_capabilities': 'function'},
     'omega_mechanics.py': {'nonlinear_pendulum': 'function', 'coupled_spring_chain': 'function'},
     'omega_fluid.py': {'advection_diffusion_1d': 'function', 'viscous_burgers_1d': 'function'},
+    'omega_thermodynamics.py': {'ideal_gas_process': 'function', 'carnot_cycle': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},

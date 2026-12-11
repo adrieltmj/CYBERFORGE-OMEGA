@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'ideal_gas_process': {'moles': 1, 'temperature': 300, 'volume': .01, 'process': 'isothermal', 'final_value': .02},
+    'carnot_cycle': {'moles': 1, 'hot_temperature': 600, 'cold_temperature': 300, 'initial_volume': .01},
     'advection_diffusion_1d': {'initial': [0,0,1,1,0,0], 'speed': 1, 'diffusivity': .1, 'steps': 40},
     'viscous_burgers_1d': {'initial': [-1,-.5,0,.5,1,0], 'viscosity': .1, 'steps': 40},
     'nonlinear_pendulum': {'length': 1, 'mass': 1, 'angle': .7, 'dt': .01, 'steps': 100},
