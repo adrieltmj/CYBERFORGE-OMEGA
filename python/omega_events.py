@@ -12,6 +12,8 @@ class EventJournal:
     def __init__(self):
         self._events = deque(maxlen=self.CAPACITY)
         self._lock = Lock()
+        self._flows = deque(maxlen=self.CAPACITY)
+        self._flow_sequence = 0
         self._sequence = 0
         self._run = 0
         self._started = monotonic()
@@ -46,8 +48,26 @@ class EventJournal:
     def computed(self, run, errors):
         self._append('plan_computed', run, errors=errors)
 
+    def transfer(self, run, source_index, source_module, target_index,
+                 target_module, shape, status, elements):
+        """Record metadata only, without field names, IDs or numeric values."""
+        if (shape not in ('scalar','vector','matrix') or status not in ('ok','error')
+                or not 1 <= source_index < target_index <= 16
+                or type(elements) is not int or not 0 <= elements <= 256
+                or (status == 'ok') != (elements > 0)):
+            raise ValueError('invalid transfer observation')
+        with self._lock:
+            self._flow_sequence += 1
+            self._flows.append(dict(sequence=self._flow_sequence,run=run,
+                source_index=source_index,source_module=source_module,
+                target_index=target_index,target_module=target_module,
+                shape=shape,status=status,elements=elements,
+                elapsed_ms=round((monotonic()-self._started)*1000,3)))
+
     def snapshot(self):
         with self._lock:
             return dict(schema=1, capacity=self.CAPACITY,
                         dropped=self._sequence-len(self._events),
-                        events=[dict(event) for event in self._events])
+                        events=[dict(event) for event in self._events],
+                        flows=[dict(flow) for flow in self._flows],
+                        flow_dropped=self._flow_sequence-len(self._flows))
