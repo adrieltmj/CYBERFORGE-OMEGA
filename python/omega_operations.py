@@ -19,6 +19,8 @@ from omega_signal import signal_spectrum, signal_generate, signal_convolve, fir_
 
 from omega_precision import rational_polynomial, rational_interpolate, rational_linear_system, decimal_sqrt
 
+from omega_physics import gravity_nbody, heat_volume, coupled_oscillators
+
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
               'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
@@ -42,7 +44,10 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'rational_polynomial': ('NEWTON',rational_polynomial),
               'rational_interpolate': ('NEWTON',rational_interpolate),
               'rational_linear_system': ('NEWTON',rational_linear_system),
-              'decimal_sqrt': ('NEWTON',decimal_sqrt)} )
+              'decimal_sqrt': ('NEWTON',decimal_sqrt),
+              'gravity_nbody': ('COSMOS',gravity_nbody),
+              'heat_volume': ('COSMOS',heat_volume),
+              'coupled_oscillators': ('COSMOS',coupled_oscillators)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
