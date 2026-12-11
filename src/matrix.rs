@@ -9,6 +9,25 @@ pub struct Matrix {
     cols: usize,
     data: Vec<f64>,
 }
+/// Immutable packed columns for repeated products with the same right operand.
+/// Owns a validated transposed snapshot; no borrow of mutable external storage.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PreparedRhs {
+    transposed: Matrix,
+}
+
+impl PreparedRhs {
+    pub fn shape(&self) -> (usize, usize) {
+        let (columns, inner) = self.transposed.shape();
+        (inner, columns)
+    }
+
+    /// Logical packed Float64 data only, not allocation overhead or process RSS.
+    pub fn payload_bytes(&self) -> usize {
+        std::mem::size_of_val(self.transposed.values())
+    }
+}
+
 impl Matrix {
     pub fn new(rows: usize, cols: usize, data: Vec<f64>) -> Result<Self, ComputeError> {
         if rows == 0 || cols == 0 {
@@ -43,6 +62,16 @@ impl Matrix {
     pub fn multiply(&self, rhs: &Self) -> Result<Self, ComputeError> {
         self.multiply_with(rhs, dot_prevalidated)
     }
+
+    /// Pack the right operand once for repeated scientific products.
+    pub fn prepare_rhs(&self) -> PreparedRhs {
+        PreparedRhs { transposed: self.transpose() }
+    }
+
+    /// Reuse immutable packed columns without allocating another transpose.
+    pub fn multiply_prepared(&self, rhs: &PreparedRhs) -> Result<Self, ComputeError> {
+        self.multiply_packed(&rhs.transposed, dot_prevalidated)
+    }
     /// Experimental lane-staged path; opt-in, with the same ordered reduction.
     pub fn multiply_lanes(&self, rhs: &Self) -> Result<Self, ComputeError> {
         self.multiply_with(rhs, dot_lanes_prevalidated)
@@ -69,14 +98,20 @@ impl Matrix {
         if self.cols != rhs.rows {
             return Err(ComputeError::LengthMismatch);
         }
-        let transposed = rhs.transpose();
-        let mut data = Vec::with_capacity(self.rows * rhs.cols);
+        self.multiply_packed(&rhs.transpose(), product)
+    }
+
+    fn multiply_packed(&self, packed: &Self, product: fn(&[f64], &[f64]) -> Result<f64, ComputeError>) -> Result<Self, ComputeError> {
+        if self.cols != packed.cols {
+            return Err(ComputeError::LengthMismatch);
+        }
+        let mut data = Vec::with_capacity(self.rows * packed.rows);
         for row in self.data.chunks_exact(self.cols) {
-            for col in transposed.data.chunks_exact(rhs.rows) {
+            for col in packed.data.chunks_exact(packed.cols) {
                 data.push(product(row, col)?);
             }
         }
-        Self::new(self.rows, rhs.cols, data)
+        Self::new(self.rows, packed.rows, data)
     }
     /// Opt-in memory-oriented product: one fixed column buffer, no full transpose.
     /// Uses the same compensated dot product and does not promise faster execution.
@@ -161,6 +196,39 @@ mod tests {
         assert_eq!(a.multiply_x86(&a), Err(ComputeError::LengthMismatch));
         let large = m(1, 1, &[f64::MAX]);
         assert_eq!(large.multiply_x86(&m(1, 1, &[2.0])), Err(ComputeError::NonFinite));
+    }
+
+    #[test]
+    fn prepared_rhs_repeated_rectangular_products() {
+        let b = m(3, 2, &[7., 8., 9., 10., 11., 12.]);
+        let packed = b.prepare_rhs();
+        assert_eq!(packed.shape(), (3, 2));
+        assert_eq!(packed.payload_bytes(), 48);
+        let a = m(2, 3, &[1., 2., 3., 4., 5., 6.]);
+        assert_eq!(a.multiply_prepared(&packed).unwrap().values(), &[58., 64., 139., 154.]);
+        let c = m(1, 3, &[2., 0., 1.]);
+        assert_eq!(c.multiply_prepared(&packed).unwrap().values(), &[25., 28.]);
+        assert_eq!(a.multiply_prepared(&packed), a.multiply(&b));
+        assert_eq!(b.values(), &[7., 8., 9., 10., 11., 12.]);
+    }
+
+    #[test]
+    fn prepared_rhs_owned_snapshot() {
+        let packed = {
+            let rhs = m(3, 1, &[1., 1., 1.]);
+            rhs.prepare_rhs()
+        };
+        let a = m(1, 3, &[1e16, 1., -1e16]);
+        assert_eq!(a.multiply_prepared(&packed).unwrap().values(), &[1.]);
+        assert_eq!(m(1, 1, &[2.]).multiply_prepared(&packed), Err(ComputeError::LengthMismatch));
+    }
+
+    #[test]
+    fn prepared_rhs_preserves_numeric_failures() {
+        let rhs = m(2, 1, &[2., 1.]).prepare_rhs();
+        assert_eq!(m(1, 2, &[f64::MAX, 1.]).multiply_prepared(&rhs), Err(ComputeError::NonFinite));
+        let rhs = m(2, 1, &[1., 1.]).prepare_rhs();
+        assert_eq!(m(1, 2, &[f64::MAX, f64::MAX]).multiply_prepared(&rhs), Err(ComputeError::NonFinite));
     }
 
     #[test]

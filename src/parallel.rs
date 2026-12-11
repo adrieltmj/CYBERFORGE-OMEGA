@@ -114,25 +114,36 @@ fn multiply_count(a: &Matrix, b: &Matrix, count: usize) -> Result<Matrix, Comput
     if count == 1 { return a.multiply(b); }
     let bt = b.transpose();
     let columns = bt.values();
-    let data = thread::scope(|scope| {
-        let mut handles = Vec::new();
+    // Allocate the final output once. Scoped workers receive disjoint mutable slices.
+    // No per-worker output buffers or final concatenation are required.
+    let mut data = vec![0.0; rows * cols];
+    thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(count);
+        let mut remaining = data.as_mut_slice();
         for (start, end) in row_blocks(rows, count) {
             let chunk = &a.values()[start * inner..end * inner];
+            let (output, tail) = remaining.split_at_mut((end - start) * cols);
+            remaining = tail;
             handles.push(scope.spawn(move || {
-                let mut output = Vec::with_capacity(chunk.len()/inner*cols);
-                for row in chunk.chunks_exact(inner) {
-                    for col in columns.chunks_exact(inner) {
-                        output.push(dot_prevalidated(row,col)?);
+                for (row, out_row) in chunk.chunks_exact(inner).zip(output.chunks_exact_mut(cols)) {
+                    for (slot, col) in out_row.iter_mut().zip(columns.chunks_exact(inner)) {
+                        *slot = dot_prevalidated(row, col)?;
                     }
                 }
-                Ok::<_, ComputeError>(output)
+                Ok::<_, ComputeError>(())
             }));
         }
-        let mut output = Vec::with_capacity(rows*cols);
+        // Join every worker, even after an error, before exposing any result.
+        let mut failure = None;
         for handle in handles {
-            output.extend(handle.join().map_err(|_| ComputeError::WorkerFailed)??);
+            let result = handle.join().map_err(|_| ComputeError::WorkerFailed).and_then(|result| result);
+            if let Err(error) = result {
+                if failure.is_none() {
+                    failure = Some(error);
+                }
+            }
         }
-        Ok::<_, ComputeError>(output)
+        failure.map_or(Ok(()), Err)
     })?;
     Matrix::new(rows,cols,data)
 }
@@ -188,6 +199,19 @@ mod adaptive_tests {
         assert!(result.values().iter().all(|&v| v == 390.0));
         assert!(plan.workers >= 1 && plan.workers <= 8);
         assert_eq!(result, a.multiply(&b).unwrap());
+    }
+
+    #[test]
+    fn direct_output_disjoint_blocks_and_order() {
+        let a = Matrix::new(11, 3, (1..=33).map(|i| i as f64).collect()).unwrap();
+        let b = Matrix::new(3, 2, vec![1., 0., 0., 1., 1., 1.]).unwrap();
+        let expected: Vec<f64> = (0..11).flat_map(|row| {
+            let start = (row * 3 + 1) as f64;
+            [2.0 * start + 2.0, 2.0 * start + 3.0]
+        }).collect();
+        for count in 1..=8 {
+            assert_eq!(multiply_count(&a, &b, count).unwrap().values(), expected.as_slice());
+        }
     }
 
     #[test]
