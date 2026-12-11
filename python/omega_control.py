@@ -59,6 +59,7 @@ from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
 from omega_logos_agents import configuration as team_configuration,preview_team,run_team
 from omega_logos_memory import LogosMemory
+from omega_logos_strategy import choose_strategy
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -440,6 +441,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/memory/remove':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}: raise ValueError('invalid memory removal')
                 return self.respond(200,self.server.logos_memory.remove(**p))
+            if self.path=='/api/logos/strategy/preview':
+                if not isinstance(p,dict) or set(p)!={'objective','domain','complexity','mode','provider','model','allow_model','total_tokens','memory_query','plan'}:
+                    raise ValueError('invalid strategy request')
+                return self.respond(200,choose_strategy(self.server.logos_memory,self.server.autotune.snapshot(),
+                    budget=self.server.plan_budget,**p))
             if self.path=='/api/logos/team/preview':
                 if not isinstance(p,dict) or set(p)!={'provider','model','question','roles','total_tokens'}:
                     raise ValueError('invalid team preview')
