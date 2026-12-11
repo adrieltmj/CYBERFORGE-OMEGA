@@ -114,12 +114,46 @@ pub(crate) fn dot_prevalidated(a: &[f64], b: &[f64]) -> Result<f64, ComputeError
     finite(sum + correction)
 }
 
-/// Experimental four-lane product staging; the compiler may vectorize the
-/// independent multiplies. Ordered Neumaier reduction preserves scalar semantics.
-/// No explicit SIMD instruction or speedup is guaranteed.
+/// Number of independent products staged before ordered scalar reduction.
+/// This is a software block width, not a detected SIMD register width.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LaneWidth {
+    Two,
+    Four,
+    Eight,
+}
+
+/// Experimental four-lane product staging; preserves the historical API.
 pub fn dot_lanes(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
+    dot_lanes_width(a, b, LaneWidth::Four)
+}
+
+/// Opt-in product staging. No explicit SIMD instructions or speedup guaranteed.
+pub fn dot_lanes_width(a: &[f64], b: &[f64], width: LaneWidth) -> Result<f64, ComputeError> {
     validate(a)?;
     validate(b)?;
+    if a.len() != b.len() {
+        return Err(ComputeError::LengthMismatch);
+    }
+    match width {
+        LaneWidth::Two => dot_staged::<2>(a, b),
+        LaneWidth::Four => dot_staged::<4>(a, b),
+        LaneWidth::Eight => dot_staged::<8>(a, b),
+    }
+}
+
+/// Matrix inputs already satisfy the immutable Matrix invariant.
+pub(crate) fn dot_lanes_prevalidated(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
+    dot_staged::<4>(a, b)
+}
+
+fn dot_staged<const N: usize>(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
+    if a.is_empty() || b.is_empty() {
+        return Err(ComputeError::Empty);
+    }
+    if a.len() > MAX_SAMPLES || b.len() > MAX_SAMPLES {
+        return Err(ComputeError::TooLarge);
+    }
     if a.len() != b.len() {
         return Err(ComputeError::LengthMismatch);
     }
@@ -136,10 +170,10 @@ pub fn dot_lanes(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
         sum = next;
         Ok(())
     };
-    let (a_blocks, a_tail) = a.as_chunks::<4>();
-    let (b_blocks, b_tail) = b.as_chunks::<4>();
+    let (a_blocks, a_tail) = a.as_chunks::<N>();
+    let (b_blocks, b_tail) = b.as_chunks::<N>();
     for (x, y) in a_blocks.iter().zip(b_blocks) {
-        let products = [x[0] * y[0], x[1] * y[1], x[2] * y[2], x[3] * y[3]];
+        let products: [f64; N] = std::array::from_fn(|i| x[i] * y[i]);
         for p in products {
             accumulate(p)?;
         }
@@ -160,6 +194,37 @@ mod lane_tests {
         let b = [1.0; 7];
         for len in 1..=a.len() {
             assert_eq!(dot_lanes(&a[..len], &b[..len]), dot(&a[..len], &b[..len]));
+        }
+    }
+
+    #[test]
+    fn all_widths_exact_integer_and_tail_reference() {
+        let a: Vec<f64> = (0..129).map(|i| (i % 17) as f64 - 8.0).collect();
+        let b: Vec<f64> = (0..129).map(|i| (i % 11) as f64 - 5.0).collect();
+        for len in 1..=129 {
+            let expected: i64 = (0..len).map(|i| {
+                ((i % 17) as i64 - 8) * ((i % 11) as i64 - 5)
+            }).sum();
+            for width in [LaneWidth::Two, LaneWidth::Four, LaneWidth::Eight] {
+                assert_eq!(dot_lanes_width(&a[..len], &b[..len], width), Ok(expected as f64));
+            }
+        }
+    }
+
+    #[test]
+    fn all_widths_cancellation_and_overflow() {
+        let a = [1e16, 1.0, -1e16, 3.0, -2.0, 0.5, 1.0, -0.5, 2.0];
+        let b = [1.0; 9];
+        for width in [LaneWidth::Two, LaneWidth::Four, LaneWidth::Eight] {
+            assert_eq!(dot_lanes_width(&a, &b, width), Ok(5.0));
+            assert_eq!(dot_lanes_width(&[f64::MAX, 1.0], &[2.0, 1.0], width),
+                       Err(ComputeError::NonFinite));
+            assert_eq!(dot_lanes_width(&[f64::MAX; 2], &[1.0; 2], width),
+                       Err(ComputeError::NonFinite));
+            assert_eq!(dot_lanes_width(&[1.0], &[1.0, 2.0], width),
+                       Err(ComputeError::LengthMismatch));
+            assert_eq!(dot_lanes_width(&[f64::NAN], &[1.0], width),
+                       Err(ComputeError::NonFinite));
         }
     }
 

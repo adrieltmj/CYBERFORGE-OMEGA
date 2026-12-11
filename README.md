@@ -2,9 +2,9 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## Current scientific source candidate — 0.92.2
+## Current scientific source candidate — 0.92.3
 
-See [TITAN native kernel](docs/TITAN_0922.md), [TITAN matrix workload contract](docs/TITAN_0921.md), [industrial foundation acceptance preparation](docs/INDUSTRIAL_FOUNDATION_09110.md), [version metadata](docs/SCIENCE_RELEASE.json) and [portable launch](docs/PORTABLE_SCIENCE.md). The Studio is a development candidate, not a certified distribution; native package and report schema versions are separate. Historical milestones and test counts below are not current release validation.
+See [TITAN vector engine](docs/TITAN_0923.md), [TITAN native kernel](docs/TITAN_0922.md), [TITAN matrix workload contract](docs/TITAN_0921.md), [industrial foundation acceptance preparation](docs/INDUSTRIAL_FOUNDATION_09110.md), [version metadata](docs/SCIENCE_RELEASE.json) and [portable launch](docs/PORTABLE_SCIENCE.md). The Studio is a development candidate, not a certified distribution; native package and report schema versions are separate. Historical milestones and test counts below are not current release validation.
 
 ## 0.50 integrated local scientific laboratory — validation milestone
 

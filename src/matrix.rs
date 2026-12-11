@@ -1,5 +1,5 @@
 //! Bounded dense linear algebra for numerical research.
-use crate::{dot_lanes, dot_prevalidated, finite, ComputeError};
+use crate::{dot_lanes_prevalidated, dot_prevalidated, finite, ComputeError};
 
 pub const MAX_DIMENSION: usize = 128;
 
@@ -45,7 +45,7 @@ impl Matrix {
     }
     /// Experimental lane-staged path; opt-in, with the same ordered reduction.
     pub fn multiply_lanes(&self, rhs: &Self) -> Result<Self, ComputeError> {
-        self.multiply_with(rhs, dot_lanes)
+        self.multiply_with(rhs, dot_lanes_prevalidated)
     }
     fn multiply_with(&self, rhs: &Self, product: fn(&[f64], &[f64]) -> Result<f64, ComputeError>) -> Result<Self, ComputeError> {
         if self.cols != rhs.rows {
@@ -112,6 +112,15 @@ mod tests {
         assert_eq!(a.multiply_lanes(&b),a.multiply(&b));
         assert_eq!(a.multiply_lanes(&a),Err(ComputeError::LengthMismatch));
     }
+    #[test]
+    fn prevalidated_lanes_numeric_parity() {
+        let a = m(1, 5, &[1e16, 1.0, -1e16, 2.0, 3.0]);
+        let b = m(5, 2, &[1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0]);
+        assert_eq!(a.multiply_lanes(&b).unwrap().values(), &[6.0, 12.0]);
+        let large = m(1, 1, &[f64::MAX]);
+        assert_eq!(large.multiply_lanes(&m(1, 1, &[2.0])), Err(ComputeError::NonFinite));
+    }
+
     #[test]
     fn compact_rectangular_matches_default() {
         for (rows, inner, cols) in [(1,1,1), (2,3,5), (7,13,9), (128,128,128), (128,1,128)] {
