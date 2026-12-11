@@ -26,6 +26,8 @@ from omega_model_search import dense_model_search
 from omega_optimization import box_least_squares, resource_allocate
 
 from omega_gpu import gpu_matmul
+from omega_certified_math import rational_definite_integral,rational_root_bracket,certified_sqrt
+from omega_analytic_physics import oscillator_analytic
 
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
@@ -57,7 +59,11 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'dense_model_search': ('PROMETHEUS',dense_model_search),
               'box_least_squares': ('NEWTON',box_least_squares),
               'resource_allocate': ('NEWTON',resource_allocate),
-              'gpu_matmul': ('TITAN',gpu_matmul)} )
+              'gpu_matmul': ('TITAN',gpu_matmul),
+              'rational_definite_integral': ('NEWTON',rational_definite_integral),
+              'rational_root_bracket': ('NEWTON',rational_root_bracket),
+              'certified_sqrt': ('NEWTON',certified_sqrt),
+              'oscillator_analytic': ('COSMOS',oscillator_analytic)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 

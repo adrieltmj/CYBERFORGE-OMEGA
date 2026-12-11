@@ -14,6 +14,10 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'rational_definite_integral': {'coefficients':['1/3',0,1],'lower':0,'upper':1},
+    'rational_root_bracket': {'coefficients':[-2,0,1],'lower':1,'upper':2},
+    'certified_sqrt': {'value':'2','decimal_places':32},
+    'oscillator_analytic': {'mass':1,'stiffness':4,'position':1,'velocity':0,'duration':1},
     'gpu_matmul': {'left':[[1,2],[3,4]],'right':[[2,0],[0,2]],'backend':'cpu'},
     'box_least_squares': {'matrix':[[1,0],[0,1]],'rhs':[4,2],'lower':[0,0],'upper':[3,3],'ridge':0},
     'resource_allocate': {'weights':[2,3,4,5],'values':[3,5,6,8],'capacity':7},

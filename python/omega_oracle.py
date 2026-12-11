@@ -1,5 +1,6 @@
 """Independent, bounded checks of recorded calculations; no solver execution."""
 from fractions import Fraction
+import math
 import hashlib
 import re
 from omega_workbench import canonical,verify_report,validate_plan
@@ -8,7 +9,8 @@ from omega_exchange import resolve_reference
 
 TOL=Fraction(1,10**10)
 SUPPORTED=frozenset({'describe','dot','polynomial','matrix_product','matrix_product_parallel',
-                     'linear_system','signal_convolve','rational_interpolate','rational_linear_system'})
+                     'linear_system','signal_convolve','rational_interpolate','rational_linear_system',
+                     'rational_definite_integral','rational_root_bracket','certified_sqrt','oscillator_analytic'})
 
 
 # Only fields actually checked may serve as trusted upstream inputs.
@@ -16,7 +18,11 @@ CHECKED_FIELDS={'describe':{'count','mean','variance'},'dot':{'dot'},
     'polynomial':{'value','derivative'},'matrix_product':{'values'},
     'matrix_product_parallel':{'values'},'linear_system':{'solution'},
     'signal_convolve':{'values'},'rational_interpolate':{'coefficients'},
-    'rational_linear_system':{'solution'}}
+    'rational_linear_system':{'solution'},
+    'rational_definite_integral':{'integral'},
+    'rational_root_bracket':{'lower','upper','width'},
+    'certified_sqrt':{'lower','upper','width'},
+    'oscillator_analytic':{'position_m','velocity_m_s','time_s','initial_energy_j','final_energy_j','angular_frequency_rad_s'}}
 
 
 def _q(v,exact=False):
@@ -112,6 +118,53 @@ def _audit(op,p,r):
             raise ValueError('invalid interpolation shape')
         passed=all(sum(a*x**i for i,a in enumerate(c))==y for x,y in points)
         return [dict(check='all_interpolation_points',status='pass' if passed else 'fail',normalized_error=None,tolerance=0.)]
+    if op=='rational_definite_integral':
+        a=_vec(p['coefficients'],24,True)
+        lo,hi=_q(p['lower'],True),_q(p['upper'],True)
+        expected=sum((c*(hi**(i+1)-lo**(i+1))/(i+1) for i,c in enumerate(a)),Fraction(0))
+        return [_check('exact_definite_integral',_q(r['integral'],True),expected,exact=True)]
+    if op=='rational_root_bracket':
+        a=_vec(p['coefficients'],24,True)
+        start,end=_q(p['lower'],True),_q(p['upper'],True)
+        lo,hi=_q(r['lower'],True),_q(r['upper'],True)
+        tol=_q(p.get('tolerance','1/1000000'),True)
+        if not any(a) or tol<=0 or not start<=lo<=hi<=end:
+            raise ValueError('invalid root enclosure')
+        # Direct powers independent of solver Horner evaluations.
+        fl=sum((c*lo**i for i,c in enumerate(a)),Fraction(0))
+        fh=sum((c*hi**i for i,c in enumerate(a)),Fraction(0))
+        valid=(fl==0 if lo==hi else fl*fh<=0)
+        flags=(r.get('converged') is (hi-lo<=tol) and r.get('exact_root') is (lo==hi))
+        return [_check('root_enclosure',Fraction(int(valid and flags)),Fraction(1),exact=True),
+                _check('bracket_width',_q(r['width'],True),hi-lo,exact=True)]
+    if op=='certified_sqrt':
+        q=_q(p['value'],True);digits=p.get('decimal_places',32)
+        if q<0 or type(digits) is not int or not 1<=digits<=256:
+            raise ValueError('invalid square root proof configuration')
+        lo,hi=_q(r['lower'],True),_q(r['upper'],True)
+        scale=10**digits
+        grid=(lo*scale).denominator==(hi*scale).denominator==1
+        valid=0<=lo<=hi and lo*lo<=q<=hi*hi and hi-lo<=Fraction(1,scale) and grid
+        flags=(r.get('exact') is (lo==hi) and r.get('decimal_places')==digits)
+        return [_check('square_root_grid_enclosure',Fraction(int(valid and flags)),Fraction(1),exact=True),
+                _check('enclosure_width',_q(r['width'],True),hi-lo,exact=True)]
+    if op=='oscillator_analytic':
+        m,k,x,v,t=map(lambda name:float(_q(p[name])),('mass','stiffness','position','velocity','duration'))
+        if min(m,k)<=0 or t<0 or not 1e-12<=k/m<=1e8:
+            raise ValueError('invalid analytic oscillator')
+        w=math.sqrt(k/m);phase=t*w
+        if phase>1e6: raise ValueError('phase budget')
+        # Complex phase-space rotation, independent expression of the solution.
+        import cmath
+        state=complex(x,v/w)*cmath.exp(complex(0,-phase))
+        position=state.real;velocity=state.imag*w
+        e0=.5*(k*x*x+m*v*v);e1=.5*(k*position*position+m*velocity*velocity)
+        expected={'position_m':(position,abs(x)+abs(v/w)),
+                  'velocity_m_s':(velocity,abs(v)+abs(w*x)),
+                  'time_s':(t,t),'angular_frequency_rad_s':(w,w),
+                  'initial_energy_j':(e0,e0),'final_energy_j':(e1,e1)}
+        return [_check(field,_q(r[field]),Fraction(value),Fraction(scale))
+                for field,(value,scale) in expected.items()]
     raise ValueError('unsupported check')
 
 
