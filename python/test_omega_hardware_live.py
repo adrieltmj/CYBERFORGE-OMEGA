@@ -47,7 +47,10 @@ class HardwareLiveTests(unittest.TestCase):
         self.put('sys/class/power_supply/BAT0/type','Battery')
         self.put('sys/class/power_supply/BAT0/capacity','101')
         self.put('sys/class/drm/card0/device/gpu_busy_percent','nan')
-        self.assertTrue(all(v is None for v in self.sampler.sample().values()))
+        sample=self.sampler.sample()
+        self.assertEqual(sample['power_source'],'unknown')
+        self.assertEqual(sample['battery_devices'],1)
+        self.assertTrue(all(v is None for k,v in sample.items() if k not in ('power_source','battery_devices')))
 
     def test_counter_reset_and_sensor_scope(self):
         self.put('proc/stat','cpu 10 0 10 80\n')
