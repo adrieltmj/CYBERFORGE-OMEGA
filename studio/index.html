@@ -330,7 +330,7 @@ poll();setInterval(poll,750);document.addEventListener('visibilitychange',()=>{i
 const lab=typeof sections!=='undefined'&&typeof groups!=='undefined';
 const main=document.querySelector('main');
 if(!main)return;
-const items=lab?[...sections,...main.querySelectorAll('.omega-live')]:[...main.querySelectorAll('.panel,.omega-live')].filter(p=>!p.matches('nav')&&!p.parentElement.closest('.panel,.omega-live'));
+const items=lab?[...sections,...main.querySelectorAll('.omega-live')]:[...main.querySelectorAll('.panel,.omega-live')].filter(p=>!p.matches('nav')&&(p.classList.contains('omega-live')||!p.parentElement.closest('.panel,.omega-live')));
 const key='omega.workspace.v2.'+(lab?'lab':'cockpit');
 let sizes={};try{const raw=localStorage.getItem(key);if(raw&&raw.length<8192){const obj=JSON.parse(raw);if(obj&&typeof obj==='object'&&!Array.isArray(obj))sizes=obj}}catch{}
 const saved=()=>{try{localStorage.setItem(key,JSON.stringify(sizes))}catch{}};
@@ -355,10 +355,13 @@ const compactScreen=matchMedia('(max-width:700px)');
 stageShell.dataset.nav=compactScreen.matches?'closed':'open';stageShell.dataset.context='closed';
 const navToggle=makeButton('☰ Navigation',()=>setNav(stageShell.dataset.nav!=='open'));
 const ctxToggle=makeButton('Inspecteur',()=>setContext(stageShell.dataset.context!=='open'));
-const focusToggle=makeButton('Focus',()=>{const on=stageShell.dataset.nav==='closed'&&stageShell.dataset.context==='closed';setNav(on&&!compactScreen.matches);setContext(false);if(on&&compactScreen.matches)setNav(true)});
+let focusMode=false,previousZones=null;
+const focusToggle=makeButton('Focus',()=>{if(!focusMode){previousZones=[stageShell.dataset.nav==='open',stageShell.dataset.context==='open'];focusMode=true;setNav(false);setContext(false)}else{focusMode=false;setNav(previousZones?.[0]||false);setContext(previousZones?.[1]||false)}focusToggle.setAttribute('aria-pressed',String(focusMode));focusToggle.textContent=focusMode?'Quitter focus':'Focus'});
+focusToggle.setAttribute('aria-pressed','false');
 const closeContext=makeButton('Fermer',()=>setContext(false));closeContext.setAttribute('aria-label','Fermer inspecteur');contextTitle.append(closeContext);
-function setNav(open){stageShell.dataset.nav=open?'open':'closed';navToggle.setAttribute('aria-expanded',String(open))}
-function setContext(open){stageShell.dataset.context=open?'open':'closed';ctxToggle.setAttribute('aria-expanded',String(open));if(open&&compactScreen.matches)setNav(false)}
+function setNav(open){stageShell.dataset.nav=open?'open':'closed';navToggle.setAttribute('aria-expanded',String(open));if(open&&focusMode)leaveFocus()}
+function setContext(open){stageShell.dataset.context=open?'open':'closed';ctxToggle.setAttribute('aria-expanded',String(open));if(open&&focusMode)leaveFocus();if(open&&compactScreen.matches)setNav(false)}
+function leaveFocus(){focusMode=false;focusToggle.setAttribute('aria-pressed','false');focusToggle.textContent='Focus'}
 setNav(!compactScreen.matches);setContext(false);
 const matchRecord=p=>records.find(r=>r.p===p);
 const ids=panels=>panels.map(matchRecord).filter(Boolean).map(r=>r.i);
@@ -403,7 +406,7 @@ function renderStudio(){
  stageEmpty.hidden=central.length>0;contextEmpty.hidden=side.length>0;
  stageTitle.textContent=group[1];current.textContent=group[1]+(studioSelected!==null?' · '+records[studioSelected].title:'');
  for(const [name,b] of navButtons)if(name===group[0])b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
- function paint(host,list,selected){host.replaceChildren();for(const r of list){const b=makeButton(r.title,()=>{focusPanel(r);(contextual.includes(r.i)?contextHost:stageHost).scrollTop=0});b.setAttribute('aria-pressed',String(r.i===selected));host.append(b)}}
+ function paint(host,list,selected){host.replaceChildren();for(const r of list){const b=makeButton(r.title,()=>{focusPanel(r);(contextual.includes(r.i)?contextHost:stageHost).scrollTop=0});b.setAttribute('aria-pressed',String(r.i===selected));b.draggable=true;b.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-omega-panel',String(r.i));e.dataTransfer.effectAllowed='move'});b.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('application/x-omega-panel'))e.preventDefault()});b.addEventListener('drop',e=>{e.preventDefault();const id=Number(e.dataTransfer.getData('application/x-omega-panel')),source=list.find(x=>x.i===id);if(!source||source===r||source.p.classList.contains('ow-floating'))return;const siblings=[...r.p.parentElement.children];if(siblings.indexOf(source.p)<siblings.indexOf(r.p))r.p.after(source.p);else r.p.before(source.p);renderStudio();hint.textContent='Onglet réorganisé.'});host.append(b)}}
  paint(viewTabs,central,studioSelected);paint(contextTabs,side,contextSelected);
 }
 function studioReveal(r){
@@ -461,10 +464,11 @@ function toggleFloat(r){
  focusPanel(r);const b=r.p.getBoundingClientRect();
  r.p.classList.add('ow-floating');position(r,b.left,b.top,Math.min(600,Math.max(320,b.width)),Math.min(520,Math.max(260,b.height)));raise(r);r.float.textContent='Ancrer';r.float.setAttribute('aria-pressed','true');hint.textContent=r.title+' détaché ; déplacez la fenêtre avec sa poignée.';
 }
-function closePanel(r){if(maximized===r)exitMax();dock(r);r.p.classList.add('ow-closed');openedTabs.delete(r.i);if(active===r.i)active=null;paintTabs();renderStudio();hint.textContent=r.title+' fermé. Réouverture depuis le menu.';menu.focus()}
+function closePanel(r){if(maximized===r)exitMax();dock(r);r.p.classList.add('ow-closed');openedTabs.delete(r.i);if(active===r.i)active=null;paintTabs();renderStudio();hint.textContent=r.title+' fermé. Réouverture depuis le menu.';layoutSummary.focus()}
 function reorder(r,delta){
  if(r.p.classList.contains('ow-floating'))dock(r);
- const peers=[...r.p.parentElement.children].filter(p=>records.some(a=>a.p===p)&&!p.hidden&&!p.classList.contains('ow-closed'));
+ const scope=contextual.includes(r.i)?contextual:(studioGroups.find(g=>g[0]===studioGroup)?.[2]||[]);
+ const peers=[...r.p.parentElement.children].filter(p=>records.some(a=>a.p===p&&scope.includes(a.i))&&!p.hidden&&!p.classList.contains('ow-closed'));
  const i=peers.indexOf(r.p),other=peers[i+delta];if(!other)return;
  if(delta<0)other.before(r.p);else other.after(r.p);
  renderStudio();hint.textContent=r.title+' déplacé dans sa zone.';
