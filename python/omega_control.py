@@ -194,6 +194,7 @@ class Handler(BaseHTTPRequestHandler):
                 audit=verify_database(self.server.store.path)
                 return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models']})
             if self.path=='/api/cache': return self.respond(200,self.server.compute_cache.status(self.server.autotune.snapshot()['profile']))
+            if self.path=='/api/energy': return self.respond(200,self.server.autotune.snapshot())
             if self.path=='/api/autotune': return self.respond(200,self.server.autotune.snapshot())
             if self.path=='/api/gpu': return self.respond(200,gpu_capabilities())
             if self.path=='/api/hardware': return self.respond(200,capabilities())
@@ -306,6 +307,9 @@ class Handler(BaseHTTPRequestHandler):
                 value,state=self.server.compute_cache.execute(p['plan'],self.server.autotune,budget=self.server.plan_budget,events=self.server.events)
                 self.server.store.save('plan',value)
                 return self.respond(200,dict(report=value,cache=state))
+            if self.path=='/api/energy/mode':
+                if not isinstance(p,dict) or set(p)!={'mode'}: raise ValueError('invalid energy request')
+                return self.respond(200,self.server.autotune.set_energy_mode(p['mode']))
             if self.path=='/api/plan/auto':
                 if not isinstance(p,dict) or set(p)!={'plan','mode'}: raise ValueError('invalid adaptive plan request')
                 value=self.server.autotune.execute(p['plan'],mode=p['mode'],budget=self.server.plan_budget,events=self.server.events)
