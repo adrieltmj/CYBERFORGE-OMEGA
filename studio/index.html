@@ -244,4 +244,99 @@ async function poll(){if(document.hidden||pending)return;pending=true;try{
 poll();setInterval(poll,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 })();
 </script>
+
+<style>
+.ow-toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;margin:8px 0 14px;background:#10232e;border:1px solid #345363;border-radius:8px;min-width:0}
+.ow-toolbar select{min-width:130px;max-width:100%;flex:1;color:inherit;background:#112833;border:1px solid #456575;padding:9px;border-radius:6px}
+.ow-toolbar button,.ow-tools button,.ow-dialog-tools button{font:600 12px system-ui;min-height:38px;padding:7px 9px;margin:0;white-space:normal}
+.ow-managed{position:relative;min-width:0!important;max-width:100%;align-self:start}
+.ow-managed.ow-sized{overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+.ow-tools{display:flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:0 0 10px;padding:4px 0;border-bottom:1px solid #31505f}
+.ow-managed.ow-closed{display:none!important}
+.ow-managed.ow-collapsed>:not(.ow-tools):not(h2):not(.head):not(.omega-live-head){display:none!important}
+.ow-managed.ow-collapsed{height:auto!important;min-height:0!important;overflow:hidden}
+.ow-managed.ow-maximized{position:fixed!important;inset:12px!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;z-index:2000!important;overflow:auto!important;background:#081923!important;box-shadow:0 0 0 100vmax #0009;transform:none!important}
+.ow-managed .ow-grip{touch-action:none;cursor:nwse-resize;min-width:44px;min-height:44px}
+.ow-managed.ow-maximized .ow-grip,.ow-managed.ow-collapsed .ow-grip{display:none}
+.ow-nav-note{font-size:11px;color:#a8bdc8;flex-basis:100%}
+.ow-dialog-tools{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+@media(max-width:700px){.ow-managed.ow-maximized{inset:4px!important}.ow-toolbar button,.ow-tools button,.ow-dialog-tools button{min-height:44px}.ow-toolbar{gap:5px}.ow-managed{width:100%!important}.ow-managed.ow-sized{max-height:85dvh}}
+@media(prefers-reduced-motion:reduce){.ow-managed{scroll-behavior:auto!important}}
+</style>
+<script>
+(()=>{
+'use strict';
+const lab=typeof sections!=='undefined'&&typeof groups!=='undefined';
+const main=document.querySelector('main');
+if(!main)return;
+const items=lab?[...sections,...main.querySelectorAll('.omega-live')]:[...main.querySelectorAll('.panel,.omega-live')].filter(p=>!p.matches('nav')&&!p.parentElement.closest('.panel,.omega-live'));
+const key='omega.workspace.v1.'+(lab?'lab':'cockpit');
+let sizes={};try{const raw=localStorage.getItem(key);if(raw&&raw.length<8192){const obj=JSON.parse(raw);if(obj&&typeof obj==='object'&&!Array.isArray(obj))sizes=obj}}catch{}
+const saved=()=>{try{localStorage.setItem(key,JSON.stringify(sizes))}catch{}};
+const toolbar=document.createElement('div');toolbar.className='ow-toolbar';toolbar.setAttribute('role','navigation');toolbar.setAttribute('aria-label','Gestion des panneaux');
+const makeButton=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;return b};
+const menu=document.createElement('select');menu.setAttribute('aria-label','Choisir un panneau');const hint=document.createElement('small');hint.className='ow-nav-note';hint.setAttribute('role','status');
+let active=null, historyStack=[], maximized=null, restoreFocus=null;
+const records=items.map((p,i)=>({p,i,title:p.querySelector('h2')?.textContent?.trim()|| (p.classList.contains('omega-live')?'Activité réelle et apprentissage':'Panneau '+(i+1))}));
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+function setSize(r,w,h,remember=true){
+ if(!Number.isFinite(w)||!Number.isFinite(h))return;
+ const width=clamp(Math.round(w),160,1800),height=clamp(Math.round(h),180,1200);
+ r.p.classList.add('ow-sized');r.p.style.width=width+'px';r.p.style.height=height+'px';
+ if(remember){sizes[r.i]={w:width,h:height};saved()}
+}
+function clearSize(r){r.p.style.removeProperty('width');r.p.style.removeProperty('height');r.p.classList.remove('ow-sized');delete sizes[r.i]}
+function exitMax(){if(!maximized)return;const r=maximized;r.p.classList.remove('ow-maximized');r.max.textContent='Agrandir';r.max.setAttribute('aria-pressed','false');maximized=null;if(restoreFocus?.isConnected)restoreFocus.focus();restoreFocus=null}
+function focusPanel(r,remember=true){
+ if(!r)return;if(maximized&&maximized!==r)exitMax();
+ if(remember&&active!==null&&active!==r.i)historyStack.push(active);
+ if(historyStack.length>64)historyStack.shift();
+ active=r.i;menu.value=String(r.i);
+ if(lab&&r.p.hidden){const group=groups.find(g=>g[2].includes(r.i));if(group){location.hash=group[0];showWorkspace(group[0])}}
+ r.p.classList.remove('ow-closed','ow-collapsed');r.collapse.textContent='Réduire';r.collapse.setAttribute('aria-expanded','true');
+ // Existing visibility preferences remain authoritative for optional views.
+ if(r.p.hidden||r.p.getClientRects().length===0){hint.textContent='Panneau masqué par les préférences : réactivez sa vue.';return}
+ r.p.scrollIntoView({block:'nearest',behavior:'auto'});r.p.focus({preventScroll:true});hint.textContent=r.title+' ouvert.';
+}
+function toggleMax(r){if(maximized===r){exitMax();return}exitMax();restoreFocus=document.activeElement;maximized=r;r.p.classList.remove('ow-collapsed');r.collapse.textContent='Réduire';r.collapse.setAttribute('aria-expanded','true');r.p.classList.add('ow-maximized');r.max.textContent='Restaurer';r.max.setAttribute('aria-pressed','true');r.max.focus();hint.textContent=r.title+' agrandi. Échap pour restaurer.'}
+for(const r of records){
+ const p=r.p;p.classList.add('ow-managed');if(!p.hasAttribute('tabindex'))p.tabIndex=-1;
+ const opt=document.createElement('option');opt.value=String(r.i);opt.textContent=r.title;menu.append(opt);
+ const tools=document.createElement('div');tools.className='ow-tools';tools.setAttribute('aria-label','Commandes : '+r.title);
+ r.collapse=makeButton('Réduire',()=>{if(maximized===r)exitMax();const collapsed=p.classList.toggle('ow-collapsed');r.collapse.textContent=collapsed?'Développer':'Réduire';r.collapse.setAttribute('aria-expanded',String(!collapsed));});
+ r.collapse.setAttribute('aria-expanded','true');
+ r.max=makeButton('Agrandir',()=>toggleMax(r));r.max.setAttribute('aria-pressed','false');
+ const reset=makeButton('Taille initiale',()=>{exitMax();clearSize(r);saved()});
+ const close=makeButton('Fermer',()=>{if(maximized===r)exitMax();p.classList.add('ow-closed');hint.textContent=r.title+' fermé. Réouverture depuis le menu.';menu.focus()});
+ const grip=makeButton('↔ ↕',()=>{});grip.className='ow-grip';grip.setAttribute('aria-label','Redimensionner '+r.title+' ; flèches pour largeur et hauteur');
+ let drag=null;
+ grip.addEventListener('pointerdown',e=>{if(e.button!==0||maximized===r)return;const b=p.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,w:b.width,h:b.height};grip.setPointerCapture(e.pointerId);e.preventDefault()});
+ grip.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;setSize(r,drag.w+e.clientX-drag.x,drag.h+e.clientY-drag.y,false)});
+ const end=e=>{if(!drag||drag.id!==e.pointerId)return;drag=null;const b=p.getBoundingClientRect();setSize(r,b.width,b.height)};
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(ev,end);
+ grip.addEventListener('keydown',e=>{const d={ArrowLeft:[-32,0],ArrowRight:[32,0],ArrowUp:[0,-32],ArrowDown:[0,32]}[e.key];if(!d)return;e.preventDefault();const b=p.getBoundingClientRect();setSize(r,b.width+d[0],b.height+d[1])});
+ tools.append(r.collapse,r.max,grip,reset,close);p.prepend(tools);
+ const size=sizes[r.i];if(size&&typeof size==='object')setSize(r,size.w,size.h,false);
+}
+const back=makeButton('← Retour',()=>{if(maximized){exitMax();return}if(historyStack.length){focusPanel(records[historyStack.pop()],false);return}if(lab){location.href='/';return}window.scrollTo({top:0,behavior:'auto'});hint.textContent='Retour à la commande.'});
+const open=makeButton('Ouvrir',()=>focusPanel(records[Number(menu.value)]));
+menu.addEventListener('change',()=>focusPanel(records[Number(menu.value)]));
+const resetAll=makeButton('Réinitialiser la disposition',()=>{exitMax();for(const r of records){r.p.classList.remove('ow-closed','ow-collapsed');r.collapse.textContent='Réduire';r.collapse.setAttribute('aria-expanded','true');clearSize(r)}sizes={};saved();hint.textContent='Disposition restaurée.'});
+toolbar.append(back,menu,open,resetAll,hint);
+const header=main.querySelector('header');if(header)header.after(toolbar);else main.prepend(toolbar);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&maximized){e.preventDefault();exitMax()}});
+window.addEventListener('hashchange',()=>{if(maximized)exitMax()});
+if(!lab&&typeof work==='function'){
+ document.addEventListener('click',e=>{const target=e.target.closest('button[data-module]');if(target&&main.contains(target))work()});
+ const dialog=document.getElementById('dialog');
+ if(dialog){
+  const controls=document.createElement('div');controls.className='ow-dialog-tools';
+  const size=(dw,dh)=>{const b=dialog.getBoundingClientRect();dialog.style.width=clamp(b.width+dw,Math.min(300,innerWidth-20),Math.max(300,innerWidth-20))+'px';dialog.style.height=clamp(b.height+dh,Math.min(220,innerHeight-20),Math.max(220,innerHeight-20))+'px';dialog.style.maxWidth='calc(100vw - 20px)';dialog.style.maxHeight='calc(100dvh - 20px)'};
+  controls.append(makeButton('← Modules',()=>document.getElementById('directory').click()),makeButton('Plus large',()=>size(80,0)),makeButton('Plus étroit',()=>size(-80,0)),makeButton('Plus haut',()=>size(0,80)),makeButton('Moins haut',()=>size(0,-80)),makeButton('Taille initiale',()=>{for(const k of ['width','height','max-width','max-height'])dialog.style.removeProperty(k)}));
+  dialog.querySelector('.dialog-head')?.after(controls);
+ }
+}
+hint.textContent='Choisissez un panneau. Glissez la poignée ↔ ↕ ou utilisez les flèches du clavier. Les tailles sont mémorisées localement.';
+})();
+</script>
 </body></html>
