@@ -1,5 +1,6 @@
 """Bounded, process-local observations of registered scientific calculations."""
 from collections import deque
+import math
 from contextlib import contextmanager
 from threading import Lock
 from time import monotonic
@@ -12,6 +13,8 @@ class EventJournal:
     def __init__(self):
         self._events = deque(maxlen=self.CAPACITY)
         self._lock = Lock()
+        self._training = deque(maxlen=self.CAPACITY)
+        self._training_sequence = 0
         self._flows = deque(maxlen=self.CAPACITY)
         self._flow_sequence = 0
         self._sequence = 0
@@ -64,10 +67,22 @@ class EventJournal:
                 shape=shape,status=status,elements=elements,
                 elapsed_ms=round((monotonic()-self._started)*1000,3)))
 
+    def training_epoch(self,run,index,epoch,total,loss):
+        if (type(epoch) is not int or type(total) is not int or not 1<=epoch<=total<=300
+                or type(index) is not int or not 1<=index<=16
+                or not math.isfinite(loss) or loss<0):
+            raise ValueError('invalid training observation')
+        with self._lock:
+            self._training_sequence+=1
+            self._training.append(dict(sequence=self._training_sequence,run=run,index=index,
+                epoch=epoch,total=total,loss=loss,elapsed_ms=round((monotonic()-self._started)*1000,3)))
+
     def snapshot(self):
         with self._lock:
             return dict(schema=1, capacity=self.CAPACITY,
                         dropped=self._sequence-len(self._events),
                         events=[dict(event) for event in self._events],
                         flows=[dict(flow) for flow in self._flows],
-                        flow_dropped=self._flow_sequence-len(self._flows))
+                        flow_dropped=self._flow_sequence-len(self._flows),
+                        training=[dict(t) for t in self._training],
+                        training_dropped=self._training_sequence-len(self._training))
