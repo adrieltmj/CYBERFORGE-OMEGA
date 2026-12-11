@@ -20,7 +20,7 @@ PLAN=[
 class AutoTuneTests(unittest.TestCase):
     def make_tuner(self,host=None,sensors=None):
         self.now=0
-        self.sensor=Mock();self.sensor.sample.return_value=sensors or {}
+        self.sensor=Mock();self.sensor.sample.return_value=sensors if sensors is not None else {'cpu_soc_temperature_c':45}
         self.host=Mock(return_value=host or hardware())
         return AutoTuner(self.sensor,self.host,lambda:self.now)
 
@@ -45,6 +45,8 @@ class AutoTuneTests(unittest.TestCase):
         self.assertEqual(self.tick(tuner)['profile'],'eco')
         self.assertEqual(tuner.snapshot()['limits']['workers'],1)
         self.sensor.sample.return_value={'cpu_soc_temperature_c':60}
+        self.assertEqual(self.tick(tuner)['profile'],'eco')
+        self.assertEqual(self.tick(tuner)['profile'],'eco')
         self.assertEqual(self.tick(tuner)['profile'],'eco')
         self.assertEqual(self.tick(tuner)['profile'],'eco')
         self.assertEqual(self.tick(tuner)['profile'],'balanced')
