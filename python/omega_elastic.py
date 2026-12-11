@@ -67,6 +67,13 @@ def inspect_source(stream):
     return dict(sha256=digest.hexdigest(),plans=count,bytes=stream.tell())
 
 
+def _pressure(tune):
+    s=tune.get('sensors',{})
+    temp=s.get('cpu_soc_temperature_c');battery=s.get('battery_percent')
+    return ('critical_memory' in tune['reasons'] or (type(temp) in (int,float) and temp>=82)
+            or (type(battery) in (int,float) and battery<=10))
+
+
 def _disk_ok(path):
     return shutil.disk_usage(path.parent).free>=MIN_DISK
 
@@ -129,15 +136,17 @@ class Campaign:
             # Read the source before computing. Keep the same descriptor and
             # require immutable input while the job is in progress.
             original=source.stat();info=inspect_source(stream)
-            with db:
-                db.execute('BEGIN IMMEDIATE')
-                state=self._prepare(db,info);self._verify_prefix(db,stream,state)
             def unchanged():
                 now=source.stat()
                 return (now.st_dev,now.st_ino,now.st_size,now.st_mtime_ns)==(original.st_dev,original.st_ino,original.st_size,original.st_mtime_ns)
+            if not unchanged(): raise ValueError('source changed during inspection')
+            with db:
+                db.execute('BEGIN IMMEDIATE')
+                state=self._prepare(db,info);self._verify_prefix(db,stream,state)
+                if not unchanged(): raise ValueError('source changed during checkpoint validation')
             while done<max_plans and clock()-started<max_seconds:
                 tune=self.tuner.snapshot()
-                if 'critical_memory' in tune['reasons'] or not _disk_ok(self.path):
+                if _pressure(tune) or not _disk_ok(self.path):
                     reason='resource_pressure';break
                 size=SLICE[tune['profile']]
                 for _ in range(min(size,max_plans-done)):
@@ -146,7 +155,7 @@ class Campaign:
                     if not _disk_ok(self.path):
                         return dict(**self.status(),processed=done,reason='resource_pressure')
                     tune=self.tuner.snapshot()
-                    if 'critical_memory' in tune['reasons']:
+                    if _pressure(tune):
                         return dict(**self.status(),processed=done,reason='resource_pressure')
                     with db:
                         db.execute('BEGIN IMMEDIATE')
