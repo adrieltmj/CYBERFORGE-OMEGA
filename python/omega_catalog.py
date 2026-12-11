@@ -14,6 +14,10 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'rational_polynomial': {'left':['1/3','2','1'],'action':'derivative'},
+    'rational_interpolate': {'points':[['0','1'],['1','3'],['2','7']]},
+    'rational_linear_system': {'matrix':[['2','1'],['1','3']],'rhs':['1','1']},
+    'decimal_sqrt': {'value':'2','precision':80},
     'signal_spectrum': {'samples':[0,1,0,-1,0,1,0,-1],'sample_rate':8},
     'signal_generate': {'frequencies':[4,8],'amplitudes':[1,.5],'sample_rate':64,'count':64},
     'signal_convolve': {'samples':[1,2,3],'kernel':[1,1]},
@@ -67,7 +71,7 @@ def editor_type(value):
     if type(value) in (int,float): return 'number'
     if isinstance(value,str): return 'text'
     if isinstance(value,list):
-        if value and all(isinstance(row,list) for row in value): return 'matrix'
+        if value and all(isinstance(row,list) and all(type(cell) in (int,float) for cell in row) for row in value): return 'matrix'
         if all(type(cell) in (int,float) for cell in value): return 'vector'
     return 'json'
 
