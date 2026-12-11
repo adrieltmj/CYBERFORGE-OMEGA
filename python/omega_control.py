@@ -54,6 +54,7 @@ STUDIO = Path(__file__).resolve().parents[1] / 'studio'
 from omega_version import PRODUCT_VERSION as RELEASE
 from omega_logos import capabilities as logos_capabilities,preview_proposal,ask as logos_ask
 from omega_scale import estimate_scale
+from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -366,6 +367,20 @@ class Handler(BaseHTTPRequestHandler):
                 result = estimate_validated(plan, self.server.plan_budget)
                 result.update(input_bytes=len(canonical(plan).encode()), process_rss_bytes=resident_bytes())
                 return self.respond(200,result)
+            if self.path=='/api/logos/problem/prepare':
+                if not isinstance(p,dict) or set(p)!={'objective','modules'}:
+                    raise ValueError('invalid problem prompt')
+                return self.respond(200,prepare_prompt(**p))
+            if self.path=='/api/logos/problem/compare':
+                if not isinstance(p,dict) or set(p)!={'problem'}:
+                    raise ValueError('invalid problem comparison')
+                return self.respond(200,compare_problem(p['problem'],self.server.plan_budget))
+            if self.path=='/api/logos/problem/review':
+                if not isinstance(p,dict) or set(p)!={'problem','reports'} or not isinstance(p['reports'],dict) or not 2<=len(p['reports'])<=4:
+                    raise ValueError('invalid problem review')
+                check_admission(self.server.autotune.snapshot())
+                reports={key:retained_report(self.server.store,sha) for key,sha in p['reports'].items()}
+                return self.respond(200,review_problem(p['problem'],reports,self.server.plan_budget))
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
