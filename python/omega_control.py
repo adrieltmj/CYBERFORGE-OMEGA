@@ -32,11 +32,12 @@ from omega_atlas import analyze_plan
 from omega_backup import verify_database
 from omega_atlas_workers import WorkerRegistry
 from omega_atlas_balance import balance_registered
+from omega_atlas_recovery import RecoveryRegistry
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.97.5"
+RELEASE = "0.97.6"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -173,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200,dict(version=RELEASE,backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
             if self.path=='/api/audit':
                 audit=verify_database(self.server.store.path)
-                return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models'],'tables':audit['tables'],'dataset_versions':audit['dataset_versions'],'datasets':audit['datasets'],'workers':audit['workers']})
+                return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models'],'tables':audit['tables'],'dataset_versions':audit['dataset_versions'],'datasets':audit['datasets'],'workers':audit['workers'],'recovery_jobs':audit['recovery_jobs']})
             if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/tables': return self.respond(200,self.server.tables.list())
@@ -184,6 +185,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/ai/capabilities': return self.respond(200,ai_capabilities())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/workers': return self.respond(200,self.server.workers.list())
+            if self.path=='/api/recovery': return self.respond(200,self.server.recovery.list())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
             if self.path in ('/api/history','/api/plans'):
                 return self.respond(200,self.server.store.history('mission' if self.path=='/api/history' else 'plan'))
@@ -260,6 +262,18 @@ class Handler(BaseHTTPRequestHandler):
                 result['admissible'] = result['credit_admissible'] and result['report_admissible']
                 return self.respond(200,result)
             if self.path=='/api/plan/analyze': return self.respond(200,analyze_plan(p))
+            if self.path=='/api/recovery/create':
+                if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.recovery.create(p['plan']))
+            if self.path=='/api/recovery/load':
+                if not isinstance(p,dict) or set(p)!={'id'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.recovery.load(p['id']))
+            if self.path=='/api/recovery/advance':
+                if not isinstance(p,dict) or set(p)!={'id','expected_sha256'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.recovery.advance(**p))
+            if self.path=='/api/recovery/remove':
+                if not isinstance(p,dict) or set(p)!={'id','expected_sha256','confirm'} or p['confirm'] is not True: raise ValueError('confirmation required')
+                return self.respond(200,self.server.recovery.remove(p['id'],p['expected_sha256']))
             if self.path=='/api/workers/balance':
                 if (not isinstance(p,dict) or not {'jobs','used_credits'}<=set(p)
                         or not set(p)<={'jobs','used_credits','aging_interval'}): raise ValueError('invalid request')
@@ -307,8 +321,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
-    store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); tables=TableRegistry(store); governance=DatasetGovernance(store); workers=WorkerRegistry(store)
-    server=LocalHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.tables=tables; server.governance=governance; server.workers=workers; server.events=EventJournal(); server.plan_budget=plan_budget
+    store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); tables=TableRegistry(store); governance=DatasetGovernance(store); workers=WorkerRegistry(store); recovery=RecoveryRegistry(store,budget=plan_budget)
+    server=LocalHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.tables=tables; server.governance=governance; server.workers=workers; server.recovery=recovery; server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 

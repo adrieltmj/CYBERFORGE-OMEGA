@@ -125,7 +125,7 @@ SERVICES = {
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict', 'GET /api/ai/capabilities'],
     'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove', 'GET /api/tables', 'POST /api/tables/pin', 'POST /api/tables/load', 'POST /api/tables/search', 'POST /api/tables/remove', 'GET /api/datasets', 'POST /api/datasets/publish', 'POST /api/datasets/history'],
-    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'GET /api/workers', 'POST /api/workers/register', 'POST /api/workers/refresh', 'POST /api/workers/remove', 'POST /api/workers/balance'],
+    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'GET /api/workers', 'POST /api/workers/register', 'POST /api/workers/refresh', 'POST /api/workers/remove', 'POST /api/workers/balance', 'GET /api/recovery', 'POST /api/recovery/create', 'POST /api/recovery/load', 'POST /api/recovery/advance', 'POST /api/recovery/remove'],
     'ORACLE': ['POST /api/calculate (ORACLE)'],
     'DAEDALUS': ['POST /api/calculate (DAEDALUS)'],
     'AEGIS': ['Loopback and same-origin request checks (internal)'],
