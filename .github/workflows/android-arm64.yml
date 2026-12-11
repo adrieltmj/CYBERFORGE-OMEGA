@@ -1,0 +1,72 @@
+name: Android ARM64 cross-build
+on:
+  push:
+    branches:
+      - validation/omega-android-arm64
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure Android NDK and Rust target
+        shell: bash
+        run: |
+          set -euo pipefail
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [[ ! -d "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin" ]]; then
+            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            test -n "$sdk"
+            ndk="$(find "$sdk/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          fi
+          bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$bin/aarch64-linux-android26-clang"
+          test -x "$bin/llvm-readelf"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$bin/aarch64-linux-android26-clang" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_BIN=$bin" >> "$GITHUB_ENV"
+          echo "OMEGA_NDK_DIR=$ndk" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android
+          rustc --version
+          cargo --version
+          "$bin/aarch64-linux-android26-clang" --version
+      - name: Cross-compile tests (not executed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f Cargo.lock ]]; then cargo generate-lockfile --offline; fi
+          cargo test --locked --offline --workspace --all-targets --target aarch64-linux-android --no-run
+      - name: Compile Android ARM64 release
+        run: cargo build --locked --offline --workspace --release --target aarch64-linux-android
+      - name: Verify Android executable and package evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary=target/aarch64-linux-android/release/cyberforge-omega
+          test -s "$binary"
+          mkdir -p android-dist
+          cp "$binary" android-dist/cyberforge-omega
+          "$ANDROID_NDK_BIN/llvm-readelf" -h -l "$binary" | tee android-dist/elf-info.txt
+          grep -Eq 'Machine:.*AArch64' android-dist/elf-info.txt
+          grep -Eq 'Type:.*DYN' android-dist/elf-info.txt
+          grep -Fq '/system/bin/linker64' android-dist/elf-info.txt
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "target=aarch64-linux-android"
+            echo "min_android_api=26"
+            echo "runtime_tests=not_executed"
+            rustc --version
+            cargo --version
+            cat "$OMEGA_NDK_DIR/source.properties"
+          } > android-dist/build-info.txt
+          (cd android-dist && sha256sum cyberforge-omega > SHA256SUMS)
+      - name: Upload cross-built Android CLI
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-android-arm64-api26
+          path: android-dist/
+          if-no-files-found: error
