@@ -1,4 +1,4 @@
-"""Shared, browser-local preferences for the seven professional workspaces."""
+"""Shared, browser-local preferences for the professional workspaces."""
 from pathlib import Path
 
 PROFESSIONAL_PAGES = {
@@ -9,6 +9,7 @@ PROFESSIONAL_PAGES = {
     '/ai-studio':'ai-studio.html',
     '/simulation-studio':'simulation-studio.html',
     '/resources-studio':'resources-studio.html',
+    '/exports':'exports.html',
 }
 
 STYLE = """<style id="omega-preference-style">
@@ -54,7 +55,7 @@ PANEL = """<section class="omega-prefs" aria-label="Préférences du studio">
 </div><button type="button" id="omega-pref-reset">Réinitialiser les préférences</button>
 <p id="omega-pref-status" role="status" aria-live="polite"></p>
 <p>Raccourci Alt + Maj + P : ouvrir ou fermer les préférences. Les réglages sont propres à ce navigateur et à l’adresse du serveur.</p>
-<nav aria-label="Accès rapide aux espaces professionnels"><a href="/studio">Accueil</a><a href="/projects">Projets</a><a href="/editor">Éditeur</a><a href="/visualization">Résultats</a><a href="/ai-studio">IA</a><a href="/simulation-studio">COSMOS</a><a href="/resources-studio">ATLAS</a></nav>
+<nav aria-label="Accès rapide aux espaces professionnels"><a href="/studio">Accueil</a><a href="/projects">Projets</a><a href="/editor">Éditeur</a><a href="/visualization">Résultats</a><a href="/ai-studio">IA</a><a href="/simulation-studio">COSMOS</a><a href="/resources-studio">ATLAS</a><a href="/exports">Exports</a></nav>
 </details></section>
 <script id="omega-preference-script">
 (()=>{

@@ -40,12 +40,13 @@ from omega_studio_ai import prepare_ai_plan
 from omega_studio_simulation import prepare_simulation_plan, trajectory_view
 from omega_studio_resources import resource_preview
 from omega_studio_preferences import PROFESSIONAL_PAGES, render_professional_page
+from omega_studio_exports import export_experiment, verify_bundle
 from omega_simulation_contract import simulation_capabilities
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.98.8"
+RELEASE = "0.98.9"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -295,6 +296,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/editor/compile':
                 if not isinstance(p,dict) or set(p)!={'nodes'}: raise ValueError('invalid request')
                 return self.respond(200,compile_experiment(p['nodes'],budget=self.server.plan_budget))
+            if self.path=='/api/exports/experiment':
+                if not isinstance(p,dict) or set(p)!={'project','experiment','revision','report_sha256s'}: raise ValueError('invalid request')
+                return self.respond(200,export_experiment(self.server.store,studio_release=RELEASE,**p))
+            if self.path=='/api/exports/verify':
+                if not isinstance(p,dict) or set(p)!={'text'}: raise ValueError('invalid request')
+                return self.respond(200,verify_bundle(p['text']))
             if self.path=='/api/projects/save':
                 if not isinstance(p,dict) or set(p)!={'project','experiment','title','plan','expected_head'}: raise ValueError('invalid request')
                 return self.respond(200,self.server.projects.save(**p))

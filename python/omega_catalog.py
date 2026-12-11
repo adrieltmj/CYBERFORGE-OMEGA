@@ -133,7 +133,7 @@ SERVICES = {
     'AEGIS': ['Loopback and same-origin request checks (internal)'],
     'SPECTRE': ['POST /api/calculate (SPECTRE)'],
     'MIRAGE': ['POST /api/calculate (MIRAGE)'],
-    'STUDIO': ['GET /', 'GET /workbench', 'GET /studio', 'GET /projects', 'GET /api/projects', 'POST /api/projects/save', 'POST /api/projects/history', 'POST /api/projects/load', 'GET /editor', 'POST /api/editor/compile', 'GET /visualization', 'GET /api/visualization', 'POST /api/visualization/data', 'GET /ai-studio', 'POST /api/ai-studio/run', 'GET /simulation-studio', 'GET /api/simulation-studio/capabilities', 'POST /api/simulation-studio/run', 'GET /resources-studio', 'POST /api/resources-studio/preview'],
+    'STUDIO': ['GET /', 'GET /workbench', 'GET /studio', 'GET /projects', 'GET /api/projects', 'POST /api/projects/save', 'POST /api/projects/history', 'POST /api/projects/load', 'GET /editor', 'POST /api/editor/compile', 'GET /visualization', 'GET /api/visualization', 'POST /api/visualization/data', 'GET /ai-studio', 'POST /api/ai-studio/run', 'GET /simulation-studio', 'GET /api/simulation-studio/capabilities', 'POST /api/simulation-studio/run', 'GET /resources-studio', 'POST /api/resources-studio/preview', 'GET /exports', 'POST /api/exports/experiment', 'POST /api/exports/verify'],
 }
 
 
