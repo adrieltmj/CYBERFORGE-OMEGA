@@ -89,6 +89,8 @@ def main():
         with (create_server(0,db) if a.port==0 else open_server(a.port,db,True)) as server:
             url=f'http://127.0.0.1:{server.server_port}'
             print('OMEGA Studio : '+url,flush=True)
+            tune=server.autotune.snapshot()
+            print(f"Auto-réglage : {tune['profile']} · {tune['limits']['workers']} processus CPU maximum (auto)",flush=True)
             if not a.no_browser: threading.Thread(target=webbrowser.open,args=(url,),daemon=True).start()
             server.serve_forever()
     except KeyboardInterrupt: return 0
