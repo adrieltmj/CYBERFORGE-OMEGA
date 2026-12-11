@@ -59,6 +59,7 @@ from omega_neural_hardware import preview_adaptive,run_adaptive
 from omega_neural_dataset import DatasetStore,prepare_dataset,training_spec
 from omega_neural_transformer import prepare as transformer_preview,train as transformer_train,predict as transformer_predict
 from omega_neural_language import prepare_language,train_language,generate as language_generate,test_language
+from omega_neural_checkpoint import CheckpointStore,preview as checkpoint_preview,summary as checkpoint_summary
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -636,6 +637,18 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path.startswith('/api/neural/checkpoint/'):
+                routes={'preview':({'spec','accumulation'},checkpoint_preview),
+                        'start':({'spec','accumulation','training_sha256','confirm'},self.server.checkpoints.start),
+                        'run':({'key','expected_sha256','max_steps','confirm'},lambda **v:self.server.checkpoints.run(self.server.autotune,**v)),
+                        'history':(set(),self.server.checkpoints.history),
+                        'read':({'key'},lambda key:checkpoint_summary(self.server.checkpoints.get(key))),
+                        'export':({'key','confirm'},self.server.checkpoints.export),
+                        'evaluate':({'key','confirm'},lambda **v:self.server.checkpoints.evaluate(self.server.autotune,**v)),
+                        'remove':({'key','expected_sha256','confirm'},self.server.checkpoints.remove)}
+                route=routes.get(self.path.rsplit('/',1)[-1])
+                if route is None or not isinstance(p,dict) or set(p)!=route[0]:raise ValueError('invalid checkpoint request')
+                return self.respond(200,route[1](**p))
             if self.path=='/api/neural/language/preview':
                 if not isinstance(p,dict) or set(p)!={'key','settings'}:raise ValueError('invalid language preview')
                 return self.respond(200,prepare_language(self.server.datasets.get(p['key']),p['settings']))
@@ -858,7 +871,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.checkpoints=CheckpointStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
