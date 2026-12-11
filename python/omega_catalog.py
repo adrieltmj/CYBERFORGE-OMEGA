@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'ai_dataset_audit': {'train_rows': [[1],[2]], 'train_targets': [1,2], 'test_rows': [[3]], 'test_targets': [3]},
     'binomial_probability': {'trials': 10, 'successes': 5, 'probability': 0.5},
     'poisson_probability': {'rate': 2, 'count': 0},
     'normal_mean_interval': {'values': [8,10,12,10], 'known_sigma': 2},
@@ -79,7 +80,7 @@ SERVICES = {
     'TITAN': ['POST /api/benchmark', 'GET /api/benchmarks', 'GET /api/hardware', 'POST /api/backend-comparison'],
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
-    'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict'],
+    'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict', 'GET /api/ai/capabilities'],
     'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove'],
     'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze'],
     'ORACLE': ['POST /api/calculate (ORACLE)'],

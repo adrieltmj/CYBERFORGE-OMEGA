@@ -33,6 +33,7 @@ from omega_simulation import logistic_growth, monte_carlo_integral
 from omega_ridge import ridge_evaluate
 from omega_scaled_ridge import scaled_ridge_evaluate
 from omega_model_selection import ridge_select
+from omega_ai_contract import ai_dataset_audit
 from omega_solver import adaptive_integral, polynomial_minimize
 from omega_research import research_compare
 from omega_knowledge_search import knowledge_search
@@ -45,6 +46,7 @@ _DECLARATIONS = (
     ('polynomial', 'NEWTON', polynomial, 2),
     ('oscillator', 'COSMOS', oscillator, 4),
     ('metrics', 'PROMETHEUS', metrics, 1),
+    ('ai_dataset_audit', 'PROMETHEUS', ai_dataset_audit, 4),
     ('matrix_product', 'TITAN', matrix_product, 3),
     ('linear_system', 'NEWTON', linear_system, 4),
     ('linear_system_many', 'NEWTON', linear_system_many, 8),

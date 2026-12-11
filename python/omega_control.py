@@ -22,6 +22,7 @@ from omega_observability import summarize_events
 from omega_updates import check_update
 from omega_benchmark import benchmark
 from omega_catalog import catalog
+from omega_ai_contract import ai_capabilities
 from omega_knowledge import search_reports, predict_saved
 from omega_registry import ModelRegistry
 from omega_titan import capabilities, compare_backends
@@ -31,7 +32,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.93.10"
+RELEASE = "0.94.1"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -174,6 +175,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
             if self.path=='/api/events/summary': return self.respond(200,summarize_events(self.server.events.snapshot()))
             if self.path=='/api/catalog': return self.respond(200,catalog())
+            if self.path=='/api/ai/capabilities': return self.respond(200,ai_capabilities())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
             if self.path in ('/api/history','/api/plans'):
