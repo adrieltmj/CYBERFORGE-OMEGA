@@ -6,6 +6,13 @@ from omega_operations import OPERATIONS, bind_parameters
 from omega_resources import MAX_CREDITS, enforce_budget
 from omega_exchange import validate_reference, resolve_reference
 from omega_deep_eval import _dense_evaluate
+from omega_cosmos import _heat_grid, _wave_line
+from omega_science_plus import _heat_diffusion
+from omega_numerics import _damped_oscillator
+from omega_primitives import _oscillator
+
+_PHYSICS_OBSERVERS = {'heat_grid':_heat_grid,'wave_line':_wave_line,
+    'heat_diffusion':_heat_diffusion,'oscillator':_oscillator,'damped_oscillator':_damped_oscillator}
 
 VERSION = '0.47.0'
 
@@ -74,6 +81,10 @@ def _run_validated_plan(plan, events=None, run=None):
             if events is not None and item['operation']=='dense_evaluate':
                 result=_dense_evaluate(**params,progress=lambda epoch,total,loss:
                     events.training_epoch(run,index,epoch,total,loss))
+            elif events is not None and item['operation'] in _PHYSICS_OBSERVERS:
+                operation=item['operation']
+                result=_PHYSICS_OBSERVERS[operation](**params,progress=lambda step,total,values:
+                    events.physics_frame(run,index,operation,step,total,values))
             else:
                 result=func(**params)
             canonical(result)
