@@ -83,11 +83,12 @@ def validate(root=ROOT, python_only=False):
     rows.append(run_step('python_tests',[sys.executable,'-m','unittest','discover','-s','python','-p','test_*.py','-v'],900,root))
     rows.append(run_step('validator_tests',[sys.executable,'-m','unittest','discover','-s','tools','-p','test_validate_platform.py','-v'],60,root))
     source_after = source_revision(root)
+    source_unchanged=(source_before==source_after and isinstance(source_before.get('commit'),str) and len(source_before['commit'])==40 and source_before.get('tracked_dirty') is False)
     passed = all(row['status']=='passed' for row in rows)
     return dict(schema=1, source_before=source_before, source_after=source_after, scope='python_only' if python_only else 'local_native_and_python',
                 system=platform.system(), machine=platform.machine(), python=platform.python_version(),
                 steps=rows, artifact=artifact, passed=passed,
-                full_local_gate_passed=passed and not python_only and artifact is not None)
+                full_local_gate_passed=passed and not python_only and artifact is not None and source_unchanged)
 
 
 def main():

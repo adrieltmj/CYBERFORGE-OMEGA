@@ -44,6 +44,9 @@ from omega_creation import skills_catalog, design_goal
 from omega_scientific_assistant import (diagnose_goal,compare_designs,review_design,
                                          retained_report,ScientificMemory)
 from omega_backup import verify_database
+from omega_aegis import allowed_headers,read_payload
+from omega_diagnostics import diagnostics
+from omega_cpu_policy import AdmissionPaused
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
 
@@ -158,14 +161,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def respond(self, status, body, html=False):
         data=body if html else json.dumps(body,ensure_ascii=False,allow_nan=False).encode()
+        self.close_connection=True
         self.send_response(status)
-        for key,value in {'Content-Type':('text/html' if html else 'application/json')+'; charset=utf-8','Content-Length':str(len(data)),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}.items():
+        for key,value in {'Connection':'close','Referrer-Policy':'no-referrer','Content-Type':('text/html' if html else 'application/json')+'; charset=utf-8','Content-Length':str(len(data)),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}.items():
             self.send_header(key,value)
         self.end_headers(); self.wfile.write(data)
 
     def allowed(self, post=False):
-        host=f'127.0.0.1:{self.server.server_port}'; origin=self.headers.get('Origin')
-        return self.headers.get('Host')==host and origin in (('http://'+host,) if post else (None,'http://'+host)) and self.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site')
+        return allowed_headers(self.headers,self.server.server_port,post)
 
     def do_GET(self):
         if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
@@ -214,6 +217,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
             if self.path=='/api/catalog': return self.respond(200,catalog())
             if self.path=='/api/integration': return self.respond(200,integration_contract(self.server.autotune.snapshot(),self.server.plan_budget))
+            if self.path=='/api/diagnostics': return self.respond(200,diagnostics(self.server.store,STUDIO,self.server.autotune.snapshot()))
             if self.path=='/api/creation/skills': return self.respond(200,skills_catalog())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
@@ -224,24 +228,25 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
+        try:
+            p=read_payload(self.headers,self.rfile,self.connection,MAX_BODY)
+        except TimeoutError:
+            return self.respond(408,{'error':'Délai de réception dépassé'})
+        except (ValueError,TypeError,ArithmeticError,RecursionError,UnicodeError):
+            return self.respond(400,{'error':'Requête JSON invalide'})
+        except OSError:
+            self.close_connection=True
+            return
         if not self.server.operation_lock.acquire(timeout=.1):
             return self.respond(503,{'error':'Moteur occupé'})
         try:
-            return self._post_serial()
+            return self._post_serial(p)
         finally:
             self.server.operation_lock.release()
 
-    def _post_serial(self):
+    def _post_serial(self,p):
         if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
         try:
-            lengths=self.headers.get_all('Content-Length',[])
-            if len(lengths)!=1 or self.headers.get('Transfer-Encoding') is not None:
-                raise ValueError('invalid body framing')
-            n=int(lengths[0])
-            if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
-            raw=self.rfile.read(n)
-            if len(raw)!=n: raise ValueError('incomplete body')
-            p=json.loads(raw,object_pairs_hook=unique_object,parse_constant=reject_constant)
             if self.path=='/api/extensions/create':
                 if not isinstance(p,dict) or set(p)!={'name','version','plan'}: raise ValueError('invalid recipe request')
                 return self.respond(200,create_recipe(**p))
@@ -427,6 +432,7 @@ class Handler(BaseHTTPRequestHandler):
                 r=dict(date=datetime.now(timezone.utc).isoformat(),backend='python',results=[dict(module=i['module'],result=calculate(i['module'],i['input'])) for i in p])
                 return self.respond(200,self.server.store.save('mission',r))
             self.respond(404,{'error':'Route inconnue'})
+        except AdmissionPaused: self.respond(503,{'error':'Calcul suspendu par la politique de ressources','retryable':True})
         except PlanBudgetError: self.respond(400,{'error':'Budget de crédits du plan dépassé'})
         except (ValueError,TypeError,ArithmeticError,RecursionError): self.respond(400,{'error':'Paramètres ou budget invalides'})
         except sqlite3.Error: self.respond(500,{'error':'Stockage indisponible'})

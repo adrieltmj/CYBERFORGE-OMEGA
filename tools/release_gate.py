@@ -34,7 +34,7 @@ def verify(report, binary, commit):
         raise ValueError('missing platform identity')
     binary = Path(binary)
     expected_name = 'cyberforge-omega.exe' if report['system'] == 'Windows' else 'cyberforge-omega'
-    if binary.name != expected_name or not binary.is_file():
+    if binary.name != expected_name or not binary.is_file() or binary.is_symlink():
         raise ValueError('missing or incorrectly named artifact')
     h = hashlib.sha256()
     size = 0
@@ -56,7 +56,9 @@ def main():
     args = parser.parse_args()
     try:
         with args.report.open(encoding='utf-8') as stream:
-            result = verify(json.load(stream), args.binary, args.commit)
+            raw=stream.read(262145)
+            if len(raw)>262144: raise ValueError('validation report too large')
+            result = verify(json.loads(raw), args.binary, args.commit)
     except (ValueError, OSError, TypeError) as exc:
         parser.exit(1, 'Release evidence rejected: '+str(exc)+'\n')
     print(json.dumps(result, indent=2, allow_nan=False))
