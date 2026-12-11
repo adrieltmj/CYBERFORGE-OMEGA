@@ -45,6 +45,7 @@ REQUIRED = {
     'omega_tree_ml.py': {'tree_classify': 'function', 'forest_classify': 'function'},
     'omega_dense_control.py': {'dense_train_controlled': 'function'},
     'omega_training_backend.py': {'dense_train_backend': 'function'},
+    'omega_continual.py': {'dense_continual_update': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
