@@ -70,6 +70,7 @@ REQUIRED = {
     'omega_table_stream.py': {'stream_window_update': 'function'},
     'omega_table_parallel.py': {'table_parallel_aggregate': 'function'},
     'omega_athena_check.py': {'audit_athena': 'function', 'references': 'function'},
+    'omega_atlas_contract.py': {'atlas_job_manifest': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
