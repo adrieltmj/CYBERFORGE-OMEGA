@@ -4,6 +4,8 @@ import math
 
 # Source-level descriptions of the existing solvers, not hardware probes.
 SOLVER_CONTRACTS = {
+    'advection_diffusion_1d': {'method':'finite_volume_upwind_diffusion','units':'SI_transport','max_steps':2048,'max_samples':64,'shape_limits':[3,128],'boundary':'periodic','diagnostic':'max_absolute_integral_drift','step_rule':'abs(speed)*dt/dx+2*nu*dt/dx^2<=1'},
+    'viscous_burgers_1d': {'method':'finite_volume_godunov_diffusion','units':'SI','max_steps':2048,'max_samples':64,'shape_limits':[3,128],'boundary':'periodic','diagnostic':'max_absolute_integral_drift','step_rule':'max(abs(u))*dt/dx+2*nu*dt/dx^2<=1'},
     'nonlinear_pendulum': {'method':'velocity_verlet','units':'SI_radians','max_steps':4096,'max_samples':96,
                            'diagnostic':'max_absolute_energy_drift_j','step_rule':'dt*sqrt(g/L)<=0.1'},
     'coupled_spring_chain': {'method':'velocity_verlet','units':'SI','max_steps':4096,'max_samples':96,'max_masses':8,

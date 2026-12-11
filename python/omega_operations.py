@@ -22,6 +22,7 @@ from omega_transformer import multihead_attention, transformer_sequence
 from omega_cosmos import heat_grid, wave_line
 from omega_simulation_contract import simulation_grid_plan, simulation_capabilities
 from omega_mechanics import nonlinear_pendulum, coupled_spring_chain
+from omega_fluid import advection_diffusion_1d, viscous_burgers_1d
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
 from omega_interpolation import linear_interpolate
@@ -89,6 +90,8 @@ _DECLARATIONS = (
     ('simulation_capabilities', 'COSMOS', simulation_capabilities, 2),
     ('nonlinear_pendulum', 'COSMOS', nonlinear_pendulum, 8),
     ('coupled_spring_chain', 'COSMOS', coupled_spring_chain, 16),
+    ('advection_diffusion_1d', 'COSMOS', advection_diffusion_1d, 8),
+    ('viscous_burgers_1d', 'COSMOS', viscous_burgers_1d, 16),
     ('wave_line', 'COSMOS', wave_line, 5),
     ('polynomial_derivatives', 'NEWTON', polynomial_derivatives, 2),
     ('polynomial_integral', 'NEWTON', polynomial_integral, 5),
