@@ -51,6 +51,7 @@ REQUIRED = {
     'omega_ai_evaluation.py': {'classification_report': 'function', 'dense_explain': 'function'},
     'omega_prometheus_check.py': {'audit_prometheus': 'function', 'gradient_check': 'function'},
     'omega_simulation_contract.py': {'simulation_grid_plan': 'function', 'simulation_capabilities': 'function'},
+    'omega_mechanics.py': {'nonlinear_pendulum': 'function', 'coupled_spring_chain': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},

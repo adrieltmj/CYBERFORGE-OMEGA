@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'nonlinear_pendulum': {'length': 1, 'mass': 1, 'angle': .7, 'dt': .01, 'steps': 100},
+    'coupled_spring_chain': {'masses': [1,1], 'stiffnesses': [1,1,1], 'displacements': [1,-1], 'velocities': [0,0], 'steps': 100},
     'simulation_grid_plan': {'solver': 'heat_grid', 'duration': 1, 'requested_dt': .2, 'spacing': 1, 'coefficient': 1, 'shape': [5,5]},
     'simulation_capabilities': {},
     'classification_report': {'labels': [0,1], 'probabilities': [[.8,.2],[.3,.7]]},

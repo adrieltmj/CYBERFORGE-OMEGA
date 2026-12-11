@@ -4,6 +4,10 @@ import math
 
 # Source-level descriptions of the existing solvers, not hardware probes.
 SOLVER_CONTRACTS = {
+    'nonlinear_pendulum': {'method':'velocity_verlet','units':'SI_radians','max_steps':4096,'max_samples':96,
+                           'diagnostic':'max_absolute_energy_drift_j','step_rule':'dt*sqrt(g/L)<=0.1'},
+    'coupled_spring_chain': {'method':'velocity_verlet','units':'SI','max_steps':4096,'max_samples':96,'max_masses':8,
+                             'boundary':'fixed_ends','diagnostic':'max_absolute_energy_drift_j','step_rule':'dt*frequency_bound<=0.1'},
     'oscillator': {'method':'rk4','units':'SI','max_steps':4096,
                    'diagnostic':'relative_energy_drift','step_rule':'dt*sqrt(k/m)<=0.2'},
     'damped_oscillator': {'method':'rk4','units':'SI','max_steps':4096,
