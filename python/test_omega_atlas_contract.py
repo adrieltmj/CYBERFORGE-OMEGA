@@ -8,7 +8,7 @@ from omega_workbench import run_plan,verify_report
 def plan():
     return [{'id':'a','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}},
             {'id':'b','operation':'polynomial','parameters':{'coefficients':[1,2],
-                    'x':{'$ref':'a','field':'value'}}}]
+                    'x':{'$ref':'a','field':'dot'}}}]
 
 
 def worker(name='node-1',**overrides):
