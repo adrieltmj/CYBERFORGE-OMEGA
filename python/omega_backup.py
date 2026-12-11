@@ -20,6 +20,7 @@ from omega_genesis import audit_genesis
 from omega_genesis_experiment import audit_experiments
 from omega_genesis_simulation import audit_simulations
 from omega_genesis_reproducibility import audit_reproducibility
+from omega_prometheus_extreme import audit_neural
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -116,6 +117,7 @@ def verify_database(path):
         audit_experiments(db)
         audit_simulations(db)
         audit_reproducibility(db)
+        audit_neural(db)
         return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models)}
 
 

@@ -36,6 +36,8 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_genesis_optimization.py -v
       - run: python -m unittest discover -s python -p test_omega_genesis_reproducibility.py -v
       - run: python -m unittest discover -s python -p test_omega_genesis_research.py -v
+      - run: python -m unittest discover -s python -p test_omega_prometheus_extreme.py -v
+      - run: python -m unittest discover -s python -p test_prometheus_deep.py -v
       - name: Check atelier JavaScript syntax
         run: |
           python -c "import re,pathlib; pathlib.Path('atelier-check.js').write_text(re.search(r'<script>(.*?)</script>',pathlib.Path('studio/atelier.html').read_text(encoding='utf-8'),re.S).group(1),encoding='utf-8')"

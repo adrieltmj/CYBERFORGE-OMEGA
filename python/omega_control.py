@@ -54,6 +54,7 @@ STUDIO = Path(__file__).resolve().parents[1] / 'studio'
 from omega_version import PRODUCT_VERSION as RELEASE
 from omega_logos import capabilities as logos_capabilities,preview_proposal,ask as logos_ask
 from omega_scale import estimate_scale
+from omega_prometheus_extreme import NeuralStore,prepare_training
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -631,6 +632,25 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/neural/preview':
+                if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid neural preview')
+                return self.respond(200,prepare_training(p['spec']))
+            if self.path=='/api/neural/train':
+                if not isinstance(p,dict) or set(p)!={'spec','training_sha256','confirm'}:raise ValueError('invalid neural training')
+                return self.respond(200,self.server.neural.run(self.server.autotune,**p))
+            if self.path=='/api/neural/history':
+                if p!={}:raise ValueError('invalid neural history')
+                return self.respond(200,self.server.neural.history())
+            if self.path=='/api/neural/read':
+                if not isinstance(p,dict) or set(p)!={'key'}:raise ValueError('invalid neural read')
+                return self.respond(200,self.server.neural.get(p['key']))
+            if self.path=='/api/neural/predict':
+                if not isinstance(p,dict) or set(p)!={'key','rows'}:raise ValueError('invalid neural prediction')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,self.server.neural.predict(**p))
+            if self.path=='/api/neural/remove':
+                if not isinstance(p,dict) or set(p)!={'key','confirm'}:raise ValueError('invalid neural removal')
+                return self.respond(200,self.server.neural.remove(**p))
             if self.path=='/api/scale/estimate':
                 if not isinstance(p,dict) or set(p)!={'parameters','weight_bits','available_bytes','training_bytes_per_parameter'}:
                     raise ValueError('invalid scale estimate')
@@ -779,7 +799,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 

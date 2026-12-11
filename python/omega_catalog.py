@@ -66,7 +66,7 @@ SERVICES = {
     'TITAN': ['POST /api/benchmark', 'GET /api/benchmarks', 'GET /api/hardware', 'POST /api/backend-comparison', 'GET /api/gpu', 'POST /api/gpu/benchmark', 'GET /api/autotune', 'GET /api/energy', 'POST /api/energy/mode'],
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
-    'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict'],
+    'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict', 'POST /api/neural/preview', 'POST /api/neural/train', 'POST /api/neural/history', 'POST /api/neural/read', 'POST /api/neural/predict', 'POST /api/neural/remove'],
     'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'POST /api/knowledge/verified-search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/evaluate', 'POST /api/registry/promotion-preview', 'POST /api/registry/remove', 'POST /api/evidence/preview', 'POST /api/evidence/archive', 'POST /api/evidence/read', 'POST /api/evidence/search', 'POST /api/evidence/compare', 'POST /api/evidence/remove'],
     'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/preview', 'POST /api/jobs/batch', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'POST /api/plan/schedule', 'POST /api/plan/parallel', 'POST /api/plan/auto'],
     'ORACLE': ['POST /api/calculate (ORACLE)', 'POST /api/oracle/verify'],
