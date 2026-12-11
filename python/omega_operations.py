@@ -28,6 +28,7 @@ from omega_hpc_memory import blocked_matmul
 from omega_sparse import sparse_encode, sparse_matvec
 from omega_tensor import tensor_permute, tensor_contract
 from omega_statistics import multivariate_stats, normal_probability, wilson_interval
+from omega_probability import binomial_probability, poisson_probability, normal_mean_interval
 from omega_simulation import logistic_growth, monte_carlo_integral
 from omega_ridge import ridge_evaluate
 from omega_scaled_ridge import scaled_ridge_evaluate
@@ -83,6 +84,9 @@ _DECLARATIONS = (
     ('tensor_contract', 'TITAN', tensor_contract, 8),
     ('multivariate_stats', 'CORE', multivariate_stats, 8),
     ('normal_probability', 'CORE', normal_probability, 2),
+    ('binomial_probability', 'NEWTON', binomial_probability, 4),
+    ('poisson_probability', 'NEWTON', poisson_probability, 8),
+    ('normal_mean_interval', 'NEWTON', normal_mean_interval, 2),
     ('wilson_interval', 'ORACLE', wilson_interval, 2),
     ('logistic_growth', 'COSMOS', logistic_growth, 8),
     ('monte_carlo_integral', 'COSMOS', monte_carlo_integral, 8),

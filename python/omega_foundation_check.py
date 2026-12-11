@@ -40,6 +40,8 @@ REQUIRED = {
     'omega_pde.py': {'poisson_grid': 'function'},
     'omega_box_optimize.py': {'box_quadratic_minimize': 'function'},
     'omega_spline.py': {'natural_cubic_spline': 'function'},
+    'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
+                             'normal_mean_interval': 'function'},
 }
 MAX_SOURCE_BYTES = 256 * 1024
 
