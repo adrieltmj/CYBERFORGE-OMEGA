@@ -203,6 +203,8 @@ function adaptive(cpu,cores,active,hardware={},tune=null){
     find('adaptive').textContent='Auto-réglage : '+labels[tune.profile]+' · '+lim.workers+' processus CPU maximum · '+document.body.dataset.frameMs+' ms/image'+(constrained?' · rendu allégé':'')+'.';
     const target=document.getElementById('autoTuneStatus');
     if(target)target.textContent=find('adaptive').textContent+(tune.last_execution?' Dernier mode : '+tune.last_execution.route+'.':'');
+    const th=tune.thermal;
+    if(th){const names={normal:'stable',warm:'chaud',hot:'très chaud',rising_temperature:'hausse anticipée',cooldown:'refroidissement',critical_latched:'protection critique',sensor_unavailable:'capteur indisponible'};const label='Thermique : '+(names[th.reason]||'N/D')+(finite(th.temperature_c)?' · '+th.temperature_c.toFixed(1)+' °C':'')+(finite(th.trend_c_per_min)?' · tendance '+th.trend_c_per_min.toFixed(1)+' °C/min':'');find('adaptive').textContent+=' '+label+'.';if(target)target.textContent+=' '+label+'.';const thermalStatus=document.getElementById('thermalStatus');if(thermalStatus)thermalStatus.textContent=label+(finite(th.projected_20s_c)?' · projection linéaire à 20 s : '+th.projected_20s_c.toFixed(1)+' °C (indicative)':'')+(th.pause_long_work?' · admission automatique suspendue.':'');}
     return;
   }
   adaptivePoll=5000;
