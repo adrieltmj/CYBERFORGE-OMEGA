@@ -40,6 +40,10 @@ def polynomial(coefficients, x):
 
 
 def oscillator(mass, stiffness, position, velocity, dt, steps):
+    return _oscillator(mass,stiffness,position,velocity,dt,steps)
+
+
+def _oscillator(mass, stiffness, position, velocity, dt, steps, *, progress=None):
     """RK4 for a linear, undamped oscillator; SI units, bounded step size."""
     m,k,x,v,h = map(number, (mass, stiffness, position, velocity, dt))
     if m <= 0 or k <= 0 or h <= 0 or type(steps) is not int or not 1 <= steps <= 4096:
@@ -49,13 +53,15 @@ def oscillator(mass, stiffness, position, velocity, dt, steps):
         raise ValueError('step too large for reference solver')
     def energy(a,b): return .5*(k*a*a+m*b*b)
     initial = energy(x,v)
-    for _ in range(steps):
+    if progress is not None: progress(0,steps,[x,v])
+    for step in range(1,steps+1):
         a,b = v,-w2*x
         c,d = v+h*b/2,-w2*(x+h*a/2)
         e,f = v+h*d/2,-w2*(x+h*c/2)
         g,i = v+h*f,-w2*(x+h*e)
         x += h*(a+2*c+2*e+g)/6
         v += h*(b+2*d+2*f+i)/6
+        if progress is not None and (step%((steps+15)//16)==0 or step==steps): progress(step,steps,[x,v])
     final = energy(x,v)
     return {'time_s': h*steps, 'position_m': x, 'velocity_m_s': v,
             'initial_energy_j': initial, 'final_energy_j': final,
