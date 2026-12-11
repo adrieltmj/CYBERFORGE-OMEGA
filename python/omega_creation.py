@@ -42,7 +42,7 @@ def _bounded_int(x,lo,hi):
 
 def _positive(x):
     x=_number(x)
-    if x<=0: raise ValueError('positive coefficient required')
+    if x<1e-12: raise ValueError('positive coefficient at least 1e-12 required')
     return x
 
 
