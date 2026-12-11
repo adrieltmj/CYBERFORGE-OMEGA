@@ -38,6 +38,7 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 <button data-view="knowledge" aria-pressed="false">Connaissances</button>
 <button data-view="exchange" aria-pressed="false">Échanges</button>
 <button data-view="logos" aria-pressed="false">LOGOS</button>
+<button data-view="genesis" aria-pressed="false">GENESIS</button>
 </nav>
 <main>
 <section id="view-design" class="view" aria-labelledby="designTitle">
@@ -77,6 +78,10 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 <label for="strategyObjective">Objectif</label><textarea id="strategyObjective" rows="3" maxlength="2048"></textarea><div class="split"><div><label for="strategyDomain">Domaine</label><select id="strategyDomain"><option value="general">Général</option><option value="mathematics">Mathématiques</option><option value="physics">Physique</option><option value="data">Données</option><option value="engineering">Ingénierie</option></select><label for="strategyComplexity">Complexité estimée</label><select id="strategyComplexity"><option value="simple">Simple</option><option value="moderate" selected>Intermédiaire</option><option value="complex">Complexe</option></select></div><div><label for="strategyMode">Priorité</label><select id="strategyMode"><option value="eco">Économique</option><option value="balanced" selected>Équilibrée</option><option value="expert">Expert</option></select><label for="strategyTokens">Budget de sortie maximal demandé</label><select id="strategyTokens"><option value="0">Aucun</option><option value="512">512</option><option value="1536" selected>1 536</option><option value="3072">3 072</option><option value="8192">8 192</option></select></div></div>
 <label for="strategyMemory">Mots-clés de mémoire (facultatif)</label><input id="strategyMemory" maxlength="256"><label><input id="strategyAllowModel" type="checkbox"> Envisager un modèle de langage (ne vaut pas autorisation d’appel)</label><label><input id="strategyUsePlan" type="checkbox"> Examiner le plan JSON actuellement préparé</label><div class="actions"><button id="strategyPreview">Recommander une stratégie</button><button id="strategyApply" disabled>Préparer l’étape proposée</button><button id="missionPrepare">Préparer une mission unifiée</button><button id="missionRun" disabled>Autoriser cette mission</button></div><p class="muted">Mission : une seule action approuvée, autorisation valable cinq minutes. Aucun autre appel ni calcul automatique.</p><p id="missionStatus" role="status" class="status"></p><pre id="missionResult"></pre><p id="strategyStatus" role="status" class="status"></p><pre id="strategyResult"></pre></div>
 <div class="panel"><h3>Banc d'essai du raisonnement</h3><p class="muted">Problèmes synthétiques à réponse exacte. Le mode révision demande au même modèle de contrôler sa réponse avant de la donner. Ce test ne mesure pas l'intelligence générale. Appels éventuellement payants.</p><label for="benchSeed">Graine reproductible</label><input id="benchSeed" type="number" min="0" max="4294967295" value="42"><label for="benchCount">Nombre de problèmes</label><select id="benchCount"><option value="4">4</option><option value="8">8</option><option value="12">12</option></select><label for="benchMode">Stratégie</label><select id="benchMode"><option value="direct">Directe</option><option value="review">Avec révision</option></select><label for="benchTokens">Tokens de sortie par problème</label><select id="benchTokens"><option value="128">128</option><option value="256" selected>256</option><option value="512">512</option></select><div class="actions"><button id="benchPreview">Préparer le test</button><button id="benchRun" disabled>Autoriser les appels</button><button id="benchHistory">Historique et comparaison</button></div><label for="benchChoice">Résultat conservé</label><select id="benchChoice"></select><button id="benchRemove" disabled>Retirer ce résultat</button><p id="benchStatus" role="status" class="status"></p><pre id="benchResult"></pre></div></section>
+<section id="view-genesis" class="view" hidden aria-labelledby="genesisTitle">
+<div class="view-intro"><h2 id="genesisTitle" tabindex="-1">GENESIS — Hypothèses scientifiques</h2><p class="muted">Définissez des prédictions numériques réfutables avant les calculs. Un résultat simulé ne prouve pas une théorie physique.</p></div>
+<div class="split"><div class="panel"><h3>Concevoir une hypothèse</h3><label for="genesisObjective">Objectif</label><textarea id="genesisObjective" rows="3" maxlength="2048"></textarea><label for="genesisModule">Domaine</label><select id="genesisModule"><option value="COSMOS">Physique</option><option value="NEWTON">Mathématiques</option><option value="TITAN">Calcul numérique</option><option value="MIRAGE">Signaux</option><option value="CORE">Statistiques</option></select><button id="genesisDraft">Préparer une question LOGOS</button><button id="genesisExample">Charger un exemple pédagogique</button><label for="genesisJson">Hypothèse et protocole JSON</label><textarea id="genesisJson" rows="10" maxlength="16000"></textarea><div class="actions"><button id="genesisPreview">Vérifier la structure</button><button id="genesisRegister" disabled>Enregistrer avant le calcul</button></div><p class="muted">Chaque contenu enregistré est immuable. Une modification crée une autre empreinte. L'ordre chronologique réel n'est pas certifié.</p></div>
+<div class="panel"><h3>Registre des hypothèses</h3><label for="genesisQuery">Recherche</label><input id="genesisQuery" maxlength="256"><button id="genesisSearch">Rechercher</button><label for="genesisChoice">Hypothèse enregistrée</label><select id="genesisChoice"></select><div class="actions"><button id="genesisRead" disabled>Lire</button><button id="genesisRemove" disabled>Retirer</button></div><p id="genesisStatus" role="status" class="status"></p><pre id="genesisResult"></pre></div></div></section>
 </main></div>
 <script>
 'use strict';
@@ -89,6 +94,7 @@ let teamStamp=null,teamApproval=null,teamBusy=false;
 let strategyStamp=null,strategyDraft=null;
 let benchStamp=null,benchApproval=null,benchBusy=false;
 let missionStamp=null,missionApproval=null,missionBusy=false;
+let genesisStamp=null,genesisId=null;
 const show=(id,text)=>{el(id).textContent=String(text)};
 function view(name,focus=true){
  const tab=tabs.find(b=>b.dataset.view===name);if(!tab)return;
@@ -109,7 +115,7 @@ function task(status,fn){
 function option(select,value,label){const o=document.createElement('option');o.value=String(value);o.textContent=label;select.append(o)}
 function metric(host,label,value){const box=document.createElement('div');box.className='metric';const key=document.createElement('small'),v=document.createElement('strong');key.textContent=label;v.textContent=String(value??'N/D');box.append(key,v);host.append(box)}
 function row(host,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v??'N/D');tr.append(td)}host.append(tr)}
-function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value;el('logosCopyPlan').disabled=busy||logosPreviewStamp===null||logosPreviewStamp!==el('logosPlan').value;el('logosExecute').disabled=el('logosCopyPlan').disabled||!logosTicket;el('logosSynthesis').disabled=busy||logosBusy||!logosEvidenceSha;el('logosExtract').disabled=busy||logosBusy||!logosHistory.some(m=>m.role==='assistant');el('logosSend').disabled=logosBusy||teamBusy||benchBusy||missionBusy||busy;el('logosClear').disabled=logosBusy;el('problemPrepare').disabled=busy||logosBusy;el('problemCopy').disabled=busy||problemStamp===null||problemStamp!==el('problemJson').value;el('problemReview').disabled=el('problemCopy').disabled;el('critiqueLatest').disabled=busy||!logosEvidenceSha;el('critiqueCorrection').disabled=busy||logosBusy||critiqueStamp===null||critiqueStamp!==critiqueInputStamp();el('teamRun').disabled=busy||logosBusy||teamBusy||benchBusy||missionBusy||!teamApproval||teamStamp!==teamInputStamp();el('teamPreview').disabled=busy||teamBusy||logosBusy;el('teamClear').disabled=teamBusy||busy;el('memoryArchive').disabled=busy||critiqueStamp===null||critiqueStamp!==critiqueInputStamp();el('memoryRecall').disabled=busy||!el('memoryChoice').value;el('memoryRemove').disabled=el('memoryRecall').disabled;el('memoryContext').disabled=el('memoryRecall').disabled||logosBusy||teamBusy;el('strategyApply').disabled=busy||logosBusy||teamBusy||!strategyDraft||strategyStamp!==strategyInputStamp()||!['local_calculation','recall_evidence','single_model','multi_role_review'].includes(strategyDraft.strategy);el('benchRun').disabled=busy||logosBusy||teamBusy||benchBusy||missionBusy||!benchApproval||benchStamp!==benchInputStamp();el('benchPreview').disabled=busy||logosBusy||teamBusy||benchBusy;el('benchRemove').disabled=busy||benchBusy||!el('benchChoice').value;el('missionPrepare').disabled=busy||logosBusy||teamBusy||benchBusy||missionBusy;el('missionRun').disabled=el('missionPrepare').disabled||!missionApproval||missionStamp!==strategyInputStamp()}
+function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value;el('logosCopyPlan').disabled=busy||logosPreviewStamp===null||logosPreviewStamp!==el('logosPlan').value;el('logosExecute').disabled=el('logosCopyPlan').disabled||!logosTicket;el('logosSynthesis').disabled=busy||logosBusy||!logosEvidenceSha;el('logosExtract').disabled=busy||logosBusy||!logosHistory.some(m=>m.role==='assistant');el('logosSend').disabled=logosBusy||teamBusy||benchBusy||missionBusy||busy;el('logosClear').disabled=logosBusy;el('problemPrepare').disabled=busy||logosBusy;el('problemCopy').disabled=busy||problemStamp===null||problemStamp!==el('problemJson').value;el('problemReview').disabled=el('problemCopy').disabled;el('critiqueLatest').disabled=busy||!logosEvidenceSha;el('critiqueCorrection').disabled=busy||logosBusy||critiqueStamp===null||critiqueStamp!==critiqueInputStamp();el('teamRun').disabled=busy||logosBusy||teamBusy||benchBusy||missionBusy||!teamApproval||teamStamp!==teamInputStamp();el('teamPreview').disabled=busy||teamBusy||logosBusy;el('teamClear').disabled=teamBusy||busy;el('memoryArchive').disabled=busy||critiqueStamp===null||critiqueStamp!==critiqueInputStamp();el('memoryRecall').disabled=busy||!el('memoryChoice').value;el('memoryRemove').disabled=el('memoryRecall').disabled;el('memoryContext').disabled=el('memoryRecall').disabled||logosBusy||teamBusy;el('strategyApply').disabled=busy||logosBusy||teamBusy||!strategyDraft||strategyStamp!==strategyInputStamp()||!['local_calculation','recall_evidence','single_model','multi_role_review'].includes(strategyDraft.strategy);el('benchRun').disabled=busy||logosBusy||teamBusy||benchBusy||missionBusy||!benchApproval||benchStamp!==benchInputStamp();el('benchPreview').disabled=busy||logosBusy||teamBusy||benchBusy;el('benchRemove').disabled=busy||benchBusy||!el('benchChoice').value;el('missionPrepare').disabled=busy||logosBusy||teamBusy||benchBusy||missionBusy;el('missionRun').disabled=el('missionPrepare').disabled||!missionApproval||missionStamp!==strategyInputStamp();el('genesisRegister').disabled=busy||!genesisId||genesisStamp!==el('genesisJson').value;el('genesisRead').disabled=busy||!el('genesisChoice').value;el('genesisRemove').disabled=el('genesisRead').disabled}
 function invalidate(){draft=null;el('planSteps').replaceChildren();el('designMetrics').replaceChildren();el('assumptions').replaceChildren();show('planRaw','');show('rationale','Paramètres à préparer.');syncButtons()}
 function makeFields(){
  invalidate();const skill=skills[Number(el('skill').value)];const host=el('fields');host.replaceChildren();if(!skill)return;
@@ -532,6 +538,48 @@ el('missionRun').onclick=async()=>{
  }catch(e){show('missionStatus','Erreur : '+e.message)}
  finally{missionBusy=false;syncButtons()}
 };
+function invalidateGenesis(){genesisStamp=null;genesisId=null;syncButtons()}
+el('genesisJson').oninput=invalidateGenesis;
+el('genesisExample').onclick=()=>{
+ el('genesisJson').value=JSON.stringify({title:'Oscillateur harmonique à t=0',hypothesis:'La position initiale est conservée à l’instant initial dans le modèle analytique.',assumptions:['Masse et raideur positives','Oscillateur idéal'],scope:'Exemple pédagogique numérique, pas une découverte physique.',plan:[{id:'a',operation:'oscillator_analytic',parameters:{mass:1,stiffness:4,position:1,velocity:0,duration:1}}],predictions:[{operation_id:'a',field:'angular_frequency_rad_s',lower:2,upper:2,unit:'rad/s',condition:'m=1 kg, k=4 N/m'}]},null,2);
+ // Align statement and tested observable in the pedagogical protocol.
+ const h=JSON.parse(el('genesisJson').value);h.title='Fréquence angulaire d’un oscillateur';h.hypothesis='Dans ce modèle idéal, la fréquence angulaire vaut 2 rad/s.';el('genesisJson').value=JSON.stringify(h,null,2);invalidateGenesis()
+};
+el('genesisDraft').onclick=task('genesisStatus',async()=>{
+ if(logosBusy||teamBusy||benchBusy||missionBusy)throw Error('Dialogue en cours.');
+ const r=await api('/api/genesis/draft',{objective:el('genesisObjective').value,modules:[el('genesisModule').value]});
+ if(r.sent!==false)throw Error('Préparation incompatible.');
+ el('logosQuestion').value=r.prompt;el('logosConsent').checked=false;view('logos');el('logosQuestion').focus();
+ show('logosStatus','Hypothèse GENESIS à proposer. Aucun envoi effectué.')
+});
+el('genesisPreview').onclick=task('genesisStatus',async()=>{
+ invalidateGenesis();const stamp=el('genesisJson').value,r=await api('/api/genesis/preview',{text:stamp});
+ if(stamp!==el('genesisJson').value||r.executed!==false)throw Error('Hypothèse modifiée.');
+ genesisStamp=stamp;genesisId=r.id;show('genesisResult',JSON.stringify(r,null,2));show('genesisStatus','Structure admissible ; hypothèse non testée.')
+});
+async function loadGenesis(){
+ const r=await api('/api/genesis/search',{query:el('genesisQuery').value});
+ el('genesisChoice').replaceChildren();for(const h of r.records)option(el('genesisChoice'),h.id,h.title);
+ show('genesisResult',JSON.stringify(r,null,2));syncButtons();return r
+}
+el('genesisChoice').onchange=syncButtons;
+el('genesisSearch').onclick=task('genesisStatus',async()=>{const r=await loadGenesis();show('genesisStatus',r.records.length+' hypothèse(s).')});
+el('genesisRegister').onclick=task('genesisStatus',async()=>{
+ if(!genesisId||genesisStamp!==el('genesisJson').value)throw Error('Vérifiez la structure.');
+ if(!confirm('Enregistrer cette hypothèse et ses prédictions immuables ?'))return;
+ const r=await api('/api/genesis/register',{text:genesisStamp,expected_id:genesisId,confirm:true});
+ await loadGenesis();if([...el('genesisChoice').options].some(o=>o.value===r.id))el('genesisChoice').value=r.id;
+ show('genesisStatus','Hypothèse enregistrée, non testée : '+r.id)
+});
+el('genesisRead').onclick=task('genesisStatus',async()=>{
+ const key=el('genesisChoice').value,r=await api('/api/genesis/read',{key});
+ if(key!==el('genesisChoice').value)throw Error('Sélection modifiée.');
+ show('genesisResult',JSON.stringify(r,null,2));show('genesisStatus','Hypothèse non testée.')
+});
+el('genesisRemove').onclick=task('genesisStatus',async()=>{
+ const key=el('genesisChoice').value;if(!key||!confirm('Retirer cette hypothèse du registre actif ? Les sauvegardes ne sont pas effacées.'))return;
+ await api('/api/genesis/remove',{key,confirm:true});await loadGenesis();show('genesisStatus','Hypothèse retirée.')
+});
 syncButtons();
 api('/api/status').then(r=>show('productVersion','OMEGA / STUDIO · '+r.version)).catch(()=>show('productVersion','OMEGA / STUDIO · version indisponible'));
 </script></body></html>
