@@ -70,8 +70,8 @@ def inspect_source(stream):
 def _pressure(tune):
     s=tune.get('sensors',{})
     temp=s.get('cpu_soc_temperature_c');battery=s.get('battery_percent')
-    return ('critical_memory' in tune['reasons'] or (type(temp) in (int,float) and temp>=82)
-            or (type(battery) in (int,float) and battery<=10))
+    return (tune.get('energy',{}).get('pause_long_work',False) or 'critical_memory' in tune['reasons'] or (type(temp) in (int,float) and temp>=82)
+            or (type(battery) in (int,float) and battery<=10 and s.get('power_source')!='external'))
 
 
 def _disk_ok(path):
@@ -148,7 +148,7 @@ class Campaign:
                 tune=self.tuner.snapshot()
                 if _pressure(tune) or not _disk_ok(self.path):
                     reason='resource_pressure';break
-                size=SLICE[tune['profile']]
+                size=min(SLICE[tune['profile']],tune.get('energy',{}).get('batch_plan_limit',16))
                 for _ in range(min(size,max_plans-done)):
                     if clock()-started>=max_seconds: break
                     if not unchanged(): raise ValueError('source changed during execution')
