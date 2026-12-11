@@ -1247,7 +1247,7 @@ function invalidateTitan(){titanStamp=null;titanApproval=null;el('titanRows').re
 for(const id of ['titanPlan','titanMode','titanWorkers'])el(id).addEventListener('input',invalidateTitan);
 el('titanMode').addEventListener('change',()=>{if(el('titanMode').value==='serial')el('titanWorkers').value='1';invalidateTitan()});
 el('titanExample').onclick=()=>{
- el('titanPlan').value=JSON.stringify([{id:'A',operation:'matrix_product',parameters:{left:[[1,2],[3,4]],right:[[2,0],[0,2]]}},{id:'B',operation:'matrix_product',parameters:{left:[[1,0],[0,1]],right:[[3,4],[5,6]]}}],null,2);invalidateTitan()
+ el('titanPlan').value=JSON.stringify([{id:'A',operation:'dot',parameters:{left:[1,2,3],right:[4,5,6]}},{id:'B',operation:'dot',parameters:{left:[2,4,6],right:[1,2,3]}}],null,2);invalidateTitan()
 };
 el('titanPrepare').onclick=task('titanStatus',async()=>{
  invalidateTitan();const stamp=titanInputStamp(),[raw,mode,w]=JSON.parse(stamp);

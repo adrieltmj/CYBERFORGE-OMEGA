@@ -14,7 +14,7 @@ def state(workers=2,free=4*1024**3):
 def matrix():
     return dict(id='m',operation='matrix_product',parameters=dict(left=[[1,2]],right=[[3],[4]]))
 def dots():
-    return [dict(id=str(i),operation='dot',parameters=dict(a=[1,2],b=[3,4])) for i in range(2)]
+    return [dict(id=str(i),operation='dot',parameters=dict(left=[1,2],right=[3,4])) for i in range(2)]
 
 class TitanTests(unittest.TestCase):
     def setUp(self):
@@ -63,6 +63,12 @@ class TitanTests(unittest.TestCase):
         self.assertEqual(r['route'],'parallel_cpu')
         self.assertTrue(r['all_operations_succeeded'])
         self.assertEqual([x['id'] for x in r['operations']],['0','1'])
+    def test_explicit_parallel_requires_exact_effective_worker_budget(self):
+        self.server.autotune.snapshot.return_value=state(4)
+        with patch('omega_scheduler.cpu_capacity',return_value={'effective_cpus':2}):
+            p=self.prepare(dots(),'parallel',4)
+        self.assertFalse(p['admissible'])
+        self.assertIsNone(p['ticket'])
     def test_schedule_change_rejected(self):
         with patch('omega_scheduler.cpu_capacity',return_value={'effective_cpus':2}):
             s=preview_schedule(dots(),2,worker_cap=ELASTIC_WORKERS)

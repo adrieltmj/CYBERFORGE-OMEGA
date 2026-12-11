@@ -63,7 +63,7 @@ def plan_compute(server,request):
         candidate=preview_schedule(plan,workers,server.plan_budget,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit)
         if candidate['parallel_batches']:
             schedule=candidate;route='parallel_cpu'
-    if q['mode']=='parallel' and (schedule is None or workers!=q['workers']):
+    if q['mode']=='parallel' and (schedule is None or schedule['worker_limit']!=q['workers']):
         reasons.append('requested_parallelism_unavailable')
     body=dict(schema=1,policy=POLICY,request_sha256=_hash(q),plan_sha256=_hash(plan),
               route=route,workers=schedule['worker_limit'] if schedule else 1,
