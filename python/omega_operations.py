@@ -57,6 +57,7 @@ from omega_knowledge_search import knowledge_search
 from omega_dataset import dataset_import
 from omega_table import table_create, table_profile
 from omega_table_io import typed_table_import, typed_table_export
+from omega_table_batch import table_batch_aggregate
 
 # Reviewed built-in declarations: a single source for ownership, signatures and credits.
 _DECLARATIONS = (
@@ -151,6 +152,7 @@ _DECLARATIONS = (
     ('table_profile', 'ATHENA', table_profile, 4),
     ('typed_table_import', 'ATHENA', typed_table_import, 8),
     ('typed_table_export', 'ATHENA', typed_table_export, 8),
+    ('table_batch_aggregate', 'ATHENA', table_batch_aggregate, 16),
 )
 
 OPERATIONS, SIGNATURES, CREDITS = build_registry(_DECLARATIONS)
