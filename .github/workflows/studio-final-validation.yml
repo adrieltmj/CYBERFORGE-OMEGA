@@ -31,13 +31,6 @@ jobs:
         run: |
           python -c "import re,pathlib; [(pathlib.Path('studio') / (p.stem+'-script-'+str(i)+'.js')).write_text(s,encoding='utf-8') for p in [pathlib.Path('studio/index.html'),pathlib.Path('studio/workbench.html')] for i,s in enumerate(re.findall(r'<script[^>]*>(.*?)</script>',p.read_text(encoding='utf-8'),re.S))]"
           for script in studio/*-script-*.js; do node --check "$script"; done
-      - name: Chromium workspace interaction tests
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          npm install --no-save --package-lock=false playwright@1.51.1
-          npx playwright install --with-deps chromium
-          node tools/test_workspace_browser.cjs
       - name: Gate unit tests
         run: python -m unittest discover -s tools -p "test_*.py" -v
       - name: Compile and validate workspace
@@ -64,6 +57,22 @@ jobs:
             target/release/cyberforge-omega
             target/release/cyberforge-omega.exe
           if-no-files-found: error
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Chromium workspace interaction tests
+        shell: bash
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          node tools/test_workspace_browser.cjs
   android-arm64:
     runs-on: ubuntu-latest
     timeout-minutes: 20
