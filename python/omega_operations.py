@@ -64,6 +64,7 @@ from omega_table_stream import stream_window_update
 from omega_table_parallel import table_parallel_aggregate
 from omega_atlas_contract import atlas_job_manifest
 from omega_atlas_scheduler import atlas_schedule_round
+from omega_atlas_balance import atlas_balance_round
 
 # Reviewed built-in declarations: a single source for ownership, signatures and credits.
 _DECLARATIONS = (
@@ -167,6 +168,7 @@ _DECLARATIONS = (
     ('table_parallel_aggregate', 'ATHENA', table_parallel_aggregate, 32),
     ('atlas_job_manifest', 'ATLAS', atlas_job_manifest, 8),
     ('atlas_schedule_round', 'ATLAS', atlas_schedule_round, 16),
+    ('atlas_balance_round', 'ATLAS', atlas_balance_round, 24),
 )
 
 OPERATIONS, SIGNATURES, CREDITS = build_registry(_DECLARATIONS)

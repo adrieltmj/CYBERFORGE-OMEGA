@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'atlas_balance_round': {'jobs':[{'id':'job-1','priority':1,'waiting_ticks':0,'plan':[{'id':'sample','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}]}],'workers':[{'id':'local-candidate','protocol_version':1,'operations':['dot'],'credit_limit':8,'plan_bytes_limit':1024}],'used_credits':{'local-candidate':0}},
     'atlas_schedule_round': {'jobs':[{'id':'job-1','priority':1,'waiting_ticks':0,'plan':[{'id':'sample','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}]}],'workers':[{'id':'local-candidate','protocol_version':1,'operations':['dot'],'credit_limit':8,'plan_bytes_limit':1024}]},
     'atlas_job_manifest': {'plan':[{'id':'sample','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}],'workers':[{'id':'local-candidate','protocol_version':1,'operations':['dot'],'credit_limit':8,'plan_bytes_limit':1024}]},
     'table_parallel_aggregate': {'tables':[{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'}],'value_column':'id','workers':1},
@@ -123,7 +124,7 @@ SERVICES = {
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict', 'GET /api/ai/capabilities'],
     'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove', 'GET /api/tables', 'POST /api/tables/pin', 'POST /api/tables/load', 'POST /api/tables/search', 'POST /api/tables/remove', 'GET /api/datasets', 'POST /api/datasets/publish', 'POST /api/datasets/history'],
-    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'GET /api/workers', 'POST /api/workers/register', 'POST /api/workers/refresh', 'POST /api/workers/remove'],
+    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'GET /api/workers', 'POST /api/workers/register', 'POST /api/workers/refresh', 'POST /api/workers/remove', 'POST /api/workers/balance'],
     'ORACLE': ['POST /api/calculate (ORACLE)'],
     'DAEDALUS': ['POST /api/calculate (DAEDALUS)'],
     'AEGIS': ['Loopback and same-origin request checks (internal)'],

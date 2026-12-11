@@ -31,11 +31,12 @@ from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
 from omega_backup import verify_database
 from omega_atlas_workers import WorkerRegistry
+from omega_atlas_balance import balance_registered
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.97.3"
+RELEASE = "0.97.4"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -259,6 +260,10 @@ class Handler(BaseHTTPRequestHandler):
                 result['admissible'] = result['credit_admissible'] and result['report_admissible']
                 return self.respond(200,result)
             if self.path=='/api/plan/analyze': return self.respond(200,analyze_plan(p))
+            if self.path=='/api/workers/balance':
+                if (not isinstance(p,dict) or not {'jobs','used_credits'}<=set(p)
+                        or not set(p)<={'jobs','used_credits','aging_interval'}): raise ValueError('invalid request')
+                return self.respond(200,balance_registered(self.server.workers,**p))
             if self.path=='/api/workers/register':
                 if not isinstance(p,dict) or set(p)!={'declaration'}: raise ValueError('invalid request')
                 return self.respond(200,self.server.workers.register(p['declaration']))
