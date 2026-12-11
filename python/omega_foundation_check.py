@@ -55,6 +55,7 @@ REQUIRED = {
     'omega_fluid.py': {'advection_diffusion_1d': 'function', 'viscous_burgers_1d': 'function'},
     'omega_thermodynamics.py': {'ideal_gas_process': 'function', 'carnot_cycle': 'function'},
     'omega_electromagnetism.py': {'electrostatic_field': 'function', 'charged_particle_uniform': 'function'},
+    'omega_quantum.py': {'stationary_schrodinger_1d': 'function', 'quantum_evolution_1d': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},

@@ -4,6 +4,8 @@ import math
 
 # Source-level descriptions of the existing solvers, not hardware probes.
 SOLVER_CONTRACTS = {
+    'stationary_schrodinger_1d': {'method':'finite_difference_symmetric_eigensystem','units':'dimensionless_hbar_one','shape_limits':[2,16],'boundary':'zero_dirichlet','diagnostic':'scaled_residual_max','step_rule':'not_time_dependent'},
+    'quantum_evolution_1d': {'method':'discrete_spectral_propagation','units':'dimensionless_hbar_one','shape_limits':[2,16],'max_steps':512,'max_samples':64,'boundary':'zero_dirichlet','diagnostic':'max_sampled_norm_error','step_rule':'max(abs(energy))*duration<=1e6'},
     'electrostatic_field': {'method':'coulomb_superposition','units':'SI','max_sources':16,'max_points':64,'diagnostic':'minimum_source_distance_m','step_rule':'not_time_dependent'},
     'charged_particle_uniform': {'method':'boris_uniform_fields','units':'SI','max_steps':4096,'max_samples':96,'diagnostic':'max_absolute_work_energy_residual_j','step_rule':'dt*abs(q/m)*norm(B)<=0.1'},
     'ideal_gas_process': {'method':'analytic_reversible_ideal_gas','units':'SI','diagnostic':'first_law_residual_j','step_rule':'not_time_dependent'},

@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'stationary_schrodinger_1d': {'potential': [0,0,0,0,0], 'states': 3},
+    'quantum_evolution_1d': {'potential': [0,0,0,0,0], 'initial_real': [0,0,1,0,0], 'steps': 40},
     'electrostatic_field': {'charges': [1e-6], 'positions': [[0,0,0]], 'points': [[1,0,0],[2,0,0]]},
     'charged_particle_uniform': {'charge': 1, 'mass': 1, 'position': [0,0,0], 'velocity': [1,0,0], 'electric_field': [0,0,0], 'magnetic_field': [0,0,1], 'steps': 100},
     'ideal_gas_process': {'moles': 1, 'temperature': 300, 'volume': .01, 'process': 'isothermal', 'final_value': .02},
