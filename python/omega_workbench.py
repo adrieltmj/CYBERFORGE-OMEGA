@@ -47,6 +47,7 @@ def run_plan(plan, *, events=None, source="direct", budget=MAX_CREDITS):
 
 def _run_validated_plan(plan, events=None, run=None):
     results=[]; prior={}
+    origins={item['id']:(i,OPERATIONS[item['operation']][0]) for i,item in enumerate(plan,1)}
     for index, item in enumerate(plan, 1):
         module,func=OPERATIONS[item['operation']]
         if events is not None:
@@ -55,7 +56,18 @@ def _run_validated_plan(plan, events=None, run=None):
             params={}
             for k,v in item['parameters'].items():
                 if isinstance(v,dict) and '$ref' in v:
-                    v=resolve_reference(v, prior)
+                    reference=v
+                    shape=reference.get('kind','scalar')
+                    source_index,source_module=origins[reference['$ref']]
+                    try:
+                        v=resolve_reference(reference, prior)
+                    except (ValueError,TypeError,ArithmeticError):
+                        if events is not None:
+                            events.transfer(run,source_index,source_module,index,module,shape,'error',0)
+                        raise
+                    if events is not None:
+                        elements=1 if shape=='scalar' else len(v) if shape=='vector' else sum(map(len,v))
+                        events.transfer(run,source_index,source_module,index,module,shape,'ok',elements)
                 params[k]=v
             bind_parameters(item['operation'], params)
             result=func(**params); canonical(result)
