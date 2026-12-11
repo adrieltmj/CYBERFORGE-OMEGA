@@ -99,6 +99,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Validate packaging before cross-compilation
+        run: python3 -m unittest discover -s tools -p test_studio_archive.py -v
       - name: Configure Android NDK and Rust target
         shell: bash
         run: |
