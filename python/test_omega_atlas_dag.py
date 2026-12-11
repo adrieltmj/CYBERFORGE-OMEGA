@@ -7,7 +7,7 @@ from omega_workbench import run_plan,verify_report
 
 def stage(key,operation='polynomial',parent=None):
     if operation=='dot':
-        params={'left':[1,2],'right':[3,4]}
+        params={'left':[1,2],'right':[2,3]}
     else:
         params={'coefficients':[1,2],'x':1 if parent is None else
                 {'$ref':parent,'field':'dot' if parent=='a' else 'value'}}

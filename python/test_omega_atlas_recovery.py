@@ -12,7 +12,7 @@ from test_omega_release import running
 
 
 def plan():
-    return [{'id':'a','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}},
+    return [{'id':'a','operation':'dot','parameters':{'left':[1,2],'right':[2,3]}},
             {'id':'b','operation':'polynomial','parameters':{'coefficients':[1,2],
              'x':{'$ref':'a','field':'dot'}}}]
 

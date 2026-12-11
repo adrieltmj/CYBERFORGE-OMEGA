@@ -17,7 +17,7 @@ ERRORS = (ValueError,TypeError,ArithmeticError,KeyError,IndexError,RuntimeError,
 
 
 def _dot(key='a'):
-    return {'id':key,'operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}
+    return {'id':key,'operation':'dot','parameters':{'left':[1,2],'right':[2,3]}}
 
 
 def _poly(key='b',parent=None):
@@ -162,7 +162,7 @@ def _dag_execution(run_plan,verify_report):
     _require(verify_report(report),'compiled plan report invalid')
     rows = report['report']['results']
     _require(len(rows)==2 and all(x['status']=='ok' for x in rows),'compiled plan failed')
-    _require(rows[0]['result']['dot']==11 and rows[1]['result']['value']==23,
+    _require(rows[0]['result']['dot']==8 and rows[1]['result']['value']==17,
              'compiled calculation mismatch')
 
 
