@@ -1,0 +1,11 @@
+# ORACLE EXTREME INTELLIGENCE
+
+The new read-only independent audit service checks selected numerical claims in existing report envelopes. It does not rerun the registered solvers. It verifies content fingerprints and report/plan alignment, then recomputes mathematical properties from the recorded input and result using rational arithmetic.
+
+Supported operations (nine): describe, dot, polynomial, matrix_product, matrix_product_parallel, linear_system, rational_linear_system, signal_convolve, rational_interpolate. Statistics, polynomial values and derivatives, all matrix output cells, and direct convolution are recomputed using exact rational representations of recorded numbers. Equation solutions are checked using the residual; exact rational solutions must satisfy the equations exactly. Interpolating polynomials must pass through all original points and have no more coefficients than points. Floating checks use a scale-aware tolerance of 1e-10, including an absolute floor. A small residual is not a condition-number or forward-error guarantee. Other result metadata is not independently certified.
+
+Results are classified as pass, fail, unsupported, blocked, unavailable or execution_error. Only explicitly checked source fields from passing operations may be used as trusted downstream inputs. Unverified source fields block dependent verification. The audit includes bounded check diagnostics, conservative corrective advice and a SHA-256 fingerprint. Neither a valid hash nor passing numerical checks proves scientific validity, authorship, input quality or real-world predictive accuracy.
+
+POST /api/oracle/verify accepts exactly one source: report_sha256 for a retained report, or evidence_id for an independent ATHENA archive. The laboratory exposes both sources. This service never edits inputs, retrains models, changes a report, executes a user-supplied program, or automatically repairs an experiment.
+
+The operation registry remains at 37 and the creation library at seven skills. ORACLE adds nine independent check implementations, not nine new scientific solvers. Tests are prepared for all supported examples, a deliberately wrong result with a recomputed valid checksum, blocked dependencies, invalid shapes and archive retrieval. No tests, builds or benchmarks have been executed. Validation remains deferred to the final V59 gate.
