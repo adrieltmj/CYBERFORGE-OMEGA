@@ -37,7 +37,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.97.10"
+RELEASE = "0.98.1"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -161,6 +161,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path in ('/','/workbench'):
                 return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
+            if self.path=='/studio':
+                return self.respond(200,(STUDIO/'professional.html').read_bytes(),True)
             if self.path=='/api/earth-texture':
                 with (STUDIO/'earth.b64').open('rb') as texture:
                     raw=texture.read(24001)
