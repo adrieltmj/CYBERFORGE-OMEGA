@@ -8,6 +8,16 @@ from itertools import islice
 
 MAX_CLI_SAMPLES = 256
 
+
+def native_executable_name(os_name=None):
+    """Return the fixed Rust binary filename for the requested OS family."""
+    return 'cyberforge-omega.exe' if (os.name if os_name is None else os_name) == 'nt' else 'cyberforge-omega'
+
+
+def native_path():
+    return Path(__file__).resolve().parents[1] / 'target' / 'release' / native_executable_name()
+
+
 def summarize(values, executable=None):
     """Return population statistics; accepts at most 256 finite samples."""
     data = list(islice(iter(values), MAX_CLI_SAMPLES + 1))
@@ -17,11 +27,10 @@ def summarize(values, executable=None):
     if not all(math.isfinite(value) for value in data):
         raise ValueError("samples must be finite")
     if executable is None:
-        suffix = ".exe" if os.name == "nt" else ""
-        executable = Path(__file__).resolve().parents[1] / "target" / "release" / ("cyberforge-omega" + suffix)
+        executable = native_path()
     completed = subprocess.run(
         [str(Path(executable).resolve()), "stats", *(repr(v) for v in data)],
-        check=True, capture_output=True, text=True, timeout=10,
+        check=True, capture_output=True, text=True, encoding='utf-8', timeout=10,
     )
     result = json.loads(completed.stdout)
     if (not isinstance(result, dict)
@@ -52,12 +61,11 @@ def matmul(left, right, executable=None):
     if k != k2 or len(a) + len(b) > MAX_CLI_SAMPLES:
         raise ValueError("incompatible dimensions or CLI sample limit exceeded")
     if executable is None:
-        suffix = ".exe" if os.name == "nt" else ""
-        executable = Path(__file__).resolve().parents[1] / "target" / "release" / ("cyberforge-omega" + suffix)
+        executable = native_path()
     completed = subprocess.run(
         [str(Path(executable).resolve()), "matmul", str(r), str(k), str(c),
          *(repr(v) for v in a + b)],
-        check=True, capture_output=True, text=True, timeout=10,
+        check=True, capture_output=True, text=True, encoding='utf-8', timeout=10,
     )
     result = json.loads(completed.stdout)
     if (not isinstance(result, dict)
