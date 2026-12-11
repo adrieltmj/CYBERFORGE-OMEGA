@@ -68,6 +68,7 @@ from omega_genesis_dimensions import check_dimensions,evaluate_physical
 from omega_genesis_experiment import ExperimentStore,parse_design,prepare_design
 from omega_genesis_simulation import SimulationStore
 from omega_genesis_comparison import compare_retained
+from omega_genesis_counterexample import prepare_search,run_search
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -498,6 +499,16 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/benchmark/remove':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}: raise ValueError('invalid benchmark removal')
                 return self.respond(200,self.server.logos_bench.remove(**p))
+            if self.path in ('/api/genesis/counterexample/preview','/api/genesis/counterexample/run'):
+                running=self.path.endswith('/run')
+                expected={'spec','search_sha256','confirm'} if running else {'spec'}
+                if not isinstance(p,dict) or set(p)!=expected or not isinstance(p['spec'],dict):raise ValueError('invalid counterexample request')
+                key=p['spec'].get('hypothesis_id')
+                if key is not None:self.server.genesis.get(key)
+                if running:
+                    check_admission(self.server.autotune.snapshot())
+                    return self.respond(200,run_search(**p,admit=lambda:check_admission(self.server.autotune.snapshot())))
+                return self.respond(200,prepare_search(p['spec']))
             if self.path=='/api/genesis/comparison/review':
                 if not isinstance(p,dict) or set(p)!={'keys'}:raise ValueError('invalid simulation comparison')
                 check_admission(self.server.autotune.snapshot())
