@@ -38,6 +38,20 @@ class CatalogTests(unittest.TestCase):
         params = {p['name']: p['required'] for p in operations['damped_oscillator']['parameters']}
         self.assertTrue(params['steps']); self.assertFalse(params['sample_every'])
 
+    def test_editor_hints(self):
+        ops={o['name']:o for m in catalog()['modules'] for o in m['operations']}
+        matrix={p['name']:p for p in ops['matrix_product']['parameters']}
+        self.assertEqual(matrix['left']['editor_type'],'matrix')
+        self.assertEqual(matrix['right']['editor_type'],'matrix')
+        self.assertEqual(matrix['backend']['editor_type'],'text')
+        self.assertFalse(matrix['backend']['required'])
+        poly={p['name']:p for p in ops['polynomial']['parameters']}
+        self.assertEqual(poly['coefficients']['editor_type'],'vector')
+        self.assertEqual(poly['x']['editor_type'],'number')
+        for operation in ops.values():
+            for p in operation['parameters']:
+                self.assertIn(p['editor_type'],('number','text','matrix','vector','json'))
+
     def test_http(self):
         with tempfile.TemporaryDirectory() as d, create_server(0, Path(d)/'db') as server:
             thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
