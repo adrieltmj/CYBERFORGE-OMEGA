@@ -14,6 +14,9 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'gravity_nbody': {'masses':[1,1],'positions':[[-.5,0,0],[.5,0,0]],'velocities':[[0,-.6,0],[0,.6,0]],'dt':.01,'steps':128,'softening':.5,'sample_every':8},
+    'heat_volume': {'initial':[0]*13+[100]+[0]*13,'shape':[3,3,3],'ratio':.1,'steps':5},
+    'coupled_oscillators': {'masses':[1,1,1],'springs':[2,2],'positions':[0,1,0],'velocities':[0,0,0],'dt':.01,'steps':128,'sample_every':8},
     'rational_polynomial': {'left':['1/3','2','1'],'action':'derivative'},
     'rational_interpolate': {'points':[['0','1'],['1','3'],['2','7']]},
     'rational_linear_system': {'matrix':[['2','1'],['1','3']],'rhs':['1','1']},
