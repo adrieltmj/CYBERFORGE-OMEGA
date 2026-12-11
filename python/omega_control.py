@@ -63,6 +63,7 @@ from omega_neural_checkpoint import CheckpointStore,preview as checkpoint_previe
 from omega_neural_distributed import preview as distributed_preview,run as distributed_run
 from omega_neural_external import inventory as external_inventory,preview as external_preview,run as external_run
 from omega_neural_continual import ContinualStore,summary as continual_summary
+from omega_neural_missions import NeuralMissions,run as neural_mission_run
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -640,6 +641,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/neural/mission/prepare':
+                return self.respond(200,self.server.neural_missions.prepare(self.server,p))
+            if self.path=='/api/neural/mission/run':
+                if not isinstance(p,dict) or set(p)!={'ticket','mission_sha256','confirm'}:raise ValueError('invalid neural mission execution')
+                return self.respond(200,neural_mission_run(self.server,**p))
             if self.path.startswith('/api/neural/continual/'):
                 c=self.server.continual;d=self.server.datasets;t=self.server.autotune
                 routes={'start':({'artifact_id','dataset_id','confirm'},lambda **v:c.start(self.server.neural,d,**v)),
@@ -905,7 +911,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.checkpoints=CheckpointStore(store); server.continual=ContinualStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.checkpoints=CheckpointStore(store); server.continual=ContinualStore(store); server.neural_missions=NeuralMissions(); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
