@@ -1,0 +1,9 @@
+# OMEGA MK-VIII — unified viewport workspace
+
+This candidate responds to physical Android tablet feedback: the former cockpit stacked all panels in a tall document and repeated full window-control toolbars. The new shell limits the application to the viewport, uses fixed navigation and a single central active panel with tabs, and exposes real telemetry and the activity log in an optional inspector. On touch or smaller screens the inspector overlays the workspace. Focus mode temporarily closes navigation and inspector. Each content zone scrolls independently when necessary.
+
+All scientific panel DOM elements and existing handlers are reused, including plan editing, module dialogs, mission controls, numerical results, telemetry and simulation visualizations. Advanced window controls are placed in per-panel Options menus. Layout profiles use a new storage namespace to avoid incompatible old layouts. Profiles save active views as well as panel geometry. Tab order can be changed by drag on supported desktop browsers or by arrow commands in Options. The lab keeps a bounded draft in sessionStorage, in the same browser tab only; it is not permanent project storage.
+
+The cockpit and laboratory remain two existing routes. Cross-route navigation can reload the document; no SPA, free cross-zone docking, or native mobile window manager is claimed. Optional preference-hidden visualizations remain hidden. The existing API and numerical engines are unchanged.
+
+Validation covers viewport bounds, navigation, panel controls, saved layouts, session draft, actual COSMOS progress, and touch taps at representative tablet and phone viewport sizes. A headless browser touch profile is not physical Android validation. Any portable release must pass the full workflow and then be tested on the user's tablet. Main and the V9 release branch are unchanged.
