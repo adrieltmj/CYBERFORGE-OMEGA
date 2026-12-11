@@ -1,8 +1,9 @@
-name: OMEGA advanced docking validation
+name: OMEGA cumulative power checkpoint
 on:
   push:
     branches:
       - validation/omega-high-level-final
+      - validation/omega-power-checkpoint
   workflow_dispatch:
 permissions:
   contents: read
