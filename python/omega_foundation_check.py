@@ -91,6 +91,7 @@ REQUIRED = {
     'omega_studio_check.py': {'audit_studio': 'function', 'check_page': 'function'},
     'omega_industrial_architecture.py': {'audit_source': 'function', 'dependency_inventory': 'function', 'route_inventory': 'function'},
     'omega_http_input.py': {'allowed_origin': 'function', 'body_length': 'function', 'decode_request': 'function'},
+    'omega_industrial_math.py': {'audit_industrial_math': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
