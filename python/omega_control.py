@@ -52,6 +52,8 @@ from omega_workbench import canonical, run_plan, verify_report, describe, dot, p
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
 from omega_version import PRODUCT_VERSION as RELEASE
+from omega_logos import capabilities as logos_capabilities,preview_proposal
+from omega_scale import estimate_scale
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -220,6 +222,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/integration': return self.respond(200,integration_contract(self.server.autotune.snapshot(),self.server.plan_budget))
             if self.path=='/api/diagnostics': return self.respond(200,diagnostics(self.server.store,STUDIO,self.server.autotune.snapshot()))
             if self.path=='/api/creation/skills': return self.respond(200,skills_catalog())
+            if self.path=='/api/logos/capabilities': return self.respond(200,logos_capabilities())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
             if self.path in ('/api/history','/api/plans'):
@@ -348,6 +351,13 @@ class Handler(BaseHTTPRequestHandler):
                 result = estimate_validated(plan, self.server.plan_budget)
                 result.update(input_bytes=len(canonical(plan).encode()), process_rss_bytes=resident_bytes())
                 return self.respond(200,result)
+            if self.path=='/api/logos/preview':
+                if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
+                return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/scale/estimate':
+                if not isinstance(p,dict) or set(p)!={'parameters','weight_bits','available_bytes','training_bytes_per_parameter'}:
+                    raise ValueError('invalid scale estimate')
+                return self.respond(200,estimate_scale(**p))
             if self.path=='/api/creation/diagnose':
                 if not isinstance(p,dict) or set(p)!={'goal','parameters'}: raise ValueError('invalid diagnostic request')
                 return self.respond(200,diagnose_goal(p['goal'],p['parameters'],self.server.plan_budget))

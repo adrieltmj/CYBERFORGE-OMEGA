@@ -53,6 +53,6 @@ def verify_archive(path):
             raise ValueError('invalid release version')
         if 'python/omega_version.py' not in files or files['python/omega_version.py']['bytes']>4096:
             raise ValueError('missing product identity')
-        match=re.search(r"^PRODUCT_VERSION = '([^']+)'$",z.read('python/omega_version.py').decode('utf-8'),re.M)
+        match=re.search(r"^PRODUCT_VERSION = '([^']+)'$",z.read('python/omega_version.py').decode('utf-8').replace('\r\n','\n'),re.M)
         if not match or match.group(1)!=version: raise ValueError('archive release identity mismatch')
         return manifest
