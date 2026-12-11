@@ -64,6 +64,7 @@ from omega_logos_benchmark import BenchmarkStore,preview as benchmark_preview,ru
 from omega_logos_orchestrator import Missions,run_mission
 from omega_genesis import HypothesisStore,parse_hypothesis,preview as genesis_preview,draft_prompt as genesis_prompt
 from omega_genesis_model import parse_model,preview_model,evaluate_model
+from omega_genesis_dimensions import check_dimensions,evaluate_physical
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -494,6 +495,17 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/benchmark/remove':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}: raise ValueError('invalid benchmark removal')
                 return self.respond(200,self.server.logos_bench.remove(**p))
+            if self.path in ('/api/genesis/dimensions/check','/api/genesis/dimensions/evaluate'):
+                evaluation=self.path.endswith('/evaluate')
+                expected={'text','hypothesis_id','points','model_sha256','dimensions_sha256','confirm'} if evaluation else {'text','hypothesis_id'}
+                if not isinstance(p,dict) or set(p)!=expected:raise ValueError('invalid dimensions request')
+                key=p['hypothesis_id']
+                if key is not None:self.server.genesis.get(key)
+                model=parse_model(p['text'])
+                if evaluation:
+                    check_admission(self.server.autotune.snapshot())
+                    return self.respond(200,evaluate_physical(model,p['points'],p['model_sha256'],p['dimensions_sha256'],p['confirm'],key))
+                return self.respond(200,check_dimensions(model,key))
             if self.path in ('/api/genesis/model/preview','/api/genesis/model/evaluate'):
                 evaluation=self.path.endswith('/evaluate')
                 expected={'text','hypothesis_id','points','model_sha256','confirm'} if evaluation else {'text','hypothesis_id'}

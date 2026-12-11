@@ -14,8 +14,9 @@ OPS={'add','sub','mul','div','pow','neg'}
 
 def number(v):
     if type(v) is int and abs(v)<=10**60: return Fraction(v)
-    if isinstance(v,str) and len(v)<=128 and re.fullmatch(r'[+-]?[0-9]+(?:/[1-9][0-9]*|\.[0-9]+)?',v):
-        return Fraction(v)
+    if isinstance(v,str) and len(v)<=257 and re.fullmatch(r'[+-]?[0-9]+(?:/[1-9][0-9]*|\.[0-9]+)?',v):
+        q=Fraction(v)
+        if len(str(abs(q.numerator)))<=128 and len(str(q.denominator))<=128:return q
     raise ValueError('use an exact integer or rational string')
 
 def bounded(q):
