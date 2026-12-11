@@ -153,7 +153,7 @@ function rsChooseOperation(){
  rsChooseField();
 }
 const rsField=()=>rsSeries[Number(rsEl('rsField').value)];
-function rsCompatible(a,b){return a&&b&&a.name===b.name&&a.kind===b.kind&&a.shape.length===b.shape.length&&a.shape.every((n,i)=>n===b.shape[i])&&a.points.every((p,i)=>p.x===b.points[i].x)}
+function rsCompatible(a,b){return a&&b&&a.name===b.name&&a.kind===b.kind&&a.shape.length===b.shape.length&&a.shape.every((n,i)=>n===b.shape[i])&&a.points.length===b.points.length&&a.points.every((p,i)=>p.x===b.points[i].x&&Number.isFinite(p.y-b.points[i].y))}
 function rsChooseField(){
  const env=rsReport(),i=Number(rsEl('rsOperation').value),rec=rsRecord(env,i),field=rsField(),c=rsEl('rsCompare');c.replaceChildren();rsOption(c,'','Aucun');
  if(field&&rec)rsReports.forEach((other,j)=>{if(other===env)return;const k=other.report.results.findIndex(r=>r.id===rec.id);if(k<0||rsOperationName(other,k)!==rsOperationName(env,i))return;const candidate=rsFields(rsRecord(other,k)).find(v=>rsCompatible(field,v));if(candidate)rsOption(c,j,other.sha256.slice(0,12)+' · même opération et axe')});
@@ -168,19 +168,20 @@ function rsRender(){
  const matrix=a.kind==='matrix',b=rsReference,shown=a.points.slice(rsStart,rsStart+rsSpan),ref=b?.points.slice(rsStart,rsStart+rsSpan);
  for(const id of ['rsZoomIn','rsZoomOut','rsReset','rsPan'])rsEl(id).disabled=matrix||n<2;
  rsShape(svg,'rect',{width:640,height:300,fill:'#081721'});
- const all=shown.map(p=>p.y).concat(ref?ref.map(p=>p.y):[]);const lo=Math.min(...all),hi=Math.max(...all),span=hi-lo||1;
- const xmin=shown[0].x,xmax=shown.at(-1).x,xspan=xmax-xmin||1,px=x=>60+550*(x-xmin)/xspan,py=y=>245-205*(y-lo)/span;
+ const all=shown.map(p=>p.y).concat(ref?ref.map(p=>p.y):[]);const lo=Math.min(...all),hi=Math.max(...all),scale=Math.max(Math.abs(lo),Math.abs(hi),1),l=lo/scale,h=hi/scale,span=h-l||1;
+ const xmin=shown[0].x,xmax=shown.at(-1).x,xscale=Math.max(Math.abs(xmin),Math.abs(xmax),1),xl=xmin/xscale,xh=xmax/xscale,xspan=xh-xl||1,px=x=>60+550*(x/xscale-xl)/xspan,py=y=>245-205*(y/scale-l)/span;
  if(matrix){
-  const [rows,cols]=a.shape,w=550/cols,h=205/rows;
-  for(const p of a.points){const v=b?p.y-b.points[p.x].y:p.y;const bounds=b?a.points.reduce((m,q)=>Math.max(m,Math.abs(q.y-b.points[q.x].y)),0):0,t=b?(bounds?v/(2*bounds)+.5:.5):hi===lo?.5:(p.y-lo)/span;rsShape(svg,'rect',{x:60+p.col*w,y:40+p.row*h,width:w,height:h,fill:'hsl('+(240-240*t)+',72%,48%)',stroke:p.x===rsSelected?'white':'#152b35','stroke-width':p.x===rsSelected?2:.3,'data-rs-index':p.x})}
+  const [rows,cols]=a.shape,w=550/cols,h=205/rows,bounds=b?a.points.reduce((m,q)=>Math.max(m,Math.abs(q.y-b.points[q.x].y)),0):0;
+  for(const p of a.points){const v=b?p.y-b.points[p.x].y:p.y;const t=b?(bounds?(v/bounds)/2+.5:.5):hi===lo?.5:(p.y/scale-l)/span;rsShape(svg,'rect',{x:60+p.col*w,y:40+p.row*h,width:w,height:h,fill:'hsl('+(240-240*t)+',72%,48%)',stroke:p.x===rsSelected?'white':'#152b35','stroke-width':p.x===rsSelected?2:.3,'data-rs-index':p.x})}
  }else{
-  for(let j=0;j<=4;j++){const y=40+j*205/4;rsShape(svg,'line',{x1:60,y1:y,x2:610,y2:y,stroke:'#294452'});rsShape(svg,'text',{x:55,y:y+4,'text-anchor':'end',fill:'#a8cbd9','font-size':10},rsFmt(hi===lo?lo:hi-(hi-lo)*j/4))}
+  for(let j=0;j<=4;j++){const y=40+j*205/4;rsShape(svg,'line',{x1:60,y1:y,x2:610,y2:y,stroke:'#294452'});rsShape(svg,'text',{x:55,y:y+4,'text-anchor':'end',fill:'#a8cbd9','font-size':10},rsFmt(hi===lo?lo:(h-(h-l)*j/4)*scale))}
   for(const [series,color] of [[shown,'#60e4eb'],[ref,'#f6ba71']])if(series){rsShape(svg,'polyline',{points:series.map(p=>px(p.x)+','+py(p.y)).join(' '),stroke:color,'stroke-width':2,fill:'none'});if(series.length===1)rsShape(svg,'circle',{cx:px(series[0].x),cy:py(series[0].y),r:5,fill:color})}
   const p=a.points[rsSelected];rsShape(svg,'line',{x1:px(p.x),y1:40,x2:px(p.x),y2:245,stroke:'#cedce4','stroke-dasharray':'3 4'});rsShape(svg,'circle',{cx:px(p.x),cy:py(p.y),r:5,fill:'#60e4eb'});if(b)rsShape(svg,'circle',{cx:px(p.x),cy:py(b.points[rsSelected].y),r:5,fill:'#f6ba71'});
   rsShape(svg,'text',{x:60,y:263,fill:'#bad3dd','font-size':11},rsFmt(xmin));rsShape(svg,'text',{x:610,y:263,'text-anchor':'end',fill:'#bad3dd','font-size':11},rsFmt(xmax));
  }
  rsShape(svg,'text',{x:60,y:19,fill:'#deedf5','font-size':12},(matrix&&b?'Différence A − B · ': '')+a.name.slice(0,70));
  rsShape(svg,'text',{x:60,y:288,fill:'#9ec0cf','font-size':11},matrix?'Cellules · indices à partir de 0':a.kind==='trajectory'?'Axe : temps enregistré':'Axe : indice enregistré');
+ if(matrix){rsShape(svg,'text',{x:610,y:263,'text-anchor':'end',fill:'#bad3dd','font-size':11},b?'Δ : −'+rsFmt(a.points.reduce((m,p)=>Math.max(m,Math.abs(p.y-b.points[p.x].y)),0))+' à +'+rsFmt(a.points.reduce((m,p)=>Math.max(m,Math.abs(p.y-b.points[p.x].y)),0)):rsFmt(lo)+' à '+rsFmt(hi))}
  if(b&&!matrix){rsShape(svg,'text',{x:410,y:19,fill:'#60e4eb','font-size':11},'A');rsShape(svg,'text',{x:445,y:19,fill:'#f6ba71','font-size':11},'B')}
  const p=a.points[rsSelected];rsEl('rsReadout').textContent=(matrix?'Ligne '+p.row+' · colonne '+p.col:'x = '+rsFmt(p.x))+' · A = '+String(p.y)+(b?' · B = '+String(b.points[rsSelected].y)+' · Δ = '+String(p.y-b.points[rsSelected].y):'')+' · '+(rsSelected+1)+' / '+n;
  const head=document.createElement('tr');for(const h of [matrix?'Cellule':'x','A',...(b?['B','A − B']:[])]){const th=document.createElement('th');th.textContent=h;head.append(th)}table.append(head);
@@ -188,11 +189,11 @@ function rsRender(){
 }
 function rsZoom(factor){const a=rsField();if(!a||a.kind==='matrix')return;const n=a.points.length,newSpan=Math.max(Math.min(n,2),Math.min(n,Math.round(rsSpan*factor)));rsStart=rsSelected-Math.floor(newSpan/2);rsSpan=newSpan;rsRender()}
 function rsDownload(name,type,text){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-rsEl('rsRefresh').onclick=async()=>{const button=rsEl('rsRefresh');button.disabled=true;try{rsReports=[];rsCollect(await request('/api/plans'))}catch(e){rsEl('rsStatus').textContent='Erreur : '+e.message}finally{button.disabled=false}};
+rsEl('rsRefresh').onclick=async()=>{const button=rsEl('rsRefresh');button.disabled=true;try{const reports=await request('/api/plans');rsReports=[];rsCollect(reports)}catch(e){rsEl('rsStatus').textContent='Erreur : '+e.message}finally{button.disabled=false}};
 rsEl('rsReport').onchange=rsChooseReport;rsEl('rsOperation').onchange=rsChooseOperation;rsEl('rsField').onchange=rsChooseField;rsEl('rsCompare').onchange=rsCompare;
 rsEl('rsZoomIn').onclick=()=>rsZoom(.5);rsEl('rsZoomOut').onclick=()=>rsZoom(2);rsEl('rsReset').onclick=()=>{rsStart=0;rsSpan=rsField()?.points.length||0;rsRender()};
 rsEl('rsPan').oninput=()=>{rsStart=Number(rsEl('rsPan').value);rsRender()};rsEl('rsPoint').oninput=()=>{rsSelected=Number(rsEl('rsPoint').value);rsRender()};
-rsEl('rsPlot').addEventListener('pointerdown',e=>{const a=rsField();if(!a)return;const target=e.target.closest('[data-rs-index]');if(target)rsSelected=Number(target.getAttribute('data-rs-index'));else if(a.kind!=='matrix'){const svg=rsEl('rsPlot'),m=svg.getScreenCTM();if(!m)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const x=pt.matrixTransform(m.inverse()).x;const vals=a.points.slice(rsStart,rsStart+rsSpan),goal=vals[0].x+(vals.at(-1).x-vals[0].x)*Math.max(0,Math.min(1,(x-60)/550));rsSelected=rsStart+vals.reduce((best,p,i)=>Math.abs(p.x-goal)<Math.abs(vals[best].x-goal)?i:best,0)}rsRender()});
+rsEl('rsPlot').addEventListener('pointerdown',e=>{const a=rsField();if(!a)return;const target=e.target.closest('[data-rs-index]');if(target)rsSelected=Number(target.getAttribute('data-rs-index'));else if(a.kind!=='matrix'){const svg=rsEl('rsPlot'),m=svg.getScreenCTM();if(!m)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const x=pt.matrixTransform(m.inverse()).x;const vals=a.points.slice(rsStart,rsStart+rsSpan),fraction=Math.max(0,Math.min(1,(x-60)/550)),norm=Math.max(1,Math.abs(vals[0].x),Math.abs(vals.at(-1).x)),goal=(1-fraction)*(vals[0].x/norm)+fraction*(vals.at(-1).x/norm);rsSelected=rsStart+vals.reduce((best,p,i)=>Math.abs(p.x/norm-goal)<Math.abs(vals[best].x/norm-goal)?i:best,0)}rsRender()});
 rsEl('rsCSV').onclick=()=>{const a=rsField(),b=rsReference;if(!a)return;const matrix=a.kind==='matrix',header=[...(matrix?['row','column']:['x']),'A',...(b?['B','difference']:[])].join(',');const rows=a.points.map((p,i)=>[...(matrix?[p.row,p.col]:[p.x]),p.y,...(b?[b.points[i].y,p.y-b.points[i].y]:[])].join(','));rsDownload('omega-values-'+rsReport().sha256.slice(0,12)+'.csv','text/csv;charset=utf-8',[header,...rows].join('\r\n')+'\r\n')};
 rsEl('rsJSON').onclick=()=>{const r=rsReport();if(r)rsDownload('omega-report-'+r.sha256.slice(0,12)+'.json','application/json',JSON.stringify(r,null,2))};
 rsEl('rsSVG').onclick=()=>{const copy=rsEl('rsPlot').cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');rsDownload('omega-graph-'+rsReport().sha256.slice(0,12)+'.svg','image/svg+xml',new XMLSerializer().serializeToString(copy))};
