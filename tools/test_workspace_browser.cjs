@@ -67,6 +67,14 @@ async function main() {
     assert.notEqual(await plan.evaluate(e=>Array.from(e.parentNode.children).indexOf(e)),0);
     await page.locator('.ow-toolbar').getByRole('button',{name:'Réinitialiser la disposition'}).click();
     assert.equal(await plan.evaluate(e=>Array.from(e.parentNode.children).indexOf(e)),0);
+    await page.locator('.ow-toolbar').getByRole('button',{name:'Enregistrer la disposition'}).click();
+    await plan.getByRole('button',{name:'Fermer',exact:true}).click();
+    assert.equal(await plan.isVisible(),false);
+    await page.locator('.ow-toolbar').getByRole('button',{name:'Restaurer la disposition'}).click();
+    assert.equal(await plan.isVisible(),true);
+    await page.getByRole('combobox',{name:'Profil énergétique'}).selectOption('economy');
+    await page.locator('.omega-live[data-energy="economy"]').waitFor({timeout:10000});
+    await page.getByRole('combobox',{name:'Profil énergétique'}).selectOption('auto');
     await page.locator('#plan').fill(JSON.stringify([{id:'heat',operation:'heat_grid',parameters:{initial:[[0,0,0],[0,8,0],[0,0,0]],ratio:.125,steps:3}}]));
     await page.locator('#run').click();
     await page.locator('[data-live="physStatus"]').filter({hasText:'pas 3 / 3'}).waitFor({timeout:15000});
