@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'classification_report': {'labels': [0,1], 'probabilities': [[.8,.2],[.3,.7]]},
+    'dense_explain': {'model': {'schema': 1, 'architecture': [1,2], 'parameters': [0,0,0,0], 'sha256': '21830e935a022071e72e01af13251dedd2c4f7e80cfa7e63adfd7508fb0da834'}, 'row': [1], 'baseline': [0]},
     'dense_inference': {'model': {'schema': 1, 'architecture': [1,2], 'parameters': [0,0,0,0], 'sha256': '21830e935a022071e72e01af13251dedd2c4f7e80cfa7e63adfd7508fb0da834'}, 'rows': [[-1],[1]], 'batch_size': 2},
     'dense_compression_evaluate': {'model': {'schema': 1, 'architecture': [1,2], 'parameters': [0,0,0,0], 'sha256': '21830e935a022071e72e01af13251dedd2c4f7e80cfa7e63adfd7508fb0da834'}, 'validation_rows': [[-2],[2]], 'validation_labels': [0,1]},
     'dense_continual_update': {'model': {'schema': 1, 'architecture': [1,2], 'parameters': [0,0,0,0], 'sha256': '21830e935a022071e72e01af13251dedd2c4f7e80cfa7e63adfd7508fb0da834'}, 'new_rows': [[-2],[2]], 'new_labels': [0,1], 'replay_rows': [[-1],[1]], 'replay_labels': [0,1], 'retention_rows': [[-1.5],[1.5]], 'retention_labels': [0,1], 'adaptation_rows': [[-2.5],[2.5]], 'adaptation_labels': [0,1], 'epochs': 5},
