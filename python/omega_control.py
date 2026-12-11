@@ -56,6 +56,7 @@ from omega_logos import capabilities as logos_capabilities,preview_proposal,ask 
 from omega_scale import estimate_scale
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
+from omega_logos_critique import parse_claims,review_claims,correction_prompt
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -382,6 +383,14 @@ class Handler(BaseHTTPRequestHandler):
                 check_admission(self.server.autotune.snapshot())
                 reports={key:retained_report(self.server.store,sha) for key,sha in p['reports'].items()}
                 return self.respond(200,review_problem(p['problem'],reports,self.server.plan_budget))
+            if self.path in ('/api/logos/critique/review','/api/logos/critique/correction'):
+                if not isinstance(p,dict) or set(p)!={'report_sha256','text'}:
+                    raise ValueError('invalid critique request')
+                check_admission(self.server.autotune.snapshot())
+                envelope=retained_report(self.server.store,p['report_sha256'])
+                claims=parse_claims(p['text'])
+                action=review_claims if self.path.endswith('/review') else correction_prompt
+                return self.respond(200,action(envelope,claims))
             if self.path=='/api/logos/tools/prepare':
                 if not isinstance(p,dict) or set(p)!={'text'}: raise ValueError('invalid tool proposal')
                 return self.respond(200,self.server.tool_approvals.prepare(p['text'],self.server.plan_budget))

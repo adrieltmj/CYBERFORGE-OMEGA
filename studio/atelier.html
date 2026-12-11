@@ -69,7 +69,8 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 <div class="panel"><h3>Résolution avancée — comparer des méthodes</h3><p class="muted">Préparez un dossier avec des hypothèses et des critères avant les calculs. Aucun appel au modèle ni aucune exécution ne sont automatiques.</p>
 <div class="split"><div><label for="problemObjective">Objectif scientifique</label><textarea id="problemObjective" rows="3" maxlength="2048"></textarea><label for="problemModules">Domaine de calcul</label><select id="problemModules"><option value="NEWTON">Mathématiques</option><option value="COSMOS">Physique</option><option value="TITAN">Calcul numérique</option><option value="PROMETHEUS">Apprentissage</option><option value="MIRAGE">Signaux</option><option value="CORE">Statistiques</option><option value="NEWTON,COSMOS">Mathématiques et physique</option></select><button id="problemPrepare">Préparer la question LOGOS</button><p class="muted">Le texte préparé est copié dans la zone de dialogue. Relisez-le avant de l'envoyer.</p></div>
 <div><label for="problemJson">Dossier JSON à comparer</label><textarea id="problemJson" rows="7" maxlength="24000"></textarea><button id="problemCompare">Comparer les méthodes</button><label for="problemChoice">Méthode à transférer</label><select id="problemChoice"></select><button id="problemCopy" disabled>Copier vers le contrôle de plan</button></div></div>
-<label for="problemReports">Rapports déjà calculés : objet JSON id → SHA-256</label><textarea id="problemReports" rows="3" maxlength="1024" placeholder='{"methode_a":"empreinte du rapport","methode_b":"empreinte du rapport"}'></textarea><button id="problemReview" disabled>Confronter les preuves avec ORACLE</button><p id="problemStatus" role="status" class="status"></p><div class="scroll"><table><thead><tr><th>Méthode</th><th>Crédits / critères</th><th>Contrôles ORACLE</th></tr></thead><tbody id="problemRows"></tbody></table></div><details><summary>Rapport de comparaison JSON</summary><pre id="problemResult"></pre></details></div></section>
+<label for="problemReports">Rapports déjà calculés : objet JSON id → SHA-256</label><textarea id="problemReports" rows="3" maxlength="1024" placeholder='{"methode_a":"empreinte du rapport","methode_b":"empreinte du rapport"}'></textarea><button id="problemReview" disabled>Confronter les preuves avec ORACLE</button><p id="problemStatus" role="status" class="status"></p><div class="scroll"><table><thead><tr><th>Méthode</th><th>Crédits / critères</th><th>Contrôles ORACLE</th></tr></thead><tbody id="problemRows"></tbody></table></div><details><summary>Rapport de comparaison JSON</summary><pre id="problemResult"></pre></details></div>
+<div class="panel"><h3>Autocorrection — confronter les affirmations</h3><p class="muted">Comparez les valeurs annoncées aux rapports conservés. Le contrôle ne prouve pas les affirmations générales, les unités ou les théories physiques.</p><label for="critiqueReport">Empreinte SHA-256 du rapport</label><input id="critiqueReport" maxlength="64" autocomplete="off"><button id="critiqueLatest">Utiliser le dernier calcul LOGOS</button><label for="critiqueText">Affirmations numériques JSON</label><textarea id="critiqueText" rows="6" maxlength="16000" placeholder='[{"id":"c1","operation_id":"a","field":"dot","value":7,"abs_tolerance":0}]'></textarea><div class="actions"><button id="critiqueReview">Contrôler les affirmations</button><button id="critiqueCorrection" disabled>Préparer une correction</button></div><p id="critiqueStatus" role="status" class="status"></p><div class="scroll"><table><thead><tr><th>Affirmation</th><th>Constat</th><th>Valeur enregistrée</th><th>ORACLE</th></tr></thead><tbody id="critiqueRows"></tbody></table></div><details><summary>Preuves JSON</summary><pre id="critiqueResult"></pre></details></div></section>
 </main></div>
 <script>
 'use strict';
@@ -77,7 +78,7 @@ const el=id=>document.getElementById(id);
 const tabs=[...document.querySelectorAll('[data-view]')];
 let skills=[],draft=null,busy=false,reports=[],series=[],bundleStamp=null;
 let logosHistory=[],logosIdentity=null,logosBusy=false,logosPreviewStamp=null,logosPlan=null;
-let problemStamp=null,problemDraft=null,logosTicket=null,logosEvidenceSha=null;
+let problemStamp=null,problemDraft=null,logosTicket=null,logosEvidenceSha=null,critiqueStamp=null,critiqueHash=null;
 const show=(id,text)=>{el(id).textContent=String(text)};
 function view(name,focus=true){
  const tab=tabs.find(b=>b.dataset.view===name);if(!tab)return;
@@ -98,7 +99,7 @@ function task(status,fn){
 function option(select,value,label){const o=document.createElement('option');o.value=String(value);o.textContent=label;select.append(o)}
 function metric(host,label,value){const box=document.createElement('div');box.className='metric';const key=document.createElement('small'),v=document.createElement('strong');key.textContent=label;v.textContent=String(value??'N/D');box.append(key,v);host.append(box)}
 function row(host,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v??'N/D');tr.append(td)}host.append(tr)}
-function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value;el('logosCopyPlan').disabled=busy||logosPreviewStamp===null||logosPreviewStamp!==el('logosPlan').value;el('logosExecute').disabled=el('logosCopyPlan').disabled||!logosTicket;el('logosSynthesis').disabled=busy||logosBusy||!logosEvidenceSha;el('logosExtract').disabled=busy||logosBusy||!logosHistory.some(m=>m.role==='assistant');el('logosSend').disabled=logosBusy||busy;el('logosClear').disabled=logosBusy;el('problemPrepare').disabled=busy||logosBusy;el('problemCopy').disabled=busy||problemStamp===null||problemStamp!==el('problemJson').value;el('problemReview').disabled=el('problemCopy').disabled}
+function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value;el('logosCopyPlan').disabled=busy||logosPreviewStamp===null||logosPreviewStamp!==el('logosPlan').value;el('logosExecute').disabled=el('logosCopyPlan').disabled||!logosTicket;el('logosSynthesis').disabled=busy||logosBusy||!logosEvidenceSha;el('logosExtract').disabled=busy||logosBusy||!logosHistory.some(m=>m.role==='assistant');el('logosSend').disabled=logosBusy||busy;el('logosClear').disabled=logosBusy;el('problemPrepare').disabled=busy||logosBusy;el('problemCopy').disabled=busy||problemStamp===null||problemStamp!==el('problemJson').value;el('problemReview').disabled=el('problemCopy').disabled;el('critiqueLatest').disabled=busy||!logosEvidenceSha;el('critiqueCorrection').disabled=busy||logosBusy||critiqueStamp===null||critiqueStamp!==critiqueInputStamp()}
 function invalidate(){draft=null;el('planSteps').replaceChildren();el('designMetrics').replaceChildren();el('assumptions').replaceChildren();show('planRaw','');show('rationale','Paramètres à préparer.');syncButtons()}
 function makeFields(){
  invalidate();const skill=skills[Number(el('skill').value)];const host=el('fields');host.replaceChildren();if(!skill)return;
@@ -339,6 +340,26 @@ el('problemReview').onclick=task('problemStatus',async()=>{
  el('problemRows').replaceChildren();
  for(const a of r.alternatives)row(el('problemRows'),[a.id,a.recorded_criteria_met?'Critères enregistrés atteints':'Critères non atteints',a.all_operations_independently_checked_and_pass?'Contrôles numériques réussis':'Contrôle incomplet ou en échec']);
  show('problemResult',JSON.stringify(r,null,2));show('problemStatus','Rapports confrontés, sans classement automatique ni preuve scientifique générale.')
+});
+function critiqueInput(){return {report_sha256:el('critiqueReport').value.trim(),text:el('critiqueText').value}}
+function critiqueInputStamp(){return JSON.stringify(critiqueInput())}
+function invalidateCritique(){critiqueStamp=null;critiqueHash=null;el('critiqueRows').replaceChildren();show('critiqueResult','');syncButtons()}
+for(const id of ['critiqueReport','critiqueText'])el(id).oninput=invalidateCritique;
+el('critiqueLatest').onclick=()=>{if(!busy&&logosEvidenceSha){el('critiqueReport').value=logosEvidenceSha;invalidateCritique();show('critiqueStatus','Rapport du dernier calcul sélectionné.')}};
+el('critiqueReview').onclick=task('critiqueStatus',async()=>{
+ invalidateCritique();const stamp=critiqueInputStamp(),r=await api('/api/logos/critique/review',critiqueInput());
+ if(stamp!==critiqueInputStamp())throw Error('Entrées modifiées.');
+ const labels={matches_record:'Correspond au rapport',contradicts_record:'Contredit le rapport',missing_evidence:'Preuve manquante',source_failed_check:'Contrôle source échoué'};
+ for(const a of r.rows)row(el('critiqueRows'),[a.claim.id,labels[a.status],a.recorded_value,a.field_covered_by_passing_oracle?'Champ contrôlé':a.oracle_status]);
+ critiqueStamp=stamp;critiqueHash=r.sha256;show('critiqueResult',JSON.stringify(r,null,2));
+ show('critiqueStatus',r.summary.contradicts_record+' contradiction(s), '+r.summary.missing_evidence+' preuve(s) manquante(s). Comparaison numérique uniquement.')
+});
+el('critiqueCorrection').onclick=task('critiqueStatus',async()=>{
+ if(logosBusy||critiqueStamp!==critiqueInputStamp()||!critiqueHash)throw Error('Contrôlez les affirmations.');
+ const stamp=critiqueStamp,r=await api('/api/logos/critique/correction',critiqueInput());
+ if(stamp!==critiqueInputStamp()||r.review_sha256!==critiqueHash||r.sent!==false)throw Error('La revue a changé. Recommencez.');
+ el('logosQuestion').value=r.prompt;el('logosConsent').checked=false;el('logosQuestion').focus();
+ show('critiqueStatus','Correction préparée ; aucun appel au modèle.')
 });
 syncButtons();
 api('/api/status').then(r=>show('productVersion','OMEGA / STUDIO · '+r.version)).catch(()=>show('productVersion','OMEGA / STUDIO · version indisponible'));
