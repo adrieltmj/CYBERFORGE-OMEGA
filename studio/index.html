@@ -154,6 +154,7 @@ const mk7Link=hudNode('a','mk7-link');mk7Link.id='moduleWorkspace';hudModules.ap
 .omega-live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-top:10px}
 .omega-live-cell{padding:7px;border:1px solid #285362;border-radius:5px;overflow-wrap:anywhere;font-size:12px}
 .omega-live-cell[data-active="true"]{border-color:#56e4ee;background:#154552}
+.omega-flow{display:grid;gap:5px;margin:10px 0 4px}.omega-flow-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,.8fr) minmax(0,1fr);align-items:center;gap:5px;font-size:11px;border:1px solid #285362;border-radius:5px;padding:6px;overflow-wrap:anywhere}.omega-flow-arrow{color:#78e5e6;text-align:center}.omega-flow-row[data-status="error"] .omega-flow-arrow{color:#f09b6a}.omega-flow-row[data-fresh="true"] .omega-flow-arrow{animation:omegaFlowFlash .7s ease-out}@keyframes omegaFlowFlash{0%{background:#176372}100%{background:transparent}}@media(prefers-reduced-motion:reduce){.omega-flow-arrow{animation:none!important}}body.motion-off .omega-flow-arrow{animation:none!important}
 .omega-live progress{display:block;width:100%;height:9px;margin:8px 0;accent-color:#4ad6df}
 .omega-live small{display:block;color:#a5bac5;font-size:11px;overflow-wrap:anywhere}
 .omega-live output{display:block;font-size:13px;overflow-wrap:anywhere}
@@ -165,13 +166,13 @@ body.motion-off .omega-live-core{animation:none!important}
 'use strict';
 const panel=document.createElement('section');panel.className='omega-live';panel.dataset.state='offline';
 panel.setAttribute('aria-label','Activité réelle des moteurs');
-panel.innerHTML='<div class="omega-live-head"><div class="omega-live-core" aria-hidden="true">Ω</div><div><strong>OMEGA / ACTIVITÉ RÉELLE</strong><output data-live="status" role="status">Connexion…</output></div></div><progress data-live="progress" max="1" value="0" aria-label="Opérations terminées"></progress><small data-live="detail">Aucune mesure disponible.</small><div class="omega-live-grid" data-live="metrics"></div><div class="omega-live-grid" data-live="engines"></div><small data-live="adaptive"></small>';
+panel.innerHTML='<div class="omega-live-head"><div class="omega-live-core" aria-hidden="true">Ω</div><div><strong>OMEGA / ACTIVITÉ RÉELLE</strong><output data-live="status" role="status">Connexion…</output></div></div><progress data-live="progress" max="1" value="0" aria-label="Opérations terminées"></progress><small data-live="detail">Aucune mesure disponible.</small><div class="omega-live-grid" data-live="metrics"></div><div class="omega-live-grid" data-live="engines"></div><small data-live="adaptive"></small><h3>Transferts scientifiques observés</h3><div class="omega-flow" data-live="flows"></div><small data-live="flowStatus"></small>';
 const anchor=document.getElementById('tiles')||document.querySelector('header');
 if(anchor)anchor.insertAdjacentElement('afterend',panel);else document.body.prepend(panel);
 const find=k=>panel.querySelector('[data-live="'+k+'"]');
 const metrics={};for(const k of ['CPU processus','RAM processus','CPU logiques','GPU']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k+' : N/D';find('metrics').append(d);metrics[k]=d}
 const engines={};for(const k of ['CORE','TITAN','NEWTON','COSMOS','PROMETHEUS','ORACLE','DAEDALUS','MIRAGE','SPECTRE','ATHENA']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k;find('engines').append(d);engines[k]=d}
-let pending=false, constrained=false;
+let pending=false, constrained=false, lastFlow=0;
 const finite=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 function clearEngines(){for(const [k,d] of Object.entries(engines)){d.dataset.active='false';d.textContent=k}}
 function adaptive(cpu,cores,active){
@@ -181,6 +182,20 @@ function adaptive(cpu,cores,active){
   else if(load!==null&&load<=.35)constrained=false;
   if(base!==null&&base!==undefined){document.body.dataset.frameMs=String(constrained?Math.max(base,200):base)}
   find('adaptive').textContent=constrained?'Rendu allégé pendant le calcul / la charge mesurée.':'Rendu selon les préférences. CPU mesuré pour le processus Python uniquement.';
+}
+function renderFlows(journal,run){
+ const list=find('flows');list.replaceChildren();
+ if(!Array.isArray(journal.flows)||journal.flows.length>128){find('flowStatus').textContent='Journal de transferts indisponible.';return}
+ const rows=journal.flows.filter(f=>f.run===run&&Number.isSafeInteger(f.sequence)&&Number.isInteger(f.source_index)&&Number.isInteger(f.target_index)&&f.source_index>=1&&f.source_index<f.target_index&&f.target_index<=16&&Object.hasOwn(engines,f.source_module)&&Object.hasOwn(engines,f.target_module)&&['scalar','vector','matrix'].includes(f.shape)&&['ok','error'].includes(f.status)&&Number.isInteger(f.elements)&&f.elements>=0&&f.elements<=256);
+ const newest=rows.at(-1)?.sequence||0;if(newest<lastFlow)lastFlow=0;
+ for(const f of rows.slice(-12)){
+  const d=document.createElement('div');d.className='omega-flow-row';d.dataset.status=f.status;d.dataset.fresh=String(f.sequence>lastFlow&&lastFlow>0);
+  const left=document.createElement('span'),mid=document.createElement('span'),right=document.createElement('span');
+  left.textContent=f.source_module+' #'+f.source_index;mid.className='omega-flow-arrow';mid.textContent=(f.status==='ok'?'→ ':'× ')+({scalar:'scalaire',vector:'vecteur',matrix:'matrice'}[f.shape])+(f.status==='ok'?' · '+f.elements:' · échec');right.textContent=f.target_module+' #'+f.target_index;
+  d.append(left,mid,right);list.append(d);
+ }
+ lastFlow=Math.max(lastFlow,newest);
+ find('flowStatus').textContent=rows.length?Math.min(rows.length,12)+' / '+rows.length+' transferts conservés pour ce plan. '+(journal.flow_dropped?'Journal borné : '+journal.flow_dropped+' ancien(s) événement(s) évincé(s).':''):'Aucun transfert observé dans le dernier plan.';
 }
 function render(r){
   if(r?.schema!==1||r.journal?.schema!==1||!Array.isArray(r.journal.events)||r.journal.events.length>128||!r.telemetry)throw Error('Flux invalide');
@@ -206,12 +221,13 @@ function render(r){
   panel.dataset.state=state;
   find('status').textContent=state==='active'?(active?active.module+' / '+active.operation:'Plan en cours'):state==='done'?'Dernier calcul terminé':state==='error'?'Dernier calcul avec erreur':'Moteur en veille';
   const p=find('progress');p.max=total||1;p.value=Math.min(finished,total||1);
+  renderFlows(r.journal,latest?.run);
   adaptive(t.process_cpu_percent,t.logical_cpus,state==='active');
 }
 async function poll(){if(document.hidden||pending)return;pending=true;try{
   const response=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4000)});
   if(!response.ok)throw Error('Flux indisponible');render(await response.json());
-}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';}finally{pending=false}}
+}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';}finally{pending=false}}
 poll();setInterval(poll,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 })();
 </script>
