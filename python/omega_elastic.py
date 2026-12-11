@@ -14,7 +14,7 @@ from contextlib import closing
 from pathlib import Path
 from omega_autotune import AutoTuner,MIB
 from omega_cpu_policy import AdmissionPaused
-from omega_input_guard import identity,verify_input,PreparationPaused,preparation_guard
+from omega_input_guard import identity,capture_input,verify_input,PreparationPaused,preparation_guard
 from omega_operations import bind_parameters
 from omega_resources import MAX_CREDITS,enforce_budget
 from omega_workbench import canonical,validate_plan,verify_report
@@ -137,15 +137,16 @@ class Campaign:
             raise ValueError('invalid invocation budget')
         source=Path(source).resolve()
         original=identity(source.stat())
-        if source==self.path or original[:2]==identity(self.path.stat())[:2]:
+        if source==self.path or source.samefile(self.path):
             raise ValueError('source and checkpoint must differ')
         started=clock();done=0;reason='invocation_budget'
         def guard():
             preparation_guard(clock,started,max_seconds,lambda:_pressure(self.tuner.snapshot()) or not _disk_ok(self.path))
         with source.open('rb') as stream,closing(self.connect()) as db:
             # Validate the open descriptor and current pathname, including ctime.
+            opened=capture_input(source,stream,original)
             def unchanged():
-                verify_input(source,stream,original)
+                verify_input(source,stream,opened)
             unchanged()
             try:
                 info=inspect_source(stream,guard);unchanged()

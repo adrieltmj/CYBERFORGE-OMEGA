@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock,patch
-from omega_input_guard import identity,verify_input,PreparationPaused,preparation_guard
+from omega_input_guard import identity,capture_input,verify_input,PreparationPaused,preparation_guard
 from omega_cpu_policy import AdmissionPaused
 from omega_control import ReportStore
 from omega_compute_cache import ComputeCache
@@ -35,11 +35,25 @@ class MemoryResilienceTests(unittest.TestCase):
         path=self.root/'data'
         path.write_text('1\n')
         with path.open('rb') as stream:
-            before=identity(path.stat())
+            before=capture_input(path,stream,identity(path.stat()))
             verify_input(path,stream,before)
             path.write_text('2\n3\n')
             with self.assertRaises(ValueError): verify_input(path,stream,before)
         with self.assertRaises(ValueError): identity(self.root.stat())
+    def test_distinct_windows_stat_representations(self):
+        from types import SimpleNamespace
+        import stat
+        path=self.root/'fixture'
+        path.write_bytes(b'123')
+        actual=path.stat()
+        different=SimpleNamespace(st_mode=stat.S_IFREG,st_dev=0,st_ino=0,st_size=3,
+                                  st_mtime_ns=actual.st_mtime_ns+100,st_ctime_ns=actual.st_ctime_ns)
+        with path.open('rb') as stream:
+            with patch('omega_input_guard.os.name','nt'),patch('omega_input_guard.os.fstat',return_value=different):
+                state=capture_input(path,stream,identity(actual))
+                verify_input(path,stream,state)
+                different.st_size=4
+                with self.assertRaises(ValueError): verify_input(path,stream,state)
     def test_preparation_budget_and_pressure(self):
         with self.assertRaises(PreparationPaused) as ctx:
             preparation_guard(lambda:10,0,10,lambda:False)

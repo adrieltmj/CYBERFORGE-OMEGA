@@ -11,7 +11,7 @@ from omega_scheduler import ELASTIC_WORKERS,preview_schedule,run_parallel_plan
 from omega_performance_memory import PerformanceMemory
 from omega_energy import energy_policy,MODES
 from omega_thermal import ThermalGovernor
-from omega_cpu_policy import (cpu_capacity,worker_budget,batch_credit_budget,
+from omega_cpu_policy import (cpu_capacity,cgroup_paths,worker_budget,batch_credit_budget,
                               check_admission,execution_summary,AdmissionPaused)
 from omega_workbench import run_plan
 
@@ -41,22 +41,13 @@ def _positive(value):
 
 def _cgroups(root=Path('/')):
     """Read cgroup v2 ancestors when visible; no privileged access."""
-    base=root/'sys/fs/cgroup'
-    paths=[base]
-    for line in _read(root/'proc/self/cgroup').splitlines():
-        if not line.startswith('0::/'): continue
-        parts=Path(line[3:]).parts
-        if '..' in parts or len(parts)>32: continue
-        current=base
-        for part in parts:
-            if part=='/': continue
-            current=current/part;paths.append(current)
+    paths=cgroup_paths(root)
     quota=[];limits=[];remaining=[]
     for path in paths:
         fields=_read(path/'cpu.max').split()
         if len(fields)==2:
             a,b=map(_positive,fields)
-            if a is not None and b is not None: quota.append(max(1,math.floor(a/b)))
+            if a is not None and b is not None: quota.append(max(1,a//b))
         cap=_positive(_read(path/'memory.max'))
         if cap is not None:
             limits.append(cap)

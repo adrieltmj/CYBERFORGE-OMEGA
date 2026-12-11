@@ -11,7 +11,7 @@ import time
 from fractions import Fraction
 from pathlib import Path
 from omega_autotune import AutoTuner
-from omega_input_guard import identity,verify_input
+from omega_input_guard import identity,capture_input,verify_input
 
 SCALE=10**6
 MAX_LINE=64
@@ -42,7 +42,7 @@ def stream_statistics(path,tuner=None,*,max_seconds=3600,clock=time.monotonic):
     count=total=squares=0;low=high=None
     digest=hashlib.sha256();started=clock()
     with path.open('rb') as stream:
-        verify_input(path,stream,initial)
+        opened=capture_input(path,stream,initial)
         while True:
             tune=tuner.snapshot()
             sensors=tune.get('sensors',{})
@@ -65,7 +65,7 @@ def stream_statistics(path,tuner=None,*,max_seconds=3600,clock=time.monotonic):
                 low=n if low is None else min(low,n)
                 high=n if high is None else max(high,n)
             if done: break
-        verify_input(path,stream,initial)
+        verify_input(path,stream,opened)
         if clock()-started>=max_seconds: raise ValueError('time budget exceeded')
     if not count: raise ValueError('empty dataset')
     return dict(count=count,source_sha256=digest.hexdigest(),mean=ratio(total,count*SCALE),

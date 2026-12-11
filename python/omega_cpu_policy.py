@@ -1,7 +1,7 @@
 """Bounded scientific CPU resource policy; read-only host observation."""
 import math
 import os
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 
 MIB=1024**2
 WORKER_RESERVE=256*MIB
@@ -14,19 +14,23 @@ def _read(path):
     except (OSError,UnicodeError):
         return ''
 
-def cpu_quota(root=Path('/')):
-    root=Path(root)
-    base=root/'sys/fs/cgroup'
+def cgroup_paths(root=Path('/')):
+    """Interpret Linux cgroup paths as POSIX syntax even on a Windows test host."""
+    root=Path(root);base=root/'sys/fs/cgroup'
     paths=[base]
     for line in _read(root/'proc/self/cgroup').splitlines():
         if not line.startswith('0::/'): continue
-        parts=Path(line[3:]).parts
-        if '..' in parts or len(parts)>32: continue
+        parts=PurePosixPath(line[3:]).parts
+        if not parts or parts[0]!='/' or len(parts)>32: continue
+        if any(p=='..' or '\\' in p or ':' in p for p in parts[1:]): continue
         current=base
-        for part in parts:
-            if part=='/': continue
+        for part in parts[1:]:
             current=current/part
             paths.append(current)
+    return tuple(dict.fromkeys(paths))
+
+def cpu_quota(root=Path('/')):
+    paths=cgroup_paths(root)
     limits=[]
     for path in paths:
         fields=_read(path/'cpu.max').split()
