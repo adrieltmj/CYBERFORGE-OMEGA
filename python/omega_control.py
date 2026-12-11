@@ -37,11 +37,13 @@ from omega_studio_projects import ProjectRegistry
 from omega_studio_editor import compile_experiment
 from omega_studio_visualization import visualization_catalog, visualization_data
 from omega_studio_ai import prepare_ai_plan
+from omega_studio_simulation import prepare_simulation_plan, trajectory_view
+from omega_simulation_contract import simulation_capabilities
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.98.5"
+RELEASE = "0.98.6"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -165,6 +167,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path in ('/','/workbench'):
                 return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
+            if self.path=='/simulation-studio':
+                return self.respond(200,(STUDIO/'simulation-studio.html').read_bytes(),True)
+            if self.path=='/api/simulation-studio/capabilities': return self.respond(200,simulation_capabilities())
             if self.path=='/ai-studio':
                 return self.respond(200,(STUDIO/'ai-studio.html').read_bytes(),True)
             if self.path=='/visualization':
@@ -278,6 +283,13 @@ class Handler(BaseHTTPRequestHandler):
                 result['admissible'] = result['credit_admissible'] and result['report_admissible']
                 return self.respond(200,result)
             if self.path=='/api/plan/analyze': return self.respond(200,analyze_plan(p))
+            if self.path=='/api/simulation-studio/run':
+                if not isinstance(p,dict) or set(p)!={'operation','parameters'}: raise ValueError('invalid request')
+                plan=prepare_simulation_plan(budget=self.server.plan_budget,**p)
+                envelope=run_plan(plan,events=self.server.events,budget=self.server.plan_budget)
+                trajectory=trajectory_view(envelope)
+                self.server.store.save('plan',envelope)
+                return self.respond(200,{'envelope':envelope,'trajectory':trajectory})
             if self.path=='/api/ai-studio/run':
                 if not isinstance(p,dict) or not {'operation','parameters'}<=set(p) or not set(p)<={'operation','parameters','model_id'}: raise ValueError('invalid request')
                 plan=prepare_ai_plan(registry=self.server.registry,budget=self.server.plan_budget,**p)
