@@ -1,0 +1,11 @@
+# ATHENA EXTREME KNOWLEDGE ENGINE
+
+ATHENA now provides an independent evidence archive, complementing the existing report history, project explorer and model registry.
+
+A researcher selects a retained plan report, defines up to 12 explicit numeric criteria, previews the assessment, and explicitly archives the evidence. Criteria select a recorded operation ID and a dotted numeric field (up to four components); comparisons are le, ge or eq. Missing/non-numeric values are unavailable, not successful. Acceptance requires all operations and all criteria to succeed. Thresholds are user-defined; they do not establish scientific validity or independent replication.
+
+The archive retains complete source report copies, the criteria, calculated assessment, title and up to eight normalized tags, keyed by SHA-256 of canonical content. Up to 32 records, each within the existing 64 KiB canonical budget, are retained independently of normal report expiration. No automatic eviction. SHA-256 detects corruption but does not authenticate the author. Reads recompute the assessment, and database backup verification audits the archive, including legacy databases without the new table.
+
+The local API supports preview, archive, read, search, compare and explicit removal. The laboratory supports selection of saved reports, editing criteria, assessment preview, archiving, filtering by accepted status, searching by title/tag/operation, comparing assessments and restoring an archived plan into the draft with confirmation. Restoration never runs the plan. Comparisons require identical plan and criterion fingerprints, not merely similar methods. Archived failures are retained when explicitly requested.
+
+This is an initial C8 evidence-capitalization mechanism, not automatic model training, autonomous knowledge acquisition or general learning. It does not modify skill selection, code, model parameters or stored reports. Future steps include calibrated recommendations, versioned skill evaluation and independent held-out evidence. The registry remains at 37 scientific operations and seven creation skills. Tests are authored, not executed; no compilation, benchmark or training is launched before V59.
