@@ -44,7 +44,7 @@ body{background:radial-gradient(ellipse at 48% 10%,#113847 0,#06151e 44%,#020910
 const $=id=>document.getElementById(id);const modules=[['CORE','◎','Statistiques','Moyenne, variance, minimum et maximum'],['TITAN','◇','Calcul vectoriel','Produit scalaire et norme'],['NEWTON','∿','Polynômes','Horner et dérivée automatique'],['ATHENA','▤','Mémoire','Rapports et historique local'],['PROMETHEUS','✺','Intelligence artificielle','Calcul rapide Softmax ; entraînement et modèles dans le laboratoire'],['ATLAS','▦','Orchestration','Cycle de tâches contrôlé'],['ORACLE','✓','Vérification','Contrôle de cohérence numérique'],['COSMOS','◉','Physique','Énergie cinétique'],['DAEDALUS','⌘','Ingénierie','Analyse de texte locale'],['AEGIS','⬡','Sécurité défensive','Checklist de sécurité locale'],['SPECTRE','◈','Intégrité','Empreinte SHA-256 via Python'],['MIRAGE','≈','Simulation','Oscillateur harmonique idéal'],['STUDIO','▣','Interface','Préférences et affichage']];let selected=0;let motion=false;let storageOK=false;let reports=[];let connected=false;let busy=false;let runId=0;const times=[];let current=[];let mode='idle',index=0,timer=null;const tasks=['CORE','TITAN','NEWTON','COSMOS','PROMETHEUS','ORACLE','MIRAGE','ATHENA'];const examples={CORE:'1, 2, 3, 4, 5',TITAN:'1,2,3;4,5,6',NEWTON:'2,3,1;2',COSMOS:'2,5',PROMETHEUS:'1,2,3',ORACLE:'0.1,0.2,0.3',MIRAGE:'2, 3',DAEDALUS:'Exemple de texte scientifique.',SPECTRE:'OMEGA'};
 function log(msg){const li=document.createElement('li'),t=document.createElement('time');t.textContent=new Date().toLocaleTimeString('fr-FR')+' ';li.append(t,document.createTextNode(msg));$('log').prepend(li);while($('log').children.length>60)$('log').lastChild.remove()}
 async function api(path,data){const options=data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)};const response=await fetch(path,{...options,signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('API : requête refusée ('+response.status+')');return response.json()}
-async function refresh(){try{const status=await api('/api/status');$('serverVersion').textContent='OMEGA STUDIO / MK-VII · '+(status.version||'version inconnue');connected=true;$('backend-status').textContent='CONNECTÉ';$('calc-backend').textContent='Python / API locale';$('cpu').textContent=status.threads??'N/D';$('mem').textContent=status.uptime_s+' s';const t=status.telemetry||{};$('processCpu').textContent=t.process_cpu_percent==null?'N/D':t.process_cpu_percent+' %';$('processRam').textContent=t.process_rss_bytes==null?'N/D':(t.process_rss_bytes/1048576).toFixed(1)+' Mio';$('dbSize').textContent=t.db_file_bytes==null?'N/D':(t.db_file_bytes/1024).toFixed(1)+' Kio'}catch{connected=false;$('backend-status').textContent='HORS LIGNE';$('calc-backend').textContent='API indisponible';for(const id of ['processCpu','processRam','dbSize','cpu','mem'])$(id).textContent='N/D'}ui()}
+async function refresh(){try{const status=await api('/api/status');$('serverVersion').textContent='OMEGA STUDIO / MK-VII · '+(status.version||'version inconnue');connected=true;$('backend-status').textContent='CONNECTÉ';$('calc-backend').textContent='Python / API locale';$('cpu').textContent=status.threads??'N/D';$('mem').textContent=status.uptime_s+' s';const t=status.telemetry||{};$('processCpu').textContent=t.process_cpu_percent==null?'N/D':t.process_cpu_percent+' %';$('processRam').textContent=t.process_rss_bytes==null?'N/D':(t.process_rss_bytes/1048576).toFixed(1)+' Mio';$('dbSize').textContent=t.db_file_bytes==null?'N/D':(t.db_file_bytes/1024).toFixed(1)+' Kio'}catch(e){if(String(e.message).includes('(503)'))return;connected=false;$('backend-status').textContent='HORS LIGNE';$('calc-backend').textContent='API indisponible';for(const id of ['processCpu','processRam','dbSize','cpu','mem'])$(id).textContent='N/D'}ui()}
 async function loadReports(){try{reports=await api('/api/history');storageOK=true}catch{storageOK=false}$('stored').textContent=reports.length;health()}
 async function measure(name,s){const r=await api('/api/calculate',{module:name,input:s});times.push(r.ms);if(times.length>40)times.shift();$('latency').textContent=r.ms.toFixed(2)+' ms';log(name+' · Python · opération terminée');drawChart();return r}
 function health(){const items=[['Interface','ACTIVE'],['API Python',connected?'CONNECTÉE':'HORS LIGNE'],['SQLite',storageOK?'DISPONIBLE':'INDISPONIBLE'],['Mission',mode==='running'?'ACTIVE':mode==='paused'?'PAUSE':'VEILLE'],['Animation',motion?'ACTIVE':'PAUSE']];$('health').replaceChildren(...items.map(([n,v])=>{const d=document.createElement('div');d.className='status';const s=document.createElement('span'),b=document.createElement('strong');s.textContent=n;b.textContent=v;if(v==='INDISPONIBLE')b.style.color='var(--amber)';d.append(s,b);return d}))}
@@ -142,4 +142,77 @@ soundFill();
 // MK-VII: explicit links from the selected module to its scientific workspace.
 const mk7Targets=Object.freeze({CORE:'experiences/CORE',TITAN:'experiences/TITAN',NEWTON:'experiences/NEWTON',COSMOS:'experiences/COSMOS',PROMETHEUS:'experiences/PROMETHEUS',ORACLE:'experiences/ORACLE',ATHENA:'memory',ATLAS:'tasks',AEGIS:'maintenance',SPECTRE:'maintenance',DAEDALUS:'experiences',MIRAGE:'experiences',STUDIO:'maintenance'});
 const mk7Link=hudNode('a','mk7-link');mk7Link.id='moduleWorkspace';hudModules.append(mk7Link);const mk7Select=selectModule;selectModule=function(i){mk7Select(i);const name=modules[i][0];mk7Link.href='/workbench#'+mk7Targets[name];mk7Link.textContent='Laboratoire · '+name;};selectModule(selected);
-</script></body></html>
+</script>
+<style>
+.omega-live{border:1px solid #2d7180;border-radius:10px;background:#09202b;color:#e3f4fc;padding:12px;margin:10px 0;min-width:0}
+.omega-live-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.omega-live-core{display:grid;place-items:center;flex:0 0 46px;height:46px;border:2px solid #4ad6df;border-radius:50%;font-size:26px;color:#a2f4f8}
+.omega-live[data-state="active"] .omega-live-core{animation:omegaLivePulse 1.4s ease-in-out infinite;box-shadow:0 0 15px #43d7e5}
+.omega-live[data-state="error"] .omega-live-core{border-color:#f09b6a;color:#f09b6a}
+.omega-live[data-state="offline"] .omega-live-core{border-color:#718794;color:#9baab4;box-shadow:none}
+@keyframes omegaLivePulse{50%{box-shadow:0 0 24px #43d7e5;transform:scale(1.05)}}
+.omega-live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-top:10px}
+.omega-live-cell{padding:7px;border:1px solid #285362;border-radius:5px;overflow-wrap:anywhere;font-size:12px}
+.omega-live-cell[data-active="true"]{border-color:#56e4ee;background:#154552}
+.omega-live progress{display:block;width:100%;height:9px;margin:8px 0;accent-color:#4ad6df}
+.omega-live small{display:block;color:#a5bac5;font-size:11px;overflow-wrap:anywhere}
+.omega-live output{display:block;font-size:13px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.omega-live-core{animation:none!important}}
+body.motion-off .omega-live-core{animation:none!important}
+</style>
+<script>
+(()=>{
+'use strict';
+const panel=document.createElement('section');panel.className='omega-live';panel.dataset.state='offline';
+panel.setAttribute('aria-label','Activité réelle des moteurs');
+panel.innerHTML='<div class="omega-live-head"><div class="omega-live-core" aria-hidden="true">Ω</div><div><strong>OMEGA / ACTIVITÉ RÉELLE</strong><output data-live="status" role="status">Connexion…</output></div></div><progress data-live="progress" max="1" value="0" aria-label="Opérations terminées"></progress><small data-live="detail">Aucune mesure disponible.</small><div class="omega-live-grid" data-live="metrics"></div><div class="omega-live-grid" data-live="engines"></div><small data-live="adaptive"></small>';
+const anchor=document.getElementById('tiles')||document.querySelector('header');
+if(anchor)anchor.insertAdjacentElement('afterend',panel);else document.body.prepend(panel);
+const find=k=>panel.querySelector('[data-live="'+k+'"]');
+const metrics={};for(const k of ['CPU processus','RAM processus','CPU logiques','GPU']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k+' : N/D';find('metrics').append(d);metrics[k]=d}
+const engines={};for(const k of ['CORE','TITAN','NEWTON','COSMOS','PROMETHEUS','ORACLE','DAEDALUS','MIRAGE','SPECTRE','ATHENA']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k;find('engines').append(d);engines[k]=d}
+let pending=false, constrained=false;
+const finite=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+function clearEngines(){for(const [k,d] of Object.entries(engines)){d.dataset.active='false';d.textContent=k}}
+function adaptive(cpu,cores,active){
+  const base=typeof preferences!=='undefined'&&typeof prefProfiles!=='undefined'?prefProfiles[preferences.profile]?.[0]:null;
+  const load=finite(cpu)&&finite(cores)&&cores>0?cpu/(100*cores):null;
+  if(active||load!==null&&load>=.6)constrained=true;
+  else if(load!==null&&load<=.35)constrained=false;
+  if(base!==null&&base!==undefined){document.body.dataset.frameMs=String(constrained?Math.max(base,200):base)}
+  find('adaptive').textContent=constrained?'Rendu allégé pendant le calcul / la charge mesurée.':'Rendu selon les préférences. CPU mesuré pour le processus Python uniquement.';
+}
+function render(r){
+  if(r?.schema!==1||r.journal?.schema!==1||!Array.isArray(r.journal.events)||r.journal.events.length>128||!r.telemetry)throw Error('Flux invalide');
+  const t=r.telemetry, events=r.journal.events, latest=events.filter(e=>e.kind==='plan_started').at(-1);
+  const v=(n,format)=>finite(n)?format(n):'N/D';
+  metrics['CPU processus'].textContent='CPU processus : '+v(t.process_cpu_percent,n=>n.toFixed(1)+' %');
+  metrics['RAM processus'].textContent='RAM processus : '+v(t.process_rss_bytes,n=>(n/1048576).toFixed(1)+' Mio');
+  metrics['CPU logiques'].textContent='CPU logiques : '+v(t.logical_cpus,String);
+  metrics.GPU.textContent='GPU : N/D (non mesuré)';
+  clearEngines();let state='idle',finished=0,total=0,active=null;
+  if(latest&&Number.isInteger(latest.count)&&latest.count>=1&&latest.count<=16){
+    const ev=events.filter(e=>e.run===latest.run);
+    const end=ev.find(e=>e.kind==='plan_computed'||e.kind==='plan_failed');
+    const done=ev.filter(e=>e.kind==='operation_finished');
+    finished=done.length;total=latest.count;
+    const started=ev.filter(e=>e.kind==='operation_started').at(-1);
+    if(!end&&started&&!done.some(e=>e.index===started.index))active=started;
+    state=end?(end.kind==='plan_failed'||end.errors>0?'error':'done'):'active';
+    for(const e of done){if(Object.hasOwn(engines,e.module))engines[e.module].textContent=e.module+' · '+(e.status==='ok'?'OK':'Erreur')}
+    if(active&&Object.hasOwn(engines,active.module)){const d=engines[active.module];d.dataset.active='true';d.textContent=active.module+' · '+active.operation}
+    find('detail').textContent='Plan '+latest.run+' · '+finished+' / '+total+' opérations terminées. '+(end?.kind==='plan_computed'?'Calcul terminé ; stockage non attesté.':'');
+  }else find('detail').textContent='Aucune opération observée depuis le démarrage.';
+  panel.dataset.state=state;
+  find('status').textContent=state==='active'?(active?active.module+' / '+active.operation:'Plan en cours'):state==='done'?'Dernier calcul terminé':state==='error'?'Dernier calcul avec erreur':'Moteur en veille';
+  const p=find('progress');p.max=total||1;p.value=Math.min(finished,total||1);
+  adaptive(t.process_cpu_percent,t.logical_cpus,state==='active');
+}
+async function poll(){if(document.hidden||pending)return;pending=true;try{
+  const response=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4000)});
+  if(!response.ok)throw Error('Flux indisponible');render(await response.json());
+}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';}finally{pending=false}}
+poll();setInterval(poll,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+})();
+</script>
+</body></html>
