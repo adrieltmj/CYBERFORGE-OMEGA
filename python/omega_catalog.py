@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'thermomechanical_oscillator': {'mass': 1, 'stiffness': 1, 'damping': .5, 'position': 1, 'velocity': 0, 'temperature': 300, 'heat_capacity': 10, 'steps': 100},
+    'coupled_thermal_transport': {'fluid_temperature': [300,400,300], 'solid_temperature': [350,350,350], 'speed': .5, 'fluid_diffusivity': .1, 'solid_diffusivity': .1, 'fluid_capacity': 2, 'solid_capacity': 3, 'conductance': 1, 'steps': 40},
     'orbital_elements': {'relative_position': [1,0,0], 'relative_velocity': [0,1,0]},
     'gravity_nbody': {'masses': [1,1], 'positions': [[-.5,0,0],[.5,0,0]], 'velocities': [[0,-.7071067811865476,0],[0,.7071067811865476,0]], 'steps': 100},
     'stationary_schrodinger_1d': {'potential': [0,0,0,0,0], 'states': 3},

@@ -27,6 +27,7 @@ from omega_thermodynamics import ideal_gas_process, carnot_cycle
 from omega_electromagnetism import electrostatic_field, charged_particle_uniform
 from omega_quantum import stationary_schrodinger_1d, quantum_evolution_1d
 from omega_astrophysics import orbital_elements, gravity_nbody
+from omega_multiphysics import thermomechanical_oscillator, coupled_thermal_transport
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
 from omega_interpolation import linear_interpolate
@@ -104,6 +105,8 @@ _DECLARATIONS = (
     ('quantum_evolution_1d', 'COSMOS', quantum_evolution_1d, 24),
     ('orbital_elements', 'COSMOS', orbital_elements, 4),
     ('gravity_nbody', 'COSMOS', gravity_nbody, 24),
+    ('thermomechanical_oscillator', 'COSMOS', thermomechanical_oscillator, 16),
+    ('coupled_thermal_transport', 'COSMOS', coupled_thermal_transport, 24),
     ('wave_line', 'COSMOS', wave_line, 5),
     ('polynomial_derivatives', 'NEWTON', polynomial_derivatives, 2),
     ('polynomial_integral', 'NEWTON', polynomial_integral, 5),

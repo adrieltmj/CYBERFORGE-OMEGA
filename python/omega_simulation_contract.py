@@ -4,6 +4,8 @@ import math
 
 # Source-level descriptions of the existing solvers, not hardware probes.
 SOLVER_CONTRACTS = {
+    'thermomechanical_oscillator': {'method':'split_damping_verlet_thermal_storage','units':'SI','max_steps':4096,'max_samples':64,'diagnostic':'max_absolute_energy_balance_residual_j','step_rule':'dt*sqrt(k/m)<=0.1'},
+    'coupled_thermal_transport': {'method':'split_exact_exchange_upwind_diffusion','units':'SI','max_steps':2048,'max_samples':64,'shape_limits':[3,128],'boundary':'periodic','diagnostic':'max_absolute_energy_drift_j','step_rule':'abs(v)*dt/dx+2*af*dt/dx^2<=1;2*as*dt/dx^2<=1'},
     'orbital_elements': {'method':'two_body_osculating_invariants','units':'normalized_gravity_G_one','diagnostic':'specific_energy','step_rule':'not_time_dependent'},
     'gravity_nbody': {'method':'direct_pairwise_velocity_verlet','units':'normalized_gravity_G_one','max_bodies':8,'max_steps':4096,'max_samples':48,'diagnostic':'scaled_energy_drift','step_rule':'dt*max(pair_frequency,relative_speed/distance)<=0.05'},
     'stationary_schrodinger_1d': {'method':'finite_difference_symmetric_eigensystem','units':'dimensionless_hbar_one','shape_limits':[2,16],'boundary':'zero_dirichlet','diagnostic':'scaled_residual_max','step_rule':'not_time_dependent'},
