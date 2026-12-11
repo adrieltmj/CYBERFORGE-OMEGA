@@ -23,12 +23,18 @@ def exact_polynomial(coefficients, numerator, denominator=1):
 
 
 def heat_diffusion(initial, ratio=.25, steps=100):
+    return _heat_diffusion(initial,ratio,steps)
+
+
+def _heat_diffusion(initial, ratio=.25, steps=100, *, progress=None):
     """Explicit 1D diffusion with fixed endpoint temperatures; ratio = alpha*dt/dx^2."""
     u=_values(initial,3)
     if type(ratio) not in (int,float) or not 0<ratio<=.5 or type(steps) is not int or not 1<=steps<=512:
         raise ValueError('invalid diffusion budget')
-    for _ in range(steps):
+    if progress is not None: progress(0,steps,u)
+    for step in range(1,steps+1):
         u=[u[0]]+[(1-2*ratio)*u[i]+ratio*(u[i-1]+u[i+1]) for i in range(1,len(u)-1)]+[u[-1]]
+        if progress is not None and (step%((steps+15)//16)==0 or step==steps): progress(step,steps,u)
     return {'temperature':u,'minimum':min(u),'maximum':max(u),'steps':steps}
 
 
