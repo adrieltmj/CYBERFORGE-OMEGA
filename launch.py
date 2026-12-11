@@ -57,6 +57,13 @@ def verify(root=ROOT,expected=None):
             raise ValueError('fichier absent ou non sûr : '+name)
         if type(row.get('bytes')) is not int or row['bytes']!=f.stat().st_size or row.get('sha256')!=digest(f):
             raise ValueError('intégrité incorrecte : '+name)
+    version=m.get('version')
+    if not isinstance(version,str) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?',version):
+        raise ValueError('version de distribution invalide')
+    identity='python/omega_version.py'
+    if identity not in files or files[identity]['bytes']>4096: raise ValueError('identité produit absente')
+    match=re.search(r"^PRODUCT_VERSION = '([^']+)'$",(root/identity).read_text(encoding='utf-8'),re.M)
+    if not match or match.group(1)!=version: raise ValueError('versions incompatibles')
     return m
 
 
@@ -70,6 +77,7 @@ def data_dir():
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--verify-only',action='store_true')
+    p.add_argument('--version',action='store_true',help='Afficher la version vérifiée du produit')
     p.add_argument('--no-browser',action='store_true')
     p.add_argument('--atelier',action='store_true',help='Ouvrir directement l’atelier scientifique')
     p.add_argument('--db',type=Path)
@@ -78,7 +86,9 @@ def main():
     try:
         if sys.version_info<(3,10): raise ValueError('Python 3.10 ou supérieur requis')
         m=verify()
-        print('OMEGA · intégrité vérifiée · '+m['commit'][:12],flush=True)
+        if a.version:
+            print(m['version']);return 0
+        print('OMEGA '+m['version']+' · intégrité vérifiée · '+m['commit'][:12],flush=True)
         if a.verify_only: return 0
         if os.name!='nt':
             binary=ROOT/'target'/'release'/'cyberforge-omega'

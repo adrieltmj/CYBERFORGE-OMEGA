@@ -1,6 +1,6 @@
 [package]
 name = "omega-experiment"
-version = "0.66.0"
+version = "1.0.0-rc.1"
 edition = "2021"
 license = "Apache-2.0"
 description = "Typed, bounded scientific experiment runner"

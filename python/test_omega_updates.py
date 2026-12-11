@@ -23,6 +23,11 @@ class UpdateTests(unittest.TestCase):
                 self.assertEqual(req.full_url,URL)
                 self.assertEqual(opener.open.call_args.kwargs['timeout'],4)
 
+    def test_release_candidate_order(self):
+        self.assertLess(version_tuple('0.66.0'),version_tuple('1.0.0-rc.1'))
+        self.assertLess(version_tuple('1.0.0-rc.2'),version_tuple('1.0.0-rc.10'))
+        self.assertLess(version_tuple('1.0.0-rc.10'),version_tuple('1.0.0'))
+        self.assertEqual(package_version(b'[package]\nversion="1.0.0-rc.1"'),'1.0.0-rc.1')
     def test_network_failure(self):
         opener=Mock(); opener.open.side_effect=TimeoutError()
         with patch('omega_updates.build_opener',return_value=opener):

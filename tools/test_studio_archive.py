@@ -12,7 +12,8 @@ class ArchiveTests(unittest.TestCase):
     def make(self,extra=None,corrupt=False):
         paths=['target/release/cyberforge-omega','launch.py','python/omega_control.py','studio/index.html','studio/workbench.html','studio/atelier.html','studio/earth.b64']
         payload={p:b'fixture' for p in paths}
-        manifest=dict(schema=1,target='linux-x86_64',commit='a'*40,files={p:dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest()) for p,v in payload.items()})
+        payload['python/omega_version.py']=b"PRODUCT_VERSION = '1.0.0-rc.1'\n"
+        manifest=dict(schema=1,version='1.0.0-rc.1',target='linux-x86_64',commit='a'*40,files={p:dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest()) for p,v in payload.items()})
         with zipfile.ZipFile(self.path,'w') as z:
             for p,v in payload.items(): z.writestr(p,b'changed' if corrupt and p=='launch.py' else v)
             z.writestr('manifest.json',json.dumps(manifest))

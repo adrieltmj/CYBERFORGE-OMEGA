@@ -28,7 +28,7 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="mark" aria-hidden="true">Ω</span><div><small>OMEGA / STUDIO</small><h1>Atelier scientifique</h1></div></div><div class="links"><a href="/">Cockpit</a><a href="/workbench">Laboratoire complet</a></div></header>
+<header><div class="brand"><span class="mark" aria-hidden="true">Ω</span><div><small id="productVersion" role="status">OMEGA / STUDIO · connexion…</small><h1>Atelier scientifique</h1></div></div><div class="links"><a href="/">Cockpit</a><a href="/workbench">Laboratoire complet</a></div></header>
 <div class="shell">
 <nav aria-label="Espaces de l'atelier">
 <button data-view="design" aria-pressed="true">Conception</button>
@@ -224,4 +224,5 @@ el('csvPreview').onclick=task('csvStatus',async()=>{
  for(const values of r.rows)row(el('csvRows'),values);show('csvResult',JSON.stringify(r.rows));show('csvStatus',r.row_count+' lignes · '+r.column_count+' colonnes · aperçu uniquement.');
 });
 syncButtons();
+api('/api/status').then(r=>show('productVersion','OMEGA / STUDIO · '+r.version)).catch(()=>show('productVersion','OMEGA / STUDIO · version indisponible'));
 </script></body></html>

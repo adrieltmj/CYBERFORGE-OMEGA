@@ -14,7 +14,9 @@ from omega_primitives import _oscillator
 _PHYSICS_OBSERVERS = {'heat_grid':_heat_grid,'wave_line':_wave_line,
     'heat_diffusion':_heat_diffusion,'oscillator':_oscillator,'damped_oscillator':_damped_oscillator}
 
-VERSION = '0.47.0'
+from omega_version import REPORT_FORMAT_VERSION
+# Stable report/protocol identity; do not rewrite old report hashes.
+VERSION = REPORT_FORMAT_VERSION
 
 
 def canonical(value):

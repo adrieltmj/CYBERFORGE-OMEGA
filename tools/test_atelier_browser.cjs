@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    const response=await page.goto(base+'/atelier');
    assert.ok(response.ok());
+   await page.locator('#productVersion').filter({hasText:'1.0.0-rc.1'}).waitFor({state:'visible'});
    const csp=response.headers()['content-security-policy'];
    assert.ok(csp.includes("script-src 'unsafe-inline'"));
    assert.ok(!csp.includes("'unsafe-eval'"),'Do not weaken production CSP to make tests pass');

@@ -48,4 +48,11 @@ def verify_archive(path):
                     h.update(chunk)
             if count!=row['bytes'] or h.hexdigest()!=row['sha256']: raise ValueError('archive checksum mismatch')
         if files[native]['bytes']<=0: raise ValueError('empty native binary')
+        version=manifest.get('version')
+        if not isinstance(version,str) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?',version):
+            raise ValueError('invalid release version')
+        if 'python/omega_version.py' not in files or files['python/omega_version.py']['bytes']>4096:
+            raise ValueError('missing product identity')
+        match=re.search(r"^PRODUCT_VERSION = '([^']+)'$",z.read('python/omega_version.py').decode('utf-8'),re.M)
+        if not match or match.group(1)!=version: raise ValueError('archive release identity mismatch')
         return manifest

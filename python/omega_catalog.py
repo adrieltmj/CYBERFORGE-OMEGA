@@ -2,6 +2,7 @@
 import copy
 import inspect
 from omega_operations import OPERATIONS, SIGNATURES, bind_parameters
+from omega_version import PRODUCT_VERSION
 from omega_workbench import VERSION, validate_plan
 
 MODULES = {
@@ -101,5 +102,5 @@ def catalog():
             dict(name=p.name, required=p.default is inspect.Parameter.empty,
                  editor_type=editor_type(example.get(p.name,p.default)))
             for p in signature.parameters.values()], example=plan[0]))
-    return dict(schema=1, workbench_version=VERSION, modules=list(modules.values()),
+    return dict(schema=1, workbench_version=PRODUCT_VERSION, report_format_version=VERSION, modules=list(modules.values()),
                 operation_count=len(OPERATIONS))

@@ -12,9 +12,13 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def version_tuple(value):
-    if not isinstance(value, str) or not re.fullmatch(r'(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})', value):
+    if not isinstance(value,str):
         raise ValueError('unsupported version format')
-    return tuple(map(int, value.split('.')))
+    match=re.fullmatch(r'(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})(?:-rc\.(0|[1-9][0-9]{0,5}))?',value)
+    if not match:
+        raise ValueError('unsupported version format')
+    major,minor,patch,rc=match.groups()
+    return (int(major),int(minor),int(patch),int(rc is None),int(rc or 0))
 
 
 def package_version(raw):

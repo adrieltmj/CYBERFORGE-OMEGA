@@ -5,6 +5,11 @@ use std::process::ExitCode;
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
+        Some("--version") | Some("version") => {
+            if args.next().is_some() { return Err("unexpected argument".into()); }
+            println!("{}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
         Some("stats") => {
             let mut data = Vec::new();
             for arg in args {
