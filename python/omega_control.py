@@ -13,7 +13,7 @@ import time
 from contextlib import closing
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from socketserver import ThreadingMixIn
+from socketserver import ThreadingMixIn, TCPServer
 from pathlib import Path
 from omega_telemetry import Telemetry, resident_bytes
 from omega_hardware_live import HardwareSampler
@@ -329,7 +329,10 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
         if os.name == 'nt':
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         try:
-            super().server_bind()
+            # The server only binds a numeric loopback address. Avoid HTTPServer's
+            # unnecessary reverse DNS lookup, which can block startup.
+            TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address[:2]
         except OSError as exc:
             # Winsock can report address-in-use or access-denied for an
             # exclusive/reserved port. Normalize only errors from bind.
