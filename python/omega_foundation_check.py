@@ -86,6 +86,7 @@ REQUIRED = {
     'omega_studio_ai.py': {'prepare_ai_plan': 'function'},
     'omega_studio_simulation.py': {'prepare_simulation_plan': 'function', 'trajectory_view': 'function'},
     'omega_studio_resources.py': {'resource_preview': 'function'},
+    'omega_studio_preferences.py': {'render_professional_page': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},

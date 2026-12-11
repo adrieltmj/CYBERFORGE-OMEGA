@@ -39,12 +39,13 @@ from omega_studio_visualization import visualization_catalog, visualization_data
 from omega_studio_ai import prepare_ai_plan
 from omega_studio_simulation import prepare_simulation_plan, trajectory_view
 from omega_studio_resources import resource_preview
+from omega_studio_preferences import PROFESSIONAL_PAGES, render_professional_page
 from omega_simulation_contract import simulation_capabilities
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.98.7"
+RELEASE = "0.98.8"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -168,22 +169,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path in ('/','/workbench'):
                 return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
-            if self.path=='/resources-studio':
-                return self.respond(200,(STUDIO/'resources-studio.html').read_bytes(),True)
-            if self.path=='/simulation-studio':
-                return self.respond(200,(STUDIO/'simulation-studio.html').read_bytes(),True)
+            if self.path in PROFESSIONAL_PAGES:
+                return self.respond(200,render_professional_page(STUDIO,self.path),True)
             if self.path=='/api/simulation-studio/capabilities': return self.respond(200,simulation_capabilities())
-            if self.path=='/ai-studio':
-                return self.respond(200,(STUDIO/'ai-studio.html').read_bytes(),True)
-            if self.path=='/visualization':
-                return self.respond(200,(STUDIO/'visualization.html').read_bytes(),True)
             if self.path=='/api/visualization': return self.respond(200,visualization_catalog(self.server.store))
-            if self.path=='/editor':
-                return self.respond(200,(STUDIO/'editor.html').read_bytes(),True)
-            if self.path=='/projects':
-                return self.respond(200,(STUDIO/'projects.html').read_bytes(),True)
-            if self.path=='/studio':
-                return self.respond(200,(STUDIO/'professional.html').read_bytes(),True)
             if self.path=='/api/earth-texture':
                 with (STUDIO/'earth.b64').open('rb') as texture:
                     raw=texture.read(24001)
