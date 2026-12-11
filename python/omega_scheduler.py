@@ -1,9 +1,6 @@
 """Opt-in bounded process scheduling for registered scientific operations."""
 import hashlib
-import multiprocessing
 import os
-from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures.process import BrokenProcessPool
 from contextlib import ExitStack, nullcontext
 from omega_atlas import analyze_plan
 from omega_exchange import resolve_reference
@@ -115,6 +112,8 @@ def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None):
                         if events is not None: events.operation(run,index,module,op,'error')
                 if batch['mode']=='process' and len(pending)>1:
                     if pool is None:
+                        import multiprocessing
+                        from concurrent.futures import ProcessPoolExecutor
                         pool=stack.enter_context(ProcessPoolExecutor(max_workers=schedule['worker_limit'],mp_context=multiprocessing.get_context('spawn')))
                     futures=[pool.submit(_execute,op,params) for _,_,_,op,params in pending]
                     computed=[f.result() for f in futures]
@@ -129,5 +128,5 @@ def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None):
             envelope=dict(report=report,sha256=hashlib.sha256(canonical(report).encode()).hexdigest())
             if events is not None: events.computed(run,sum(r['status']!='ok' for r in results))
             return envelope
-    except (BrokenProcessPool,OSError,RuntimeError,NotImplementedError) as exc:
+    except (OSError,RuntimeError,ImportError) as exc:
         raise ValueError('parallel execution unavailable or worker failed') from exc
