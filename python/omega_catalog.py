@@ -58,12 +58,12 @@ EXAMPLES = {
 # Documented services are separate from runnable structured plan operations.
 SERVICES = {
     'CORE': ['GET /api/status', 'POST /api/calculate (CORE)'],
-    'TITAN': ['POST /api/benchmark', 'GET /api/benchmarks', 'GET /api/hardware', 'POST /api/backend-comparison', 'GET /api/gpu', 'POST /api/gpu/benchmark'],
+    'TITAN': ['POST /api/benchmark', 'GET /api/benchmarks', 'GET /api/hardware', 'POST /api/backend-comparison', 'GET /api/gpu', 'POST /api/gpu/benchmark', 'GET /api/autotune'],
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict'],
     'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove', 'POST /api/evidence/preview', 'POST /api/evidence/archive', 'POST /api/evidence/read', 'POST /api/evidence/search', 'POST /api/evidence/compare', 'POST /api/evidence/remove'],
-    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'POST /api/plan/schedule', 'POST /api/plan/parallel'],
+    'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'POST /api/plan/schedule', 'POST /api/plan/parallel', 'POST /api/plan/auto'],
     'ORACLE': ['POST /api/calculate (ORACLE)', 'POST /api/oracle/verify'],
     'DAEDALUS': ['POST /api/calculate (DAEDALUS)', 'GET /api/creation/skills', 'POST /api/creation/design'],
     'AEGIS': ['Loopback and same-origin request checks (internal)'],
