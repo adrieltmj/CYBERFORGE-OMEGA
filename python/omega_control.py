@@ -27,6 +27,7 @@ from omega_registry import ModelRegistry
 from omega_projects import ProjectStore
 from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
+from omega_scheduler import preview_schedule, run_parallel_plan
 from omega_backup import verify_database
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
@@ -263,6 +264,12 @@ class Handler(BaseHTTPRequestHandler):
                 result = estimate_validated(plan, self.server.plan_budget)
                 result.update(input_bytes=len(canonical(plan).encode()), process_rss_bytes=resident_bytes())
                 return self.respond(200,result)
+            if self.path in ('/api/plan/schedule','/api/plan/parallel'):
+                if not isinstance(p,dict) or set(p)!={'plan','workers'}: raise ValueError('invalid scheduling request')
+                if self.path=='/api/plan/schedule':
+                    return self.respond(200,preview_schedule(p['plan'],p['workers'],self.server.plan_budget))
+                value=run_parallel_plan(p['plan'],p['workers'],budget=self.server.plan_budget,events=self.server.events)
+                return self.respond(200,self.server.store.save('plan',value))
             if self.path=='/api/plan/analyze': return self.respond(200,analyze_plan(p))
             if self.path=='/api/jobs/priority':
                 if not isinstance(p,dict) or set(p)!={'id','priority'}: raise ValueError('invalid request')
