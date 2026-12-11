@@ -51,6 +51,7 @@ EXAMPLES = {
     'polynomial_symbolic': {'coefficients':[1,-2,3,1]},
     'polynomial_division': {'dividend':[1,0,1], 'divisor':[1,2]},
     'decimal_polynomial': {'coefficients':['0.1','0.2','0.3'], 'x':'0.5', 'precision':64},
+    'affine_ode': {'initial': 1, 'rate': -1, 'forcing': 2, 'duration': 2},
     'heat_diffusion': {'initial':[0,0,100,0,0], 'steps':20},
     'bootstrap_mean': {'values':[1,2,3,4,5]},
     'evaluate_linear': {'train_rows':[[-2],[-1],[0],[1],[2]],'train_targets':[-3,-1,1,3,5],'test_rows':[[-3],[3]],'test_targets':[-5,7]},
