@@ -43,8 +43,10 @@ def validate(root=ROOT, python_only=False):
     if not python_only:
         if cargo:
             lock_flag = ['--locked'] if (root/'Cargo.lock').is_file() else []
-            rows.append(run_step('rust_tests',[cargo,'test',*lock_flag,'--workspace','--all-targets'],900,root))
-            rows.append(run_step('rust_build',[cargo,'build','--locked','--release'],900,root))
+            target = ['--target-dir',str(root/'target')]
+            # The default workspace has no external dependencies.
+            rows.append(run_step('rust_tests',[cargo,'test','--offline',*lock_flag,*target,'--workspace','--all-targets'],900,root))
+            rows.append(run_step('rust_build',[cargo,'build','--offline','--locked',*target,'--release'],900,root))
         else:
             rows.extend(dict(name=n,status='unavailable',exit_code=None,seconds=0)
                         for n in ('rust_tests','rust_build'))
