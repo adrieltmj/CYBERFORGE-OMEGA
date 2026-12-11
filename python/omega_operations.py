@@ -23,6 +23,8 @@ from omega_physics import gravity_nbody, heat_volume, coupled_oscillators
 
 from omega_model_search import dense_model_search
 
+from omega_optimization import box_least_squares, resource_allocate
+
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
               'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
@@ -50,7 +52,9 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'gravity_nbody': ('COSMOS',gravity_nbody),
               'heat_volume': ('COSMOS',heat_volume),
               'coupled_oscillators': ('COSMOS',coupled_oscillators),
-              'dense_model_search': ('PROMETHEUS',dense_model_search)} )
+              'dense_model_search': ('PROMETHEUS',dense_model_search),
+              'box_least_squares': ('NEWTON',box_least_squares),
+              'resource_allocate': ('NEWTON',resource_allocate)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
