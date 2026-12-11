@@ -15,6 +15,8 @@ from omega_high_compute import matrix_product_parallel, least_squares_qr, tridia
 
 from omega_sparse import sparse_matvec, sparse_cg
 
+from omega_signal import signal_spectrum, signal_generate, signal_convolve, fir_lowpass
+
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
               'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
@@ -30,7 +32,11 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'least_squares_qr': ('NEWTON',least_squares_qr),
               'tridiagonal_solve': ('NEWTON',tridiagonal_solve),
               'sparse_matvec': ('TITAN',sparse_matvec),
-              'sparse_cg': ('TITAN',sparse_cg)} )
+              'sparse_cg': ('TITAN',sparse_cg),
+              'signal_spectrum': ('MIRAGE',signal_spectrum),
+              'signal_generate': ('MIRAGE',signal_generate),
+              'signal_convolve': ('MIRAGE',signal_convolve),
+              'fir_lowpass': ('MIRAGE',fir_lowpass)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
