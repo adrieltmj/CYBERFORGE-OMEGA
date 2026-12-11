@@ -14,12 +14,14 @@ from urllib.error import HTTPError
 import zipfile
 
 from package_studio import sha
+from verify_studio_archive import verify_archive
 
 
 def smoke(archive, android=False):
     archive=Path(archive).resolve()
     expected=archive.with_suffix(archive.suffix+'.sha256').read_text(encoding='ascii').split()[0]
     if sha(archive)!=expected: raise ValueError('archive digest mismatch')
+    verify_archive(archive)
     with tempfile.TemporaryDirectory(prefix='omega portable ') as tmp:
         root=Path(tmp)/'app'; root.mkdir()
         with zipfile.ZipFile(archive) as z: z.extractall(root)

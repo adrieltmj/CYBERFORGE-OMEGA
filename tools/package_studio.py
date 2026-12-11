@@ -6,6 +6,7 @@ import re
 import shutil
 import zipfile
 from pathlib import Path
+from verify_studio_archive import verify_archive
 
 ROOT=Path(__file__).resolve().parents[1]
 TARGETS=('windows-amd64','windows-arm64','linux-x86_64','linux-aarch64','macos-x86_64','macos-arm64','android-arm64')
@@ -46,6 +47,7 @@ def package(binary,target,commit,output,root=ROOT):
             info.compress_type=zipfile.ZIP_DEFLATED
             with p.open('rb') as src,z.open(info,'w') as dst: shutil.copyfileobj(src,dst)
         z.writestr('manifest.json',json.dumps(manifest,sort_keys=True,indent=2)+'\n')
+    verify_archive(output)
     with output.with_suffix(output.suffix+'.sha256').open('x',encoding='ascii') as f:
         f.write(sha(output)+'  '+output.name+'\n')
     return manifest

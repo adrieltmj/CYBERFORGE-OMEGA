@@ -83,10 +83,16 @@ class ComputeCache:
 
     def _trim(self,db,profile):
         rows,limit=LIMITS[profile]
-        while True:
-            count,total=db.execute('SELECT COUNT(*),COALESCE(SUM(bytes),0) FROM omega_compute_cache').fetchone()
-            if count<=rows and total<=limit: break
-            db.execute('DELETE FROM omega_compute_cache WHERE seq=(SELECT MIN(seq) FROM omega_compute_cache)')
+        entries=db.execute('SELECT seq,bytes FROM omega_compute_cache ORDER BY seq DESC LIMIT 65').fetchall()
+        if len(entries)>MAX_ROWS+1: raise ValueError('cache capacity exceeded')
+        kept=0;total=0
+        for seq,size in entries:
+            if type(size) is not int or not 0<size<=MAX_REPORT_BYTES:
+                raise ValueError('invalid cache size')
+            if kept>=rows or total+size>limit: break
+            kept+=1;total+=size
+        if kept<len(entries):
+            db.execute('DELETE FROM omega_compute_cache WHERE seq<=?',(entries[kept][0],))
 
     def execute(self,plan,tuner,*,budget,events=None):
         plan=validate_plan(plan);enforce_budget(plan,budget)

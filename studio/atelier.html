@@ -36,6 +36,7 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 <button data-view="tasks" aria-pressed="false">Tâches</button>
 <button data-view="resources" aria-pressed="false">Ressources</button>
 <button data-view="knowledge" aria-pressed="false">Connaissances</button>
+<button data-view="exchange" aria-pressed="false">Échanges</button>
 </nav>
 <main>
 <section id="view-design" class="view" aria-labelledby="designTitle">
@@ -53,12 +54,19 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 <div class="split"><div class="panel"><h3>File de calcul</h3><button id="queuePreview">Actualiser la file</button><div class="metrics" id="queueMetrics"></div><div class="scroll"><table><thead><tr><th>Tâche</th><th>Priorité</th><th>Crédits</th><th>Admission</th></tr></thead><tbody id="queueRows"></tbody></table></div></div><div class="panel"><h3>Exécuter un lot borné</h3><label for="maxTasks">Nombre maximum de tâches (1–8)</label><input id="maxTasks" type="number" min="1" max="8" value="2"><label for="maxSeconds">Budget coopératif en secondes (1–300)</label><input id="maxSeconds" type="number" min="1" max="300" value="60"><button id="runBatch" class="primary">Exécuter le lot</button><p id="queueStatus" role="status" class="status"></p><pre id="batchRaw" hidden></pre></div></div></section>
 <section id="view-resources" class="view" hidden aria-labelledby="resourcesTitle"><div class="view-intro"><h2 id="resourcesTitle" tabindex="-1">Ressources de calcul</h2><p class="muted">Mesures locales et limites adaptatives, sans valeurs simulées.</p></div><div class="panel"><button id="loadResources">Actualiser le diagnostic</button><div class="metrics" id="resourceMetrics"></div><p id="resourceStatus" role="status" class="status"></p><details><summary>Diagnostic complet</summary><pre id="resourceRaw"></pre></details></div></section>
 <section id="view-knowledge" class="view" hidden aria-labelledby="knowledgeTitle"><div class="view-intro"><h2 id="knowledgeTitle" tabindex="-1">Connaissances vérifiées</h2><p class="muted">Rechercher les contrôles indépendants dans les rapports locaux conservés.</p></div><div class="panel"><label for="knowledgeOp">Nom exact de l'opération</label><input id="knowledgeOp" maxlength="64" value="dot" autocomplete="off"><button id="searchKnowledge">Rechercher avec ATHENA</button><p id="knowledgeStatus" role="status" class="status"></p><div class="scroll"><table><thead><tr><th>Opération</th><th>Contrôles</th><th>Rapport SHA-256</th></tr></thead><tbody id="knowledgeRows"></tbody></table></div></div></section>
+<section id="view-exchange" class="view" hidden aria-labelledby="exchangeTitle">
+<div class="view-intro"><h2 id="exchangeTitle" tabindex="-1">Échanges scientifiques</h2><p class="muted">Recettes et projets portables, sans installation de code externe. Les empreintes vérifient le contenu, pas l'identité de l'auteur.</p></div>
+<div class="split"><div class="panel"><h3>Recette scientifique</h3><label for="recipeName">Nom technique</label><input id="recipeName" value="experience" maxlength="64"><label for="recipeVersion">Version</label><input id="recipeVersion" value="1.0.0" maxlength="14"><label for="recipePlan">Plan JSON</label><textarea id="recipePlan" maxlength="65536" rows="4"></textarea><button id="recipeFromDraft">Utiliser le plan préparé</button><button id="recipeCreate">Créer la recette</button><label for="recipePayload">Recette JSON à vérifier</label><textarea id="recipePayload" maxlength="65536" rows="5"></textarea><button id="recipePreview">Vérifier la recette</button><p id="recipeStatus" class="status" role="status"></p><pre id="recipeResult"></pre></div>
+<div class="panel"><h3>Projet portable</h3><button id="projectList">Charger les projets</button><label for="projectRoot">Projet à exporter</label><select id="projectRoot"></select><button id="bundleExport">Exporter le projet</button><label for="bundlePayload">Dossier JSON portable</label><textarea id="bundlePayload" maxlength="65536" rows="6"></textarea><button id="bundlePreview">Vérifier le dossier</button><button id="bundleImport" class="primary" disabled>Importer une copie</button><p id="bundleStatus" role="status" class="status"></p><pre id="bundleResult"></pre></div></div>
+<div class="panel"><h3>Données CSV</h3><label for="csvText">Données à analyser</label><textarea id="csvText" maxlength="48000" rows="5">x,y
+1,2
+3,4</textarea><div class="split"><div><label for="csvDelimiter">Séparateur</label><select id="csvDelimiter"><option value=",">Virgule</option><option value=";">Point-virgule</option><option value="tab">Tabulation</option></select></div><div><label for="csvMode">Interprétation</label><select id="csvMode"><option value="text">Texte</option><option value="numeric">Numérique FP64</option></select></div></div><label><input id="csvHeader" type="checkbox" checked style="width:auto;min-height:20px"> Première ligne : noms des colonnes</label><button id="csvPreview">Prévisualiser les données</button><p id="csvStatus" class="status" role="status"></p><div class="scroll"><table><thead id="csvColumns"></thead><tbody id="csvRows"></tbody></table></div><details><summary>Dataset JSON à copier</summary><pre id="csvResult"></pre></details></div></section>
 </main></div>
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
 const tabs=[...document.querySelectorAll('[data-view]')];
-let skills=[],draft=null,busy=false,reports=[],series=[];
+let skills=[],draft=null,busy=false,reports=[],series=[],bundleStamp=null;
 const show=(id,text)=>{el(id).textContent=String(text)};
 function view(name,focus=true){
  const tab=tabs.find(b=>b.dataset.view===name);if(!tab)return;
@@ -79,7 +87,7 @@ function task(status,fn){
 function option(select,value,label){const o=document.createElement('option');o.value=String(value);o.textContent=label;select.append(o)}
 function metric(host,label,value){const box=document.createElement('div');box.className='metric';const key=document.createElement('small'),v=document.createElement('strong');key.textContent=label;v.textContent=String(value??'N/D');box.append(key,v);host.append(box)}
 function row(host,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v??'N/D');tr.append(td)}host.append(tr)}
-function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy}
+function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value}
 function invalidate(){draft=null;el('planSteps').replaceChildren();el('designMetrics').replaceChildren();el('assumptions').replaceChildren();show('planRaw','');show('rationale','Paramètres à préparer.');syncButtons()}
 function makeFields(){
  invalidate();const skill=skills[Number(el('skill').value)];const host=el('fields');host.replaceChildren();if(!skill)return;
@@ -174,6 +182,46 @@ el('searchKnowledge').onclick=task('knowledgeStatus',async()=>{
  const operation=el('knowledgeOp').value.trim();const r=await api('/api/knowledge/verified-search',{operation,limit:10});el('knowledgeRows').replaceChildren();
  for(const item of r.matches)row(el('knowledgeRows'),[item.operation_id,item.checks.map(c=>c.check).join(', '),item.report_sha256]);
  show('knowledgeStatus',r.matches.length+' résultat(s) vérifié(s) · '+r.audited_reports+' rapport(s) audité(s) · recherche non exhaustive.');
+});
+el('recipeFromDraft').onclick=task('recipeStatus',async()=>{
+ if(!draft)throw Error('Préparez un plan dans Conception.');
+ el('recipePlan').value=JSON.stringify(draft.plan,null,2);show('recipeStatus','Plan copié, sans exécution.');
+});
+el('recipeCreate').onclick=task('recipeStatus',async()=>{
+ const r=await api('/api/extensions/create',{name:el('recipeName').value,version:el('recipeVersion').value,plan:JSON.parse(el('recipePlan').value)});
+ el('recipePayload').value=JSON.stringify(r,null,2);show('recipeResult',r.sha256);show('recipeStatus','Recette créée. Aucun calcul lancé.');
+});
+el('recipePreview').onclick=task('recipeStatus',async()=>{
+ const stamp=el('recipePayload').value,r=await api('/api/extensions/preview',{recipe:JSON.parse(stamp)});
+ if(stamp!==el('recipePayload').value)throw Error('Recette modifiée : recommencez.');
+ show('recipeResult',JSON.stringify(r,null,2));show('recipeStatus','Recette vérifiée, sans installation ni exécution.');
+});
+function invalidateBundle(){bundleStamp=null;syncButtons()}
+el('bundlePayload').oninput=invalidateBundle;
+async function loadProjects(){
+ const r=await api('/api/projects');el('projectRoot').replaceChildren();
+ for(const n of r.filter(n=>n.kind==='project'&&n.parent===null))option(el('projectRoot'),n.id,n.name);
+}
+el('projectList').onclick=task('bundleStatus',async()=>{await loadProjects();show('bundleStatus','Projets chargés.')});
+el('bundleExport').onclick=task('bundleStatus',async()=>{
+ invalidateBundle();const key=el('projectRoot').value;if(!key)throw Error('Choisissez un projet.');
+ const r=await api('/api/projects/bundle-export',{key});el('bundlePayload').value=JSON.stringify(r);show('bundleResult',r.sha256);show('bundleStatus','Dossier exporté dans le champ JSON. Copiez-le pour le conserver.');
+});
+el('bundlePreview').onclick=task('bundleStatus',async()=>{
+ invalidateBundle();const stamp=el('bundlePayload').value,r=await api('/api/projects/bundle-preview',{bundle:JSON.parse(stamp)});
+ if(stamp!==el('bundlePayload').value)throw Error('Dossier modifié : recommencez.');
+ bundleStamp=stamp;show('bundleResult',JSON.stringify(r,null,2));show('bundleStatus','Dossier vérifié, prêt pour un import explicite.');
+});
+el('bundleImport').onclick=task('bundleStatus',async()=>{
+ const stamp=el('bundlePayload').value;if(bundleStamp!==stamp)throw Error('Vérifiez le dossier.');
+ if(!confirm('Créer une copie du projet sans écraser les projets existants ?')){show('bundleStatus','Import annulé.');return}
+ invalidateBundle();const r=await api('/api/projects/bundle-import',{bundle:JSON.parse(stamp),confirm:true});show('bundleResult',JSON.stringify(r,null,2));show('bundleStatus','Copie importée.');await loadProjects();
+});
+el('csvPreview').onclick=task('csvStatus',async()=>{
+ const input={text:el('csvText').value,delimiter:el('csvDelimiter').value==='tab'?'\t':el('csvDelimiter').value,header:el('csvHeader').checked,mode:el('csvMode').value};
+ const r=await api('/api/data/csv-preview',input);el('csvColumns').replaceChildren();el('csvRows').replaceChildren();
+ const tr=document.createElement('tr');for(const name of r.columns||Array.from({length:r.column_count},(_,i)=>'Colonne '+(i+1))){const th=document.createElement('th');th.textContent=name;tr.append(th)}el('csvColumns').append(tr);
+ for(const values of r.rows)row(el('csvRows'),values);show('csvResult',JSON.stringify(r.rows));show('csvStatus',r.row_count+' lignes · '+r.column_count+' colonnes · aperçu uniquement.');
 });
 syncButtons();
 </script></body></html>
