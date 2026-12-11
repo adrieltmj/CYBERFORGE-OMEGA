@@ -25,6 +25,7 @@ from omega_catalog import catalog
 from omega_knowledge import search_reports, predict_saved
 from omega_evidence import EvidenceStore
 from omega_oracle import audit_saved,audit_report
+from omega_gpu import gpu_capabilities,gpu_benchmark
 from omega_registry import ModelRegistry
 from omega_projects import ProjectStore
 from omega_titan import capabilities, compare_backends
@@ -189,6 +190,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/audit':
                 audit=verify_database(self.server.store.path)
                 return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models']})
+            if self.path=='/api/gpu': return self.respond(200,gpu_capabilities())
             if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/projects': return self.respond(200,self.server.projects.list())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
@@ -232,6 +234,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(p,dict) or set(p)!=route[0]: raise ValueError('invalid project request')
                 try: return self.respond(200,route[1](**p))
                 except ValueError as exc: return self.respond(400,{'error':str(exc)})
+            if self.path=='/api/gpu/benchmark':
+                if not isinstance(p,dict) or set(p)!={'size','repeats','device','memory_mib'}: raise ValueError('invalid GPU benchmark request')
+                return self.respond(200,gpu_benchmark(**p))
             if self.path=='/api/backend-comparison':
                 if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
                 return self.respond(200,compare_backends(p['repeats']))
