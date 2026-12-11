@@ -250,6 +250,43 @@ async function main() {
     await page.locator('#vbApply').click();
     assert.deepEqual(JSON.parse(await page.locator('#plan').inputValue()).at(-1).parameters.x,{$ref:poly.id,field:'value',kind:'scalar'});
     await fixedViewport(page);
+    // V14: two real saved results, compatible comparison, selection and export.
+    const resultPage=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true});
+    resultPage.on('pageerror',e=>errors.push(e.message));
+    await resultPage.goto(url+'/workbench#experiences');
+    const saved=await resultPage.evaluate(async()=>{
+      const rows=[];
+      for(const values of [[1,2,3,4,5],[5,4,3,2,1]]){
+        const response=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([{id:'v14-compare',operation:'matrix_product',parameters:{left:[values],right:[[1,0],[0,1],[1,0],[0,1],[1,0]]}},{id:'v14-vector',operation:'linear_system',parameters:{matrix:[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]],rhs:values.slice(0,4)}}])});
+        if(!response.ok)throw Error('V14 fixture failed');
+        rows.push(await response.json());
+      }
+      return rows;
+    });
+    await resultPage.locator('.ow-primary .ow-view-tabs').getByRole('button',{name:/Résultats vérifiés/}).click();
+    await resultPage.locator('#rsRefresh').click();
+    await resultPage.locator('#rsStatus').filter({hasText:saved[1].sha256}).waitFor();
+    await resultPage.locator('#rsOperation').selectOption('0');
+    await resultPage.locator('#rsField').selectOption({label:'values · matrix'});
+    assert.equal(await resultPage.locator('#rsPlot [data-rs-index]').count(),2);
+    await resultPage.locator('#rsCompare').selectOption({label:saved[0].sha256.slice(0,12)+' · même opération et axe'});
+    await resultPage.locator('#rsPlot [data-rs-index="1"]').click();
+    assert.match(await resultPage.locator('#rsReadout').textContent(),/colonne 1.*Δ/);
+    const csvEvent=resultPage.waitForEvent('download');
+    await resultPage.locator('#rsCSV').click();
+    const csv=await csvEvent;
+    const fs=require('fs/promises');
+    const csvText=await fs.readFile(await csv.path(),'utf8');
+    assert.match(csvText,/^row,column,A,B,difference/);
+    assert.equal(csvText.trim().split(/\r?\n/).length,3);
+    await resultPage.locator('#rsOperation').selectOption('1');
+    await resultPage.locator('#rsField').selectOption({label:'solution · vector'});
+    await resultPage.locator('#rsZoomIn').click();
+    assert.equal(await resultPage.locator('#rsPan').getAttribute('max'),'2');
+    await resultPage.locator('#rsReset').click();
+    assert.equal(await resultPage.locator('#rsPan').getAttribute('max'),'0');
+    await fixedViewport(resultPage);
+    await resultPage.close();
     assert.deepEqual(errors,[]);
     console.log('Workspace browser checks passed');
   } finally {
