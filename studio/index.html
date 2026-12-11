@@ -172,12 +172,13 @@ if(anchor)anchor.insertAdjacentElement('afterend',panel);else document.body.prep
 const find=k=>panel.querySelector('[data-live="'+k+'"]');
 const metrics={};for(const k of ['CPU processus','RAM processus','CPU logiques','GPU','CPU système','RAM système','Température CPU/SoC','Batterie']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k+' : N/D';find('metrics').append(d);metrics[k]=d}
 const engines={};for(const k of ['CORE','TITAN','NEWTON','COSMOS','PROMETHEUS','ORACLE','DAEDALUS','MIRAGE','SPECTRE','ATHENA']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k;find('engines').append(d);engines[k]=d}
-let pending=false, constrained=false, lastFlow=0, nextPoll=0;
+let pending=false, constrained=true, lastFlow=0, nextPoll=0, adaptivePoll=5000;
+document.body.dataset.frameMs='250';document.body.dataset.canvasDpr='1';
 let energy='auto';try{const e=localStorage.getItem('omega.energy.v1');if(['auto','economy','normal'].includes(e))energy=e}catch{};
 const energySelect=document.createElement('select');energySelect.setAttribute('aria-label','Profil énergétique');for(const [v,n] of [['auto','Énergie automatique'],['economy','Économie'],['normal','Normal']]){const o=document.createElement('option');o.value=v;o.textContent=n;energySelect.append(o)}energySelect.value=energy;energySelect.onchange=()=>{energy=energySelect.value;try{localStorage.setItem('omega.energy.v1',energy)}catch{};nextPoll=0;poll()};find('adaptive').before(energySelect);
 const finite=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 function clearEngines(){for(const [k,d] of Object.entries(engines)){d.dataset.active='false';d.textContent=k}}
-function adaptive(cpu,cores,active,hardware={}){
+function adaptive(cpu,cores,active,hardware={},tune=null){
   const base=typeof preferences!=='undefined'&&typeof prefProfiles!=='undefined'?prefProfiles[preferences.profile]?.[0]:null;
   const load=finite(cpu)&&finite(cores)&&cores>0?cpu/(100*cores):null;
   const hot=finite(hardware.cpu_soc_temperature_c)&&hardware.cpu_soc_temperature_c>=80;
@@ -186,7 +187,22 @@ function adaptive(cpu,cores,active,hardware={}){
   if(energy==='economy'||active||hot||busy||load!==null&&load>=.6||energy==='auto'&&low)constrained=true;
   else if((load===null||load<=.35)&&(!finite(hardware.host_cpu_percent)||hardware.host_cpu_percent<=55)&&(!finite(hardware.cpu_soc_temperature_c)||hardware.cpu_soc_temperature_c<75)&&!(energy==='auto'&&low))constrained=false;
   panel.dataset.energy=constrained?'economy':'normal';
-  if(base!==null&&base!==undefined){document.body.dataset.frameMs=String(constrained?Math.max(base,200):base)}
+  const lim=tune?.limits,valid=lim&&['eco','balanced','performance','workstation'].includes(tune.profile)&&Number.isInteger(lim.workers)&&lim.workers>=1&&lim.workers<=4&&finite(lim.frame_ms)&&lim.frame_ms>=40&&lim.frame_ms<=250&&finite(lim.canvas_dpr)&&lim.canvas_dpr>=1&&lim.canvas_dpr<=2&&finite(lim.poll_ms)&&lim.poll_ms>=1500&&lim.poll_ms<=5000;
+  if(valid){
+    const selected=typeof preferences!=='undefined'&&typeof prefProfiles!=='undefined'?prefProfiles[preferences.profile]:null;
+    const visualBase=selected?selected[0]:40,visualDpr=selected?selected[1]:2;
+    document.body.dataset.frameMs=String(Math.max(lim.frame_ms,visualBase,constrained?250:40));
+    document.body.dataset.canvasDpr=String(Math.min(lim.canvas_dpr,visualDpr,constrained?1:2));
+    adaptivePoll=Math.max(lim.poll_ms,constrained?3000:1500);
+    const labels={eco:'Économie',balanced:'Équilibré',performance:'Performance',workstation:'Station de travail'};
+    panel.dataset.energy=constrained||tune.profile==='eco'?'economy':'normal';
+    find('adaptive').textContent='Auto-réglage : '+labels[tune.profile]+' · '+lim.workers+' processus CPU maximum · '+document.body.dataset.frameMs+' ms/image'+(constrained?' · rendu allégé':'')+'.';
+    const target=document.getElementById('autoTuneStatus');
+    if(target)target.textContent=find('adaptive').textContent+(tune.last_execution?' Dernier mode : '+tune.last_execution.route+'.':'');
+    return;
+  }
+  adaptivePoll=5000;
+  document.body.dataset.frameMs=String(Math.max(base||40,250));document.body.dataset.canvasDpr='1';
   find('adaptive').textContent=constrained?'Rendu allégé · profil, calcul, charge, chaleur ou batterie faible. Aucune modification des fréquences matérielles.':'Rendu selon les préférences. Les capteurs indisponibles ne sont pas estimés.';
 }
 function renderFlows(journal,run){
@@ -286,12 +302,12 @@ function render(r){
   renderFlows(r.journal,latest?.run);
   renderTraining(r.journal,latest?.run);
   renderPhysics(r.journal,latest?.run);
-  adaptive(t.process_cpu_percent,t.logical_cpus,state==='active',hw);
+  adaptive(t.process_cpu_percent,t.logical_cpus,state==='active',hw,r.autotune);
 }
 async function poll(){if(document.hidden||pending||performance.now()<nextPoll)return;pending=true;try{
   const response=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4000)});
   if(!response.ok)throw Error('Flux indisponible');render(await response.json());
-}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';find('lossPlot').replaceChildren();find('epochs').value=0;find('trainStatus').textContent='Apprentissage : flux indisponible.';physicsRows=[];physicsKey='';drawPhysics();find('physStatus').textContent='Simulation : flux indisponible.';}finally{pending=false;nextPoll=performance.now()+(constrained?3000:1500)}}
+}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';find('lossPlot').replaceChildren();find('epochs').value=0;find('trainStatus').textContent='Apprentissage : flux indisponible.';physicsRows=[];physicsKey='';drawPhysics();find('physStatus').textContent='Simulation : flux indisponible.';}finally{pending=false;nextPoll=performance.now()+adaptivePoll}}
 poll();setInterval(poll,750);document.addEventListener('visibilitychange',()=>{if(!document.hidden){nextPoll=0;poll()}});
 })();
 </script>
