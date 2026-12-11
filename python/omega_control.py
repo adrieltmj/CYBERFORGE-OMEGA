@@ -24,6 +24,7 @@ from omega_benchmark import benchmark
 from omega_catalog import catalog
 from omega_knowledge import search_reports, predict_saved
 from omega_evidence import EvidenceStore
+from omega_oracle import audit_saved,audit_report
 from omega_registry import ModelRegistry
 from omega_projects import ProjectStore
 from omega_titan import capabilities, compare_backends
@@ -246,6 +247,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/registry/remove':
                 if not isinstance(p,dict) or set(p)!={'id','confirm'} or p['confirm'] is not True: raise ValueError('confirmation required')
                 return self.respond(200,self.server.registry.remove(p['id']))
+            if self.path=='/api/oracle/verify':
+                if not isinstance(p,dict): raise ValueError('invalid verification request')
+                if set(p)=={'report_sha256'}: value=audit_saved(self.server.store,p['report_sha256'])
+                elif set(p)=={'evidence_id'}: value=audit_report(self.server.evidence.get(p['evidence_id'])['source'])
+                else: raise ValueError('invalid verification source')
+                return self.respond(200,value)
             if self.path.startswith('/api/evidence/'):
                 routes={'/api/evidence/preview':({'report_sha256','criteria'},self.server.evidence.preview),
                         '/api/evidence/archive':({'report_sha256','title','tags','criteria'},self.server.evidence.archive),
