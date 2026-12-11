@@ -28,6 +28,10 @@ REQUIRED = {
                          'open_server': 'function', 'RELEASE': 'assignment'},
     'omega_science_load.py': {'run_load': 'function'},
     'omega_architecture_check.py': {'audit_contracts': 'function'},
+    'omega_hpc_contract.py': {'matrix_workload': 'function', 'MAX_DIMENSION': 'assignment'},
+    'omega_hpc.py': {'hpc_matmul': 'function', 'preview_matmul': 'function', 'compare_cpu': 'function'},
+    'omega_hpc_tensor.py': {'tensor_matmul': 'function', 'tensor_capabilities': 'function'},
+    'omega_gpu_check.py': {'check_gpu': 'function'},
 }
 MAX_SOURCE_BYTES = 256 * 1024
 

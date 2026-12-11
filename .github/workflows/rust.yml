@@ -62,6 +62,22 @@ jobs:
       - name: Parallel benchmark smoke test
         if: runner.os == 'Linux'
         run: cargo +stable run --release --example parallel_benchmark
+      - name: TITAN scientific matrix validated benchmark
+        run: cargo +stable run --release --example matrix_validated_benchmark
+      - name: TITAN scientific vector lanes benchmark
+        run: cargo +stable run --release --example vector_lanes_benchmark
+      - name: TITAN scientific arm64 science benchmark
+        run: cargo +stable run --release --example arm64_science_benchmark
+      - name: TITAN scientific x86 science benchmark
+        run: cargo +stable run --release --example x86_science_benchmark
+      - name: TITAN scientific adaptive parallel benchmark
+        run: cargo +stable run --release --example adaptive_parallel_benchmark
+      - name: TITAN scientific matrix compact benchmark
+        run: cargo +stable run --release --example matrix_compact_benchmark
+      - name: TITAN scientific matrix workspace benchmark
+        run: cargo +stable run --release --example matrix_workspace_benchmark
+      - name: TITAN scientific matrix gram benchmark
+        run: cargo +stable run --release --example matrix_gram_benchmark
       - name: Build optional native Python module
         if: runner.os == 'Linux'
         run: python -m pip install ./bindings/python
