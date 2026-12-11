@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'table_pipeline': {'table':{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'},'steps':[{'op':'deduplicate','columns':['id']}]},
+    'table_join': {'left':{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'},'right':{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'},'left_keys':['id'],'right_keys':['id']},
     'table_robust_statistics': {'table':{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'},'columns':['id']},
     'table_correlations': {'table':{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'},'columns':['id']},
     'table_batch_aggregate': {'tables':[{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'}],'value_column':'id'},

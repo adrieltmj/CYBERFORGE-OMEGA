@@ -59,6 +59,7 @@ from omega_table import table_create, table_profile
 from omega_table_io import typed_table_import, typed_table_export
 from omega_table_batch import table_batch_aggregate
 from omega_table_statistics import table_robust_statistics, table_correlations
+from omega_table_pipeline import table_pipeline, table_join
 
 # Reviewed built-in declarations: a single source for ownership, signatures and credits.
 _DECLARATIONS = (
@@ -156,6 +157,8 @@ _DECLARATIONS = (
     ('table_batch_aggregate', 'ATHENA', table_batch_aggregate, 16),
     ('table_robust_statistics', 'ATHENA', table_robust_statistics, 8),
     ('table_correlations', 'ATHENA', table_correlations, 16),
+    ('table_pipeline', 'ATHENA', table_pipeline, 16),
+    ('table_join', 'ATHENA', table_join, 16),
 )
 
 OPERATIONS, SIGNATURES, CREDITS = build_registry(_DECLARATIONS)
