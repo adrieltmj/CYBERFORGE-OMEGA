@@ -46,9 +46,9 @@ def stream_statistics(path,tuner=None,*,max_seconds=3600,clock=time.monotonic):
             sensors=tune.get('sensors',{})
             temp=sensors.get('cpu_soc_temperature_c')
             battery=sensors.get('battery_percent')
-            if ('critical_memory' in tune['reasons'] or
+            if (tune.get('energy',{}).get('pause_long_work',False) or 'critical_memory' in tune['reasons'] or
                 (type(temp) in (int,float) and temp>=82) or
-                (type(battery) in (int,float) and battery<=10)):
+                (type(battery) in (int,float) and battery<=10 and sensors.get('power_source')!='external')):
                 raise ValueError('resource pressure; no partial statistic returned')
             if clock()-started>=max_seconds: raise ValueError('time budget exceeded')
             done=False
