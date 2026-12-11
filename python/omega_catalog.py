@@ -7,13 +7,15 @@ from omega_workbench import VERSION, validate_plan
 MODULES = {
     'CORE': 'Calcul statistique', 'TITAN': 'Calcul matriciel et benchmarks',
     'NEWTON': 'Mathématiques numériques', 'COSMOS': 'Simulation physique',
-    'PROMETHEUS': 'Apprentissage et évaluation', 'ATHENA': 'Stockage des rapports',
+    'PROMETHEUS': 'Apprentissage et évaluation', 'ATHENA': 'Données scientifiques et stockage',
     'ATLAS': 'File de tâches persistante', 'ORACLE': 'Contrôle de cohérence numérique',
     'DAEDALUS': 'Statistiques de texte', 'AEGIS': 'Contrôles HTTP locaux',
     'SPECTRE': 'Empreintes SHA-256', 'MIRAGE': 'Fréquence d’oscillateur',
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'table_create': {'columns': [{'name':'id','type':'integer','nullable':False}], 'rows': [[1],[2],[2]]},
+    'table_profile': {'table': {'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'}},
     'heat_batch_backend': {'initial_grids': [[[0,0,0],[0,100,0],[0,0,0]],[[1,1,1],[1,1,1],[1,1,1]]], 'ratio': .125, 'steps': 2},
     'thermomechanical_oscillator': {'mass': 1, 'stiffness': 1, 'damping': .5, 'position': 1, 'velocity': 0, 'temperature': 300, 'heat_capacity': 10, 'steps': 100},
     'coupled_thermal_transport': {'fluid_temperature': [300,400,300], 'solid_temperature': [350,350,350], 'speed': .5, 'fluid_diffusivity': .1, 'solid_diffusivity': .1, 'fluid_capacity': 2, 'solid_capacity': 3, 'conductance': 1, 'steps': 40},

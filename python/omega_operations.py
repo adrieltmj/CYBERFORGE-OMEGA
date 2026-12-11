@@ -55,6 +55,7 @@ from omega_solver import adaptive_integral, polynomial_minimize
 from omega_research import research_compare
 from omega_knowledge_search import knowledge_search
 from omega_dataset import dataset_import
+from omega_table import table_create, table_profile
 
 # Reviewed built-in declarations: a single source for ownership, signatures and credits.
 _DECLARATIONS = (
@@ -145,6 +146,8 @@ _DECLARATIONS = (
     ('research_compare', 'ATHENA', research_compare, 4),
     ('knowledge_search', 'ATHENA', knowledge_search, 8),
     ('dataset_import', 'ATHENA', dataset_import, 8),
+    ('table_create', 'ATHENA', table_create, 4),
+    ('table_profile', 'ATHENA', table_profile, 4),
 )
 
 OPERATIONS, SIGNATURES, CREDITS = build_registry(_DECLARATIONS)
