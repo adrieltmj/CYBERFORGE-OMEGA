@@ -1,7 +1,6 @@
 """Bounded matrix computation with explicit, optional native Rust routing."""
 import math
 import os
-from pathlib import Path
 import subprocess
 
 
@@ -19,8 +18,8 @@ def _matrix(rows):
 
 
 def native_path():
-    name = 'cyberforge-omega.exe' if os.name == 'nt' else 'cyberforge-omega'
-    return Path(__file__).resolve().parents[1] / 'target' / 'release' / name
+    from omega_bridge import native_path as bridge_native_path
+    return bridge_native_path()
 
 
 def matrix_product(left, right, backend='python'):
