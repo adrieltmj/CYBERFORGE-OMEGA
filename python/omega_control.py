@@ -57,6 +57,7 @@ from omega_scale import estimate_scale
 from omega_prometheus_extreme import NeuralStore,prepare_training
 from omega_neural_hardware import preview_adaptive,run_adaptive
 from omega_neural_dataset import DatasetStore,prepare_dataset,training_spec
+from omega_neural_transformer import prepare as transformer_preview,train as transformer_train,predict as transformer_predict
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -634,6 +635,17 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/neural/transformer/preview':
+                if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid transformer preview')
+                return self.respond(200,transformer_preview(p['spec']))
+            if self.path=='/api/neural/transformer/train':
+                if not isinstance(p,dict) or set(p)!={'spec','training_sha256','confirm'}:raise ValueError('invalid transformer training')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,transformer_train(**p,admit=lambda:check_admission(self.server.autotune.snapshot())))
+            if self.path=='/api/neural/transformer/predict':
+                if not isinstance(p,dict) or set(p)!={'artifact','tokens'}:raise ValueError('invalid transformer prediction')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,transformer_predict(**p))
             if self.path=='/api/neural/dataset/preview':
                 if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid dataset preview')
                 return self.respond(200,prepare_dataset(p['spec']))
