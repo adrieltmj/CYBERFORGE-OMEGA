@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — Atelier scientifique</title>
+<style>
+:root{color-scheme:dark;--bg:#11191f;--surface:#19252d;--raised:#22313b;--border:#40535e;--ink:#eef4f7;--muted:#b6c5ce;--accent:#9ce2d5;--focus:#f5cc85}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font:15px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(20px,3vw,27px);letter-spacing:-.02em}h2{font-size:21px}h3{font-size:16px}p+ p{margin-top:8px}a{color:var(--accent);text-underline-offset:4px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px;min-height:44px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover:not(:disabled){background:var(--raised)}button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+button.primary{background:var(--accent);color:#112921;border-color:var(--accent)}button.primary:hover:not(:disabled){background:#bcefe6}
+label{display:block;font-weight:600;margin:8px 0 4px}input,select,textarea{width:100%;min-width:0}textarea{resize:vertical;min-height:90px;font-family:ui-monospace,monospace;font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;max-height:40vh;overflow:auto;background:var(--bg);padding:12px;border-radius:7px}small,.muted{color:var(--muted)}[hidden]{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,3vw,30px);border-bottom:1px solid var(--border);background:var(--surface)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}.mark{display:grid;place-items:center;width:42px;height:42px;flex:none;font-size:25px;border:1px solid var(--accent);border-radius:12px;color:var(--accent)}.links,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.links a{display:inline-flex;align-items:center;min-height:44px;padding:6px 8px}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);max-width:1600px;margin:auto;min-height:calc(100dvh - 80px)}
+nav{background:var(--surface);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:8px}nav button{text-align:left;background:transparent;border-color:transparent;flex:none}nav button[aria-pressed=true]{background:var(--raised);border-color:var(--accent);color:var(--accent)}
+main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-width:0}.view-intro{display:grid;gap:5px}.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;min-width:0;display:grid;gap:10px;align-content:start}.status{min-height:25px;color:var(--muted);overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}.metric{border:1px solid var(--border);border-radius:8px;padding:12px;min-width:0}.metric strong{display:block;font-size:20px;overflow-wrap:anywhere}.metric small{display:block}
+.scroll{overflow:auto;max-height:45dvh}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}th{font-size:13px;color:var(--muted)}
+#vectorPlot{width:100%;height:auto;display:block;background:var(--bg);border-radius:8px}#vectorPlot text{fill:var(--ink);font:12px system-ui}#vectorPlot .axis{stroke:var(--border)}#vectorPlot .curve{stroke:var(--accent);stroke-width:2;fill:none}
+@media(max-width:1050px){.shell{grid-template-columns:165px minmax(0,1fr)}.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){header{align-items:flex-start;flex-wrap:wrap}.shell{display:block}nav{position:sticky;top:0;z-index:2;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border);padding:8px}nav button{white-space:nowrap}.panel{padding:12px}.links a{padding:4px}main{padding:12px}}
+@media(pointer:coarse){button,select,input{min-height:48px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">Ω</span><div><small>OMEGA / STUDIO</small><h1>Atelier scientifique</h1></div></div><div class="links"><a href="/">Cockpit</a><a href="/workbench">Laboratoire complet</a></div></header>
+<div class="shell">
+<nav aria-label="Espaces de l'atelier">
+<button data-view="design" aria-pressed="true">Conception</button>
+<button data-view="results" aria-pressed="false">Résultats</button>
+<button data-view="tasks" aria-pressed="false">Tâches</button>
+<button data-view="resources" aria-pressed="false">Ressources</button>
+<button data-view="knowledge" aria-pressed="false">Connaissances</button>
+</nav>
+<main>
+<section id="view-design" class="view" aria-labelledby="designTitle">
+<div class="view-intro"><h2 id="designTitle" tabindex="-1">Concevoir une expérience</h2><p class="muted">Choisissez une compétence, renseignez les données puis examinez le plan avant de calculer.</p></div>
+<div class="split">
+<div class="panel"><h3>Objectif et paramètres</h3><label for="skill">Compétence scientifique</label><select id="skill" disabled></select><button id="loadSkills">Charger les compétences</button><div id="fields"></div><div class="actions"><button id="diagnose" disabled>Diagnostiquer</button><button id="preview" disabled>Préparer le plan</button></div><p id="designStatus" class="status" role="status"></p></div>
+<div class="panel"><h3>Plan proposé</h3><p id="rationale" class="muted">Aucun plan préparé.</p><ul id="assumptions"></ul><div class="metrics" id="designMetrics"></div><ol id="planSteps"></ol><details><summary>Voir le plan JSON</summary><pre id="planRaw"></pre></details><button id="execute" class="primary" disabled>Exécuter ce plan</button><p class="muted">Calcul local avec auto-réglage. Les résultats sont sauvegardés par le serveur.</p></div>
+</div></section>
+<section id="view-results" class="view" hidden aria-labelledby="resultsTitle">
+<div class="view-intro"><h2 id="resultsTitle" tabindex="-1">Résultats scientifiques</h2><p class="muted">Explorez les données calculées et demandez un contrôle indépendant.</p></div>
+<div class="split"><div class="panel"><div class="actions"><button id="loadReports">Charger les rapports</button><button id="verify" disabled>Vérifier avec ORACLE</button></div><label for="reportChoice">Rapport</label><select id="reportChoice"></select><label for="operationChoice">Opération</label><select id="operationChoice"></select><div id="resultMetrics" class="metrics"></div><p id="resultStatus" role="status" class="status"></p><details><summary>Résultat brut</summary><pre id="resultRaw"></pre></details><pre id="auditRaw" hidden></pre></div>
+<div class="panel"><h3>Visualisation des valeurs</h3><label for="vectorChoice">Série numérique</label><select id="vectorChoice"></select><p id="plotNote" class="muted">Sélectionnez un résultat contenant une série numérique.</p><svg id="vectorPlot" viewBox="0 0 480 230" role="img" aria-label="Graphique des valeurs par indice"></svg><div class="scroll"><table><thead><tr><th>Indice</th><th>Valeur</th></tr></thead><tbody id="vectorRows"></tbody></table></div></div></div></section>
+<section id="view-tasks" class="view" hidden aria-labelledby="tasksTitle">
+<div class="view-intro"><h2 id="tasksTitle" tabindex="-1">Organisation des travaux</h2><p class="muted">Prévisualisez la file ATLAS. Les traitements sont déclenchés uniquement sur demande.</p></div>
+<div class="split"><div class="panel"><h3>File de calcul</h3><button id="queuePreview">Actualiser la file</button><div class="metrics" id="queueMetrics"></div><div class="scroll"><table><thead><tr><th>Tâche</th><th>Priorité</th><th>Crédits</th><th>Admission</th></tr></thead><tbody id="queueRows"></tbody></table></div></div><div class="panel"><h3>Exécuter un lot borné</h3><label for="maxTasks">Nombre maximum de tâches (1–8)</label><input id="maxTasks" type="number" min="1" max="8" value="2"><label for="maxSeconds">Budget coopératif en secondes (1–300)</label><input id="maxSeconds" type="number" min="1" max="300" value="60"><button id="runBatch" class="primary">Exécuter le lot</button><p id="queueStatus" role="status" class="status"></p><pre id="batchRaw" hidden></pre></div></div></section>
+<section id="view-resources" class="view" hidden aria-labelledby="resourcesTitle"><div class="view-intro"><h2 id="resourcesTitle" tabindex="-1">Ressources de calcul</h2><p class="muted">Mesures locales et limites adaptatives, sans valeurs simulées.</p></div><div class="panel"><button id="loadResources">Actualiser le diagnostic</button><div class="metrics" id="resourceMetrics"></div><p id="resourceStatus" role="status" class="status"></p><details><summary>Diagnostic complet</summary><pre id="resourceRaw"></pre></details></div></section>
+<section id="view-knowledge" class="view" hidden aria-labelledby="knowledgeTitle"><div class="view-intro"><h2 id="knowledgeTitle" tabindex="-1">Connaissances vérifiées</h2><p class="muted">Rechercher les contrôles indépendants dans les rapports locaux conservés.</p></div><div class="panel"><label for="knowledgeOp">Nom exact de l'opération</label><input id="knowledgeOp" maxlength="64" value="dot" autocomplete="off"><button id="searchKnowledge">Rechercher avec ATHENA</button><p id="knowledgeStatus" role="status" class="status"></p><div class="scroll"><table><thead><tr><th>Opération</th><th>Contrôles</th><th>Rapport SHA-256</th></tr></thead><tbody id="knowledgeRows"></tbody></table></div></div></section>
+</main></div>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const tabs=[...document.querySelectorAll('[data-view]')];
+let skills=[],draft=null,busy=false,reports=[],series=[];
+const show=(id,text)=>{el(id).textContent=String(text)};
+function view(name,focus=true){
+ const tab=tabs.find(b=>b.dataset.view===name);if(!tab)return;
+ for(const b of tabs){const selected=b===tab;b.setAttribute('aria-pressed',String(selected));el('view-'+b.dataset.view).hidden=!selected}
+ if(focus)el('view-'+name).querySelector('h2').focus();
+}
+for(const b of tabs)b.onclick=()=>view(b.dataset.view);
+async function api(path,data){
+ const options=data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)};
+ const r=await fetch(path,options);const result=await r.json();
+ if(!r.ok)throw Error(result.error||'API indisponible ('+r.status+')');
+ return result;
+}
+function task(status,fn){
+ return async()=>{if(busy)return;busy=true;const enabled=[...document.querySelectorAll('main button:not(:disabled)')];enabled.forEach(b=>b.disabled=true);show(status,'Opération en cours…');
+ try{await fn()}catch(e){show(status,'Erreur : '+e.message)}finally{busy=false;enabled.forEach(b=>b.disabled=false);syncButtons()}}
+}
+function option(select,value,label){const o=document.createElement('option');o.value=String(value);o.textContent=label;select.append(o)}
+function metric(host,label,value){const box=document.createElement('div');box.className='metric';const key=document.createElement('small'),v=document.createElement('strong');key.textContent=label;v.textContent=String(value??'N/D');box.append(key,v);host.append(box)}
+function row(host,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v??'N/D');tr.append(td)}host.append(tr)}
+function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy}
+function invalidate(){draft=null;el('planSteps').replaceChildren();el('designMetrics').replaceChildren();el('assumptions').replaceChildren();show('planRaw','');show('rationale','Paramètres à préparer.');syncButtons()}
+function makeFields(){
+ invalidate();const skill=skills[Number(el('skill').value)];const host=el('fields');host.replaceChildren();if(!skill)return;
+ for(const name of [...skill.required,...skill.optional]){
+  const label=document.createElement('label'),input=document.createElement('textarea');input.id='parameter-'+name;input.dataset.parameter=name;input.rows=2;input.spellcheck=false;input.maxLength=65536;
+  label.htmlFor=input.id;label.textContent=name+(skill.required.includes(name)?' · requis':' · facultatif');
+  if(Object.hasOwn(skill.example,name))input.value=JSON.stringify(skill.example[name]);input.oninput=invalidate;host.append(label,input);
+ }
+}
+function designInput(){
+ const skill=skills[Number(el('skill').value)];if(!skill)throw Error('Choisissez une compétence.');
+ const parameters={};for(const input of el('fields').querySelectorAll('[data-parameter]')){if(input.value.trim())try{parameters[input.dataset.parameter]=JSON.parse(input.value)}catch{throw Error('Valeur JSON invalide : '+input.dataset.parameter)}}
+ return {goal:skill.id,parameters};
+}
+el('loadSkills').onclick=task('designStatus',async()=>{
+ const result=await api('/api/creation/skills');if(!Array.isArray(result.skills)||result.skills.length>32)throw Error('Catalogue incompatible.');
+ skills=result.skills;el('skill').replaceChildren();skills.forEach((s,i)=>option(el('skill'),i,s.title));makeFields();show('designStatus',skills.length+' compétences disponibles.');
+});
+el('skill').onchange=makeFields;
+el('diagnose').onclick=task('designStatus',async()=>{
+ const input=designInput(),stamp=JSON.stringify(input);invalidate();const r=await api('/api/creation/diagnose',input);
+ if(JSON.stringify(designInput())!==stamp){show('designStatus','Paramètres modifiés ; recommencez.');return}
+ show('designStatus',r.ready?'Paramètres prêts · '+r.credits+' crédits.':'À corriger : '+[r.reason,...r.missing,...r.unknown].join(' · '));
+});
+el('preview').onclick=task('designStatus',async()=>{
+ const input=designInput(),stamp=JSON.stringify(input);invalidate();const r=await api('/api/creation/design',input);
+ if(JSON.stringify(designInput())!==stamp){show('designStatus','Paramètres modifiés ; recommencez.');return}
+ if(r.executed!==false||!Array.isArray(r.plan)||!r.plan.length||r.plan.length>16||!/^[a-f0-9]{64}$/.test(r.sha256))throw Error('Plan incompatible.');
+ draft={stamp,plan:r.plan};show('rationale',r.rationale);for(const text of r.assumptions||[]){const li=document.createElement('li');li.textContent=text;el('assumptions').append(li)}
+ for(const b of r.plan){const li=document.createElement('li');li.textContent=b.id+' · '+b.operation;el('planSteps').append(li)}
+ metric(el('designMetrics'),'Opérations',r.plan.length);metric(el('designMetrics'),'Crédits',r.resources.credits);show('planRaw',JSON.stringify(r.plan,null,2));show('designStatus','Plan prêt. Aucun calcul exécuté.');
+});
+el('execute').onclick=task('designStatus',async()=>{
+ if(!draft||draft.stamp!==JSON.stringify(designInput())){invalidate();throw Error('Préparez à nouveau le plan.')}
+ const plan=draft.plan;invalidate();
+ const result=await api('/api/plan/auto',{plan,mode:'auto'});
+ if(!result?.report||!/^[a-f0-9]{64}$/.test(result.sha256))throw Error('Rapport incompatible.');
+ setReports([result]);view('results');show('resultStatus','Calcul terminé · rapport sauvegardé.');show('designStatus','Calcul terminé. Préparez un nouveau plan pour recommencer.');
+});
+function currentReport(){return reports[Number(el('reportChoice').value)]||null}
+function currentRecord(){return currentReport()?.report?.results?.[Number(el('operationChoice').value)]||null}
+function setReports(list){
+ reports=Array.isArray(list)?list.filter(r=>Array.isArray(r?.report?.results)&&typeof r.sha256==='string').slice(0,64):[];
+ el('reportChoice').replaceChildren();reports.forEach((r,i)=>option(el('reportChoice'),i,r.sha256.slice(0,16)+' · '+r.report.results.length+' opération(s)'));chooseReport();
+}
+function chooseReport(){el('operationChoice').replaceChildren();(currentReport()?.report?.results||[]).forEach((r,i)=>option(el('operationChoice'),i,r.id+' · '+r.module+' · '+r.status));el('auditRaw').hidden=true;show('auditRaw','');chooseOperation();syncButtons()}
+function chooseOperation(){
+ const r=currentRecord(),host=el('resultMetrics');host.replaceChildren();series=[];el('vectorChoice').replaceChildren();
+ show('resultRaw',r?JSON.stringify(r,null,2):'Aucun résultat.');
+ if(r){metric(host,'État',r.status);for(const [key,v] of Object.entries(r.result||{})){
+   if(typeof v==='number'&&Number.isFinite(v)||typeof v==='boolean'||typeof v==='string'&&v.length<=80)metric(host,key,v);
+   if(Array.isArray(v)&&v.length>=1&&v.length<=2048&&v.every(n=>typeof n==='number'&&Number.isFinite(n)))series.push({key,values:v});
+ }}
+ series.forEach((s,i)=>option(el('vectorChoice'),i,s.key+' · '+s.values.length+' valeurs'));drawVector();
+}
+function svgNode(tag,attrs,text){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n}
+function drawVector(){
+ const svg=el('vectorPlot'),host=el('vectorRows');svg.replaceChildren();host.replaceChildren();const s=series[Number(el('vectorChoice').value)];
+ if(!s){show('plotNote','Aucune série numérique compatible dans cette opération.');return}
+ const v=s.values,lo=Math.min(...v),hi=Math.max(...v),scale=Math.max(1,Math.abs(lo),Math.abs(hi)),a=lo/scale,b=hi/scale,span=b-a||1;
+ const x=i=>48+408*i/Math.max(1,v.length-1),y=n=>a===b?112:20+175*(b-n/scale)/span;
+ svg.append(svgNode('line',{x1:48,y1:20,x2:48,y2:195,class:'axis'}),svgNode('line',{x1:48,y1:195,x2:456,y2:195,class:'axis'}));
+ svg.append(svgNode('text',{x:48,y:14},hi.toPrecision(4)),svgNode('text',{x:48,y:211},'0'),svgNode('text',{x:456,y:211,'text-anchor':'end'},String(v.length-1)),svgNode('text',{x:48,y:190},lo.toPrecision(4)));
+ svg.append(svgNode('polyline',{points:v.map((n,i)=>x(i)+','+y(n)).join(' '),class:'curve'}));if(v.length===1)svg.append(svgNode('circle',{cx:x(0),cy:y(v[0]),r:4,fill:'currentColor'}));
+ show('plotNote',s.key+' · axe horizontal : indice, pas une unité de temps. '+v.length+' valeurs ; tableau limité aux 256 premières.');
+ v.slice(0,256).forEach((n,i)=>row(host,[i,n]));
+}
+el('reportChoice').onchange=chooseReport;el('operationChoice').onchange=chooseOperation;el('vectorChoice').onchange=drawVector;
+el('loadReports').onclick=task('resultStatus',async()=>{setReports((await api('/api/plans')).slice().reverse());show('resultStatus',reports.length+' rapport(s) chargé(s).')});
+el('verify').onclick=task('resultStatus',async()=>{
+ const r=currentReport();if(!r)return;const sha=r.sha256;const a=await api('/api/oracle/verify',{report_sha256:sha});
+ if(currentReport()?.sha256!==sha){show('resultStatus','Rapport modifié ; recommencez.');return}
+ el('auditRaw').hidden=false;show('auditRaw',JSON.stringify(a,null,2));show('resultStatus',a.all_operations_checked_and_pass?'Contrôles indépendants disponibles réussis.':'Contrôle partiel, indisponible ou en échec. Consultez le détail.');
+});
+async function queuePreview(){
+ const r=await api('/api/jobs/preview',{});el('queueRows').replaceChildren();el('queueMetrics').replaceChildren();metric(el('queueMetrics'),'Tâches',r.tasks.length);metric(el('queueMetrics'),'Crédits cumulés',r.total_credits);
+ for(const t of r.tasks)row(el('queueRows'),[t.id,t.priority,t.credits,t.admissible?'Admissible':'Refusé']);
+}
+el('queuePreview').onclick=task('queueStatus',async()=>{await queuePreview();show('queueStatus','File actualisée.')});
+el('runBatch').onclick=task('queueStatus',async()=>{
+ const max_tasks=Number(el('maxTasks').value),max_seconds=Number(el('maxSeconds').value);
+ if(!Number.isInteger(max_tasks)||max_tasks<1||max_tasks>8||!Number.isInteger(max_seconds)||max_seconds<1||max_seconds>300)throw Error('Budget invalide.');
+ if(!confirm('Exécuter au maximum '+max_tasks+' tâche(s) avec un budget coopératif de '+max_seconds+' s ?')){show('queueStatus','Exécution annulée.');return}
+ const r=await api('/api/jobs/batch',{max_tasks,max_seconds});el('batchRaw').hidden=false;show('batchRaw',JSON.stringify(r,null,2));show('queueStatus',r.processed+' tâche(s) traitée(s) · '+r.reason);await queuePreview();
+});
+el('loadResources').onclick=task('resourceStatus',async()=>{
+ const r=await api('/api/autotune'),host=el('resourceMetrics');host.replaceChildren();
+ for(const [name,value] of Object.entries({Profil:r.profile,Processus:r.limits?.workers,'Crédits par lot':r.limits?.batch_credit_limit,'CPU effectifs':r.hardware?.effective_cpus,'Température CPU/SoC':r.sensors?.cpu_soc_temperature_c==null?null:r.sensors.cpu_soc_temperature_c+' °C',Batterie:r.sensors?.battery_percent==null?null:r.sensors.battery_percent+' %','Dernière exécution':r.last_execution?.status}))metric(host,name,value);
+ show('resourceRaw',JSON.stringify(r,null,2));show('resourceStatus','Diagnostic local actualisé.');
+});
+el('searchKnowledge').onclick=task('knowledgeStatus',async()=>{
+ const operation=el('knowledgeOp').value.trim();const r=await api('/api/knowledge/verified-search',{operation,limit:10});el('knowledgeRows').replaceChildren();
+ for(const item of r.matches)row(el('knowledgeRows'),[item.operation_id,item.checks.map(c=>c.check).join(', '),item.report_sha256]);
+ show('knowledgeStatus',r.matches.length+' résultat(s) vérifié(s) · '+r.audited_reports+' rapport(s) audité(s) · recherche non exhaustive.');
+});
+syncButtons();
+</script></body></html>

@@ -53,7 +53,7 @@ def smoke(archive, android=False):
             binary=root/'target'/'release'/('cyberforge-omega.exe' if os.name=='nt' else 'cyberforge-omega')
             result=json.loads(subprocess.check_output([str(binary),'stats','1','2','3'],text=True,timeout=10))
             if result['mean']!=2: raise RuntimeError('native statistics incorrect')
-            for path in ('/','/workbench'):
+            for path in ('/','/workbench','/atelier'):
                 with urlopen(url+path,timeout=10) as response:
                     if b'OMEGA' not in response.read(): raise RuntimeError('missing studio page')
             def api(path,body=None):

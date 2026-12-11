@@ -29,7 +29,7 @@ def package(binary,target,commit,output,root=ROOT):
     for p in sorted((root/'python').glob('*.py')):
         if not p.name.startswith('test_'):
             payload['python/'+p.name]=p
-    for rel in ('studio/index.html','studio/workbench.html','studio/earth.b64',
+    for rel in ('studio/index.html','studio/workbench.html','studio/atelier.html','studio/earth.b64',
                 'LICENSE','README.md','launch.py','start-omega.cmd','start-omega.sh','docs/PORTABLE_STUDIO.md'):
         payload[rel]=root/rel
     for rel,p in payload.items():

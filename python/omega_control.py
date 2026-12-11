@@ -182,8 +182,9 @@ class Handler(BaseHTTPRequestHandler):
     def _get_serial(self):
         if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
         try:
-            if self.path in ('/','/workbench'):
-                return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
+            pages={'/':'index.html','/workbench':'workbench.html','/atelier':'atelier.html'}
+            if self.path in pages:
+                return self.respond(200,(STUDIO/pages[self.path]).read_bytes(),True)
             if self.path=='/api/earth-texture':
                 with (STUDIO/'earth.b64').open('rb') as texture:
                     raw=texture.read(24001)

@@ -694,6 +694,7 @@ function chooseGroup(name,push=true){
 function routeLink(label,href){const link=node('a','',label);link.href=href;studioNav.append(link)}
 studioNav.append(node('div','ow-nav-label',lab?'LABORATOIRE':'POSTE DE COMMANDE'));
 if(lab)routeLink('⌂ Commande','/');
+routeLink('Atelier scientifique','/atelier');
 for(const [name,label] of studioGroups){const b=makeButton(label,()=>chooseGroup(name));navButtons.set(name,b);studioNav.append(b)}
 if(!lab){studioNav.append(node('div','ow-nav-label','ESPACES SCIENTIFIQUES'));routeLink('Laboratoire','/workbench#experiences');routeLink('Tâches','/workbench#tasks');routeLink('Mémoire','/workbench#memory');routeLink('Calcul','/workbench#performance');routeLink('Maintenance','/workbench#maintenance');studioNav.append(makeButton('Paramètres',()=>document.getElementById('openPreferences').click()))}
 function available(r){return r&&!r.p.hidden&&!r.p.classList.contains('ow-closed')}
