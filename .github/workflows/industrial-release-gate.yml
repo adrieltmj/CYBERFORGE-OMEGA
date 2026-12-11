@@ -1,0 +1,62 @@
+name: Industrial release gate
+on:
+  push:
+    branches:
+      - validation/omega-09910-release-gate
+    paths:
+      - '.github/workflows/industrial-release-gate.yml'
+      - 'tools/**'
+      - 'python/**'
+      - 'src/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Toolchain identity
+        run: |
+          rustc --version
+          cargo --version
+          python --version
+      - name: Gate unit tests
+        run: python -m unittest discover -s tools -p "test_*.py" -v
+      - name: Compile and validate workspace
+        run: python tools/validate_platform.py --report validation-final.json
+      - name: Check actual binary and source evidence
+        shell: bash
+        run: |
+          binary=target/release/cyberforge-omega
+          if [[ "$RUNNER_OS" == Windows ]]; then binary="$binary.exe"; fi
+          python tools/release_gate.py validation-final.json "$binary" --commit "$GITHUB_SHA"
+      - name: Retain validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-${{ matrix.os }}
+          path: validation-final.json
+          if-no-files-found: warn
+      - name: Retain verified native binary
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-native-${{ matrix.os }}
+          path: |
+            target/release/cyberforge-omega
+            target/release/cyberforge-omega.exe
+          if-no-files-found: error
