@@ -275,6 +275,7 @@ function vbFormat(v,type){if(v===undefined)return '';if(type==='vector')return v
 
 // V13: visual controls serialize into the existing bounded plan model.
 const vbOutputFields=Object.freeze({
+ box_least_squares:{solution:'vector',objective:'scalar',optimality_gap_estimate:'scalar',objective_history:'vector'},resource_allocate:{total_value:'scalar',total_weight:'scalar',unused_capacity:'scalar'},
  gravity_nbody:{positions:'matrix',velocities:'matrix',initial_energy:'scalar',final_energy:'scalar',max_relative_energy_drift:'scalar',momentum_drift:'scalar'},heat_volume:{temperature:'vector',central_slice:'matrix',minimum:'scalar',maximum:'scalar'},coupled_oscillators:{positions:'vector',velocities:'vector',initial_energy:'scalar',final_energy:'scalar',momentum_drift:'scalar'},
  signal_spectrum:{frequencies_hz:'vector',amplitude:'vector',peak_frequency_hz:'scalar',peak_amplitude:'scalar'},signal_generate:{samples:'vector',sample_rate_hz:'scalar'},signal_convolve:{values:'vector'},fir_lowpass:{coefficients:'vector',dc_gain:'scalar'},
  sparse_matvec:{values:'vector'},sparse_cg:{solution:'vector',relative_residual:'scalar',residual_l2:'scalar',residual_history:'vector'},
