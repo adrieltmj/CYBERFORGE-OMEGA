@@ -56,6 +56,7 @@ from omega_logos import capabilities as logos_capabilities,preview_proposal,ask 
 from omega_scale import estimate_scale
 from omega_prometheus_extreme import NeuralStore,prepare_training
 from omega_neural_hardware import preview_adaptive,run_adaptive
+from omega_neural_dataset import DatasetStore,prepare_dataset,training_spec
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -633,6 +634,28 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/neural/dataset/preview':
+                if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid dataset preview')
+                return self.respond(200,prepare_dataset(p['spec']))
+            if self.path=='/api/neural/dataset/register':
+                if not isinstance(p,dict) or set(p)!={'spec','expected_id','confirm'}:raise ValueError('invalid dataset registration')
+                return self.respond(200,self.server.datasets.register(**p))
+            if self.path=='/api/neural/dataset/history':
+                if p!={}:raise ValueError('invalid dataset history')
+                return self.respond(200,self.server.datasets.history())
+            if self.path=='/api/neural/dataset/read':
+                if not isinstance(p,dict) or set(p)!={'key'}:raise ValueError('invalid dataset read')
+                return self.respond(200,self.server.datasets.get(p['key']))
+            if self.path=='/api/neural/dataset/remove':
+                if not isinstance(p,dict) or set(p)!={'key','confirm'}:raise ValueError('invalid dataset removal')
+                return self.respond(200,self.server.datasets.remove(**p))
+            if self.path=='/api/neural/dataset/training':
+                if not isinstance(p,dict) or set(p)!={'key','settings'}:raise ValueError('invalid dataset training preparation')
+                return self.respond(200,training_spec(self.server.datasets.get(p['key']),p['settings']))
+            if self.path=='/api/neural/dataset/test':
+                if not isinstance(p,dict) or set(p)!={'key','artifact_id','confirm'}:raise ValueError('invalid dataset test')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,self.server.datasets.test(self.server.neural,self.server.autotune,**p))
             if self.path=='/api/neural/adaptive/preview':
                 if not isinstance(p,dict) or set(p)!={'spec','target_parameters','weight_bits','probe_gpu'}:raise ValueError('invalid adaptive preview')
                 return self.respond(200,preview_adaptive(p['spec'],self.server.autotune.snapshot(),
@@ -807,7 +830,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
