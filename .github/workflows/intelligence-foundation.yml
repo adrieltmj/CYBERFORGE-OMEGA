@@ -24,6 +24,7 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_logos_agents.py -v
       - run: python -m unittest discover -s python -p test_omega_logos_memory.py -v
       - run: python -m unittest discover -s python -p test_omega_logos_strategy.py -v
+      - run: python -m unittest discover -s python -p test_omega_logos_benchmark.py -v
       - name: Check atelier JavaScript syntax
         run: |
           python -c "import re,pathlib; pathlib.Path('atelier-check.js').write_text(re.search(r'<script>(.*?)</script>',pathlib.Path('studio/atelier.html').read_text(encoding='utf-8'),re.S).group(1),encoding='utf-8')"
