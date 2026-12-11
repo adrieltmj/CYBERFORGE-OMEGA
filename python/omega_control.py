@@ -35,6 +35,8 @@ from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
 from omega_scheduler import preview_schedule, run_parallel_plan
 from omega_creation import skills_catalog, design_goal
+from omega_scientific_assistant import (diagnose_goal,compare_designs,review_design,
+                                         retained_report,ScientificMemory)
 from omega_backup import verify_database
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
@@ -302,6 +304,23 @@ class Handler(BaseHTTPRequestHandler):
                 result = estimate_validated(plan, self.server.plan_budget)
                 result.update(input_bytes=len(canonical(plan).encode()), process_rss_bytes=resident_bytes())
                 return self.respond(200,result)
+            if self.path=='/api/creation/diagnose':
+                if not isinstance(p,dict) or set(p)!={'goal','parameters'}: raise ValueError('invalid diagnostic request')
+                return self.respond(200,diagnose_goal(p['goal'],p['parameters'],self.server.plan_budget))
+            if self.path=='/api/creation/compare':
+                if not isinstance(p,dict) or set(p)!={'goal','variants'}: raise ValueError('invalid comparison request')
+                return self.respond(200,compare_designs(p['goal'],p['variants'],self.server.plan_budget))
+            if self.path in ('/api/creation/review','/api/creation/observe'):
+                if not isinstance(p,dict) or set(p)!={'goal','parameters','report_sha256','criteria'}: raise ValueError('invalid evidence request')
+                envelope=retained_report(self.server.store,p['report_sha256'])
+                action=review_design if self.path=='/api/creation/review' else self.server.scientific_memory.observe
+                return self.respond(200,action(p['goal'],p['parameters'],envelope,p['criteria'],self.server.plan_budget))
+            if self.path=='/api/creation/recall':
+                if not isinstance(p,dict) or set(p)!={'goal','parameters'}: raise ValueError('invalid recall request')
+                return self.respond(200,self.server.scientific_memory.recall(p['goal'],p['parameters'],self.server.plan_budget))
+            if self.path=='/api/creation/memory/clear':
+                if not isinstance(p,dict) or set(p)!={'confirm'}: raise ValueError('invalid memory request')
+                return self.respond(200,self.server.scientific_memory.clear(p['confirm']))
             if self.path=='/api/creation/design':
                 if not isinstance(p,dict) or set(p)!={'goal','parameters'}: raise ValueError('invalid creation request')
                 return self.respond(200,design_goal(p['goal'],p['parameters'],self.server.plan_budget))
@@ -419,7 +438,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
