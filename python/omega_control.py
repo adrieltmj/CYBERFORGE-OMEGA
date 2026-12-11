@@ -194,6 +194,7 @@ class Handler(BaseHTTPRequestHandler):
                 audit=verify_database(self.server.store.path)
                 return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models']})
             if self.path=='/api/cache': return self.respond(200,self.server.compute_cache.status(self.server.autotune.snapshot()['profile']))
+            if self.path=='/api/thermal': return self.respond(200,self.server.autotune.snapshot()['thermal'])
             if self.path=='/api/energy': return self.respond(200,self.server.autotune.snapshot())
             if self.path=='/api/autotune': return self.respond(200,self.server.autotune.snapshot())
             if self.path=='/api/gpu': return self.respond(200,gpu_capabilities())
