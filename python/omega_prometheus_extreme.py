@@ -149,10 +149,11 @@ class NeuralStore:
         self.store=store
         with closing(store.connect()) as db,db:
             db.execute('CREATE TABLE IF NOT EXISTS omega_neural_weights (id TEXT PRIMARY KEY,payload TEXT NOT NULL)')
-    def run(self,tuner,spec,training_sha256,confirm):
+    def run(self,tuner,spec,training_sha256,confirm,*,admission_guard=None):
         if confirm is not True:raise ValueError('explicit training authorization required')
         check_admission(tuner.snapshot())
-        r=train(spec,training_sha256,True,admit=lambda:check_admission(tuner.snapshot()))
+        guard=admission_guard if admission_guard is not None else lambda:check_admission(tuner.snapshot())
+        r=train(spec,training_sha256,True,admit=guard)
         a=r['artifact']
         if a is None:return dict(report=r,saved=False,duplicate=False)
         raw=canonical(a);key=a['sha256']

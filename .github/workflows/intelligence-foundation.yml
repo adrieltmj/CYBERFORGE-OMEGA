@@ -37,6 +37,7 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_genesis_reproducibility.py -v
       - run: python -m unittest discover -s python -p test_omega_genesis_research.py -v
       - run: python -m unittest discover -s python -p test_omega_prometheus_extreme.py -v
+      - run: python -m unittest discover -s python -p test_omega_neural_hardware.py -v
       - run: python -m unittest discover -s python -p test_prometheus_deep.py -v
       - name: Check atelier JavaScript syntax
         run: |

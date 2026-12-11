@@ -55,6 +55,7 @@ from omega_version import PRODUCT_VERSION as RELEASE
 from omega_logos import capabilities as logos_capabilities,preview_proposal,ask as logos_ask
 from omega_scale import estimate_scale
 from omega_prometheus_extreme import NeuralStore,prepare_training
+from omega_neural_hardware import preview_adaptive,run_adaptive
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -632,6 +633,13 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/neural/adaptive/preview':
+                if not isinstance(p,dict) or set(p)!={'spec','target_parameters','weight_bits','probe_gpu'}:raise ValueError('invalid adaptive preview')
+                return self.respond(200,preview_adaptive(p['spec'],self.server.autotune.snapshot(),
+                    target_parameters=p['target_parameters'],weight_bits=p['weight_bits'],probe_gpu=p['probe_gpu']))
+            if self.path=='/api/neural/adaptive/run':
+                if not isinstance(p,dict) or set(p)!={'spec','training_sha256','confirm'}:raise ValueError('invalid adaptive training')
+                return self.respond(200,run_adaptive(self.server.neural,self.server.autotune,**p))
             if self.path=='/api/neural/preview':
                 if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid neural preview')
                 return self.respond(200,prepare_training(p['spec']))
