@@ -211,6 +211,7 @@ function vbFormat(v,type){if(v===undefined)return '';if(type==='vector')return v
 
 // V13: visual controls serialize into the existing bounded plan model.
 const vbOutputFields=Object.freeze({
+ sparse_matvec:{values:'vector'},sparse_cg:{solution:'vector',relative_residual:'scalar',residual_l2:'scalar',residual_history:'vector'},
  matrix_product_parallel:{values:'matrix'},least_squares_qr:{solution:'vector',residual_l2:'scalar',normal_residual_l2:'scalar'},tridiagonal_solve:{solution:'vector',residual_inf:'scalar',backward_error:'scalar'},
  describe:{count:'scalar',mean:'scalar',variance:'scalar'},dot:{dot:'scalar'},
  polynomial:{value:'scalar',derivative:'scalar'},polynomial_derivatives:{value:'scalar',derivative:'scalar',second_derivative:'scalar'},
