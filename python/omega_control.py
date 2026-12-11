@@ -35,11 +35,12 @@ from omega_atlas_balance import balance_registered
 from omega_atlas_recovery import RecoveryRegistry
 from omega_studio_projects import ProjectRegistry
 from omega_studio_editor import compile_experiment
+from omega_studio_visualization import visualization_catalog, visualization_data
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.98.3"
+RELEASE = "0.98.4"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -163,6 +164,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path in ('/','/workbench'):
                 return self.respond(200,(STUDIO/('index.html' if self.path=='/' else 'workbench.html')).read_bytes(),True)
+            if self.path=='/visualization':
+                return self.respond(200,(STUDIO/'visualization.html').read_bytes(),True)
+            if self.path=='/api/visualization': return self.respond(200,visualization_catalog(self.server.store))
             if self.path=='/editor':
                 return self.respond(200,(STUDIO/'editor.html').read_bytes(),True)
             if self.path=='/projects':
@@ -271,6 +275,9 @@ class Handler(BaseHTTPRequestHandler):
                 result['admissible'] = result['credit_admissible'] and result['report_admissible']
                 return self.respond(200,result)
             if self.path=='/api/plan/analyze': return self.respond(200,analyze_plan(p))
+            if self.path=='/api/visualization/data':
+                if not isinstance(p,dict) or 'primary' not in p or not set(p)<={'primary','secondary'}: raise ValueError('invalid request')
+                return self.respond(200,visualization_data(self.server.store,**p))
             if self.path=='/api/editor/compile':
                 if not isinstance(p,dict) or set(p)!={'nodes'}: raise ValueError('invalid request')
                 return self.respond(200,compile_experiment(p['nodes'],budget=self.server.plan_budget))
