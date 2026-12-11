@@ -70,6 +70,7 @@ from omega_genesis_simulation import SimulationStore
 from omega_genesis_comparison import compare_retained
 from omega_genesis_counterexample import prepare_search,run_search
 from omega_genesis_optimization import prepare_optimization,run_optimization
+from omega_genesis_reproducibility import ReproducibilityStore,_summary as replay_summary
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -500,6 +501,21 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/benchmark/remove':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}: raise ValueError('invalid benchmark removal')
                 return self.respond(200,self.server.logos_bench.remove(**p))
+            if self.path=='/api/genesis/reproducibility/run':
+                if not isinstance(p,dict) or set(p)!={'key','confirm'}:raise ValueError('invalid replay request')
+                return self.respond(200,self.server.genesis_replays.run(self.server.genesis_simulations,self.server.autotune,**p))
+            if self.path=='/api/genesis/reproducibility/history':
+                if p!={}:raise ValueError('invalid replay history')
+                return self.respond(200,self.server.genesis_replays.history())
+            if self.path=='/api/genesis/reproducibility/read':
+                if not isinstance(p,dict) or set(p)!={'key'}:raise ValueError('invalid replay read')
+                return self.respond(200,replay_summary(self.server.genesis_replays.get(p['key'])))
+            if self.path=='/api/genesis/reproducibility/dossier':
+                if not isinstance(p,dict) or set(p)!={'key'}:raise ValueError('invalid replay dossier request')
+                return self.respond(200,self.server.genesis_replays.get(p['key']))
+            if self.path=='/api/genesis/reproducibility/remove':
+                if not isinstance(p,dict) or set(p)!={'key','confirm'}:raise ValueError('invalid replay removal')
+                return self.respond(200,self.server.genesis_replays.remove(**p))
             if self.path in ('/api/genesis/optimization/preview','/api/genesis/optimization/run'):
                 running=self.path.endswith('/run')
                 expected={'spec','optimization_sha256','confirm'} if running else {'spec'}
@@ -757,7 +773,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
