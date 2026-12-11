@@ -3,6 +3,7 @@ import hashlib
 import json
 import math
 from omega_atlas import analyze_plan
+from omega_model_search import prepare_search
 from omega_high_compute import _matrix,_vector,_number
 from omega_precision import _rational
 from omega_resources import MAX_CREDITS, enforce_budget, estimate_validated
@@ -10,6 +11,8 @@ from omega_workbench import canonical,validate_plan
 
 # Each skill declares its contract and a reproducible example.
 SKILLS={
+    'classifier_design': dict(title='Construire et sélectionner un classificateur',required=['candidates','train_rows','train_labels','validation_rows','validation_labels','test_rows','test_labels'],optional=['epochs','patience','seed','batch_size'],
+        example=dict(candidates=[{'widths':[1,3,2],'rate':.03},{'widths':[1,4,2],'rate':.05}],train_rows=[[-3],[-2],[2],[3]],train_labels=[0,0,1,1],validation_rows=[[-1],[1]],validation_labels=[0,1],test_rows=[[-1.5],[1.5]],test_labels=[0,1],epochs=30,patience=8)),
     'linear_model': dict(title='Construire un modèle linéaire',required=['matrix','rhs'],optional=['arithmetic'],
         example=dict(matrix=[[1,0],[1,1],[1,2]],rhs=[1,3,5],arithmetic='float')),
     'interpolate': dict(title='Créer un polynôme exact',required=['points'],optional=[],
@@ -66,7 +69,13 @@ def design_goal(goal,parameters,budget=MAX_CREDITS):
     if not required<=set(p) or not set(p)<=required|set(spec['optional']):
         raise ValueError('missing or unknown goal parameters')
     checks=[]; assumptions=[]; rationale=''
-    if goal=='linear_model':
+    if goal=='classifier_design':
+        prepare_search(**p)
+        plan=[_block('train_select','dense_model_search',**p)]
+        rationale='Comparer des architectures et taux d’apprentissage ; sélectionner selon l’entropie croisée de validation, puis évaluer le modèle retenu sur le test indépendant.'
+        checks=['train_select.selected_candidate','train_select.test.cross_entropy','train_select.test.confusion_matrix']
+        assumptions=['Les classes et les partitions sont fournies par l’utilisateur ; absence de lignes identiques ne garantit pas absence de fuite sémantique.']
+    elif goal=='linear_model':
         arithmetic=p.get('arithmetic','float')
         if arithmetic not in ('float','exact'): raise ValueError('invalid arithmetic choice')
         if arithmetic=='exact':
