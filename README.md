@@ -2,9 +2,9 @@
 
 Open scientific computing and intelligent software research ecosystem. Apache-2.0.
 
-## Current scientific source candidate — 0.92.10
+## Current scientific source candidate — 0.93.1
 
-See [TITAN acceptance preparation](docs/TITAN_09210.md), [TITAN advanced matrix products](docs/TITAN_0929.md), [TITAN matrix workspace reuse](docs/TITAN_0928.md), [TITAN adaptive parallelism](docs/TITAN_0927.md), [TITAN GPU verification](docs/TITAN_0926.md), [TITAN x86 scientific path](docs/TITAN_0925.md), [TITAN ARM64 scientific path](docs/TITAN_0924.md), [TITAN vector engine](docs/TITAN_0923.md), [TITAN native kernel](docs/TITAN_0922.md), [TITAN matrix workload contract](docs/TITAN_0921.md), [industrial foundation acceptance preparation](docs/INDUSTRIAL_FOUNDATION_09110.md), [version metadata](docs/SCIENCE_RELEASE.json) and [portable launch](docs/PORTABLE_SCIENCE.md). The Studio is a development candidate, not a certified distribution; native package and report schema versions are separate. Historical milestones and test counts below are not current release validation.
+See [NEWTON mathematical architecture](docs/NEWTON_0931.md), [TITAN acceptance preparation](docs/TITAN_09210.md), [TITAN advanced matrix products](docs/TITAN_0929.md), [TITAN matrix workspace reuse](docs/TITAN_0928.md), [TITAN adaptive parallelism](docs/TITAN_0927.md), [TITAN GPU verification](docs/TITAN_0926.md), [TITAN x86 scientific path](docs/TITAN_0925.md), [TITAN ARM64 scientific path](docs/TITAN_0924.md), [TITAN vector engine](docs/TITAN_0923.md), [TITAN native kernel](docs/TITAN_0922.md), [TITAN matrix workload contract](docs/TITAN_0921.md), [industrial foundation acceptance preparation](docs/INDUSTRIAL_FOUNDATION_09110.md), [version metadata](docs/SCIENCE_RELEASE.json) and [portable launch](docs/PORTABLE_SCIENCE.md). The Studio is a development candidate, not a certified distribution; native package and report schema versions are separate. Historical milestones and test counts below are not current release validation.
 
 ## 0.50 integrated local scientific laboratory — validation milestone
 

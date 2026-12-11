@@ -1,5 +1,6 @@
 """Small, bounded numerical solvers with explicit residual diagnostics."""
 import math
+from omega_math_contract import linear_residual_diagnostics
 
 
 def _number(value):
@@ -35,11 +36,7 @@ def linear_system(matrix, rhs):
     x = [0.]*n
     for i in range(n-1, -1, -1):
         x[i] = (rows[i][-1]-math.fsum(rows[i][j]*x[j] for j in range(i+1,n)))/rows[i][i]
-    residual = max(abs(math.fsum([*(v*w for v,w in zip(r,x)), -y])) for r,y in zip(a,b))
-    norm = max(math.fsum(map(abs,r)) for r in a)*max(map(abs,x))+max(map(abs,b))
-    if not all(math.isfinite(v) for v in [*x,residual,norm]):
-        raise ValueError('nonfinite solution')
-    return {'solution':x, 'residual_inf':residual, 'backward_error':residual/norm if norm else 0.}
+    return {'solution': x, **linear_residual_diagnostics(a, b, x)}
 
 
 def damped_oscillator(mass, stiffness, damping, position, velocity, dt, steps, sample_every=None):

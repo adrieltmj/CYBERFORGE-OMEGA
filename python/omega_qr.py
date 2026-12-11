@@ -1,5 +1,6 @@
 """Bounded local scientific least squares using Householder QR."""
 import math
+from omega_math_contract import residual_vector
 
 
 def least_squares(matrix, rhs):
@@ -52,7 +53,7 @@ def least_squares(matrix, rhs):
     x = [0.0] * n
     for i in range(n - 1, -1, -1):
         x[i] = (z[i] - math.fsum(r[i][j] * x[j] for j in range(i + 1, n))) / r[i][i]
-    residual = [math.fsum([*(u * v for u, v in zip(row, x)), -y]) for row, y in zip(a, b)]
+    residual = residual_vector(a, b, x)
     residual_norm = math.hypot(*residual)
     if not all(math.isfinite(v) for v in [*x, residual_norm]):
         raise ValueError('nonfinite solution')
