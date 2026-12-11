@@ -24,6 +24,7 @@ from omega_simulation_contract import simulation_grid_plan, simulation_capabilit
 from omega_mechanics import nonlinear_pendulum, coupled_spring_chain
 from omega_fluid import advection_diffusion_1d, viscous_burgers_1d
 from omega_thermodynamics import ideal_gas_process, carnot_cycle
+from omega_electromagnetism import electrostatic_field, charged_particle_uniform
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
 from omega_interpolation import linear_interpolate
@@ -95,6 +96,8 @@ _DECLARATIONS = (
     ('viscous_burgers_1d', 'COSMOS', viscous_burgers_1d, 16),
     ('ideal_gas_process', 'COSMOS', ideal_gas_process, 4),
     ('carnot_cycle', 'COSMOS', carnot_cycle, 8),
+    ('electrostatic_field', 'COSMOS', electrostatic_field, 8),
+    ('charged_particle_uniform', 'COSMOS', charged_particle_uniform, 16),
     ('wave_line', 'COSMOS', wave_line, 5),
     ('polynomial_derivatives', 'NEWTON', polynomial_derivatives, 2),
     ('polynomial_integral', 'NEWTON', polynomial_integral, 5),

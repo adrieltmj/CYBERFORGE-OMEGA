@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'electrostatic_field': {'charges': [1e-6], 'positions': [[0,0,0]], 'points': [[1,0,0],[2,0,0]]},
+    'charged_particle_uniform': {'charge': 1, 'mass': 1, 'position': [0,0,0], 'velocity': [1,0,0], 'electric_field': [0,0,0], 'magnetic_field': [0,0,1], 'steps': 100},
     'ideal_gas_process': {'moles': 1, 'temperature': 300, 'volume': .01, 'process': 'isothermal', 'final_value': .02},
     'carnot_cycle': {'moles': 1, 'hot_temperature': 600, 'cold_temperature': 300, 'initial_volume': .01},
     'advection_diffusion_1d': {'initial': [0,0,1,1,0,0], 'speed': 1, 'diffusivity': .1, 'steps': 40},
