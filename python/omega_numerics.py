@@ -43,6 +43,10 @@ def linear_system(matrix, rhs):
 
 
 def damped_oscillator(mass, stiffness, damping, position, velocity, dt, steps, sample_every=None):
+    return _damped_oscillator(mass,stiffness,damping,position,velocity,dt,steps,sample_every)
+
+
+def _damped_oscillator(mass, stiffness, damping, position, velocity, dt, steps, sample_every=None, *, progress=None):
     """RK4 for a damped linear oscillator in SI units, with a conservative step budget."""
     m,k,c,x,v,h = map(_number,(mass,stiffness,damping,position,velocity,dt))
     if min(m,k,h)<=0 or c<0 or type(steps) is not int or not 1<=steps<=4096:
@@ -56,6 +60,7 @@ def damped_oscillator(mass, stiffness, damping, position, velocity, dt, steps, s
     if sample_every is not None and (type(sample_every) is not int or not 1<=sample_every<=steps or (steps+sample_every-1)//sample_every>256):
         raise ValueError('invalid trajectory sampling budget')
     trajectory = [[0.,x,v]] if sample_every is not None else None
+    if progress is not None: progress(0,steps,[x,v])
     for step in range(1,steps+1):
         a,b=v,accel(x,v)
         d,e=v+h*b/2,accel(x+h*a/2,v+h*b/2)
@@ -63,6 +68,7 @@ def damped_oscillator(mass, stiffness, damping, position, velocity, dt, steps, s
         i,j=v+h*g,accel(x+h*f,v+h*g)
         x+=h*(a+2*d+2*f+i)/6
         v+=h*(b+2*e+2*g+j)/6
+        if progress is not None and (step%((steps+15)//16)==0 or step==steps): progress(step,steps,[x,v])
         if trajectory is not None and (step%sample_every==0 or step==steps):
             trajectory.append([step*h,x,v])
     final=energy(x,v)
