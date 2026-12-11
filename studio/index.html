@@ -100,7 +100,7 @@ prefField('profile','Profil graphique',[['economy','Économie · 5 i/s'],['balan
 const prefInfo=hudNode('p','pref-info'),prefStatus=hudNode('p','pref-info',prefWarning);prefStatus.setAttribute('role','status');prefDialog.append(prefInfo,prefStatus);const prefActions=hudNode('div','cmd');const prefSave=hudNode('button','primary','Appliquer et enregistrer'),prefReset=hudNode('button','','Valeurs par défaut'),prefExport=hudNode('button','','Exporter JSON'),prefImport=hudNode('button','','Importer JSON');const prefFile=hudNode('input');prefFile.type='file';prefFile.accept='.json,application/json';prefFile.hidden=true;prefActions.append(prefSave,prefReset,prefExport,prefImport,prefFile);prefDialog.append(prefActions);document.body.append(prefDialog);
 let prefPolling=false;
 function prefFill(){for(const [k,input] of Object.entries(prefInputs)){if(input.type==='checkbox')input.checked=preferences[k];else input.value=preferences[k]}const [ms,dpr,poll]=prefProfiles[preferences.profile];prefInfo.textContent='Cadence maximale de dessin : '+(1000/ms)+' i/s · résolution Canvas ×'+dpr+' · actualisation système '+poll/1000+' s.'}
-function prefApply(){const [ms,dpr,poll]=prefProfiles[preferences.profile];document.body.dataset.frameMs=String(ms);document.body.dataset.canvasDpr=String(dpr);document.body.classList.toggle('pref-compact',preferences.compact);motion=preferences.motion==='auto'?!prefMedia.matches:preferences.motion==='on';document.body.classList.toggle('motion-off',!motion);$('motion').textContent='Animations '+(motion?'ON':'OFF');$('motion').setAttribute('aria-pressed',String(motion));hudGlobe.hidden=!preferences.globe;document.body.classList.toggle('orbital',preferences.globe);$('orbital').setAttribute('aria-pressed',String(preferences.globe));document.body.dataset.clockMode=preferences.clock;showGrid=preferences.grid;$('grid').setAttribute('aria-pressed',String(showGrid));$('compact').setAttribute('aria-pressed',String(preferences.compact));hudNeural.hidden=!preferences.neural;hudDeck.hidden=!preferences.details;clock();clearInterval(refreshTimer);refreshTimer=setInterval(async()=>{if(document.hidden||prefPolling)return;prefPolling=true;try{await refresh()}finally{prefPolling=false}},poll);ui();drawAll(performance.now());prefFill()}
+function prefApply(){const [ms,dpr,poll]=prefProfiles[preferences.profile];document.body.dataset.frameMs=String(ms);document.body.dataset.canvasDpr=String(dpr);document.body.classList.toggle('pref-compact',preferences.compact);motion=preferences.motion==='auto'?!prefMedia.matches:preferences.motion==='on';document.body.classList.toggle('motion-off',!motion);$('motion').textContent='Animations '+(motion?'ON':'OFF');$('motion').setAttribute('aria-pressed',String(motion));hudGlobe.hidden=!preferences.globe;document.body.classList.toggle('orbital',preferences.globe);$('orbital').setAttribute('aria-pressed',String(preferences.globe));document.body.dataset.clockMode=preferences.clock;showGrid=preferences.grid;$('grid').setAttribute('aria-pressed',String(showGrid));$('compact').setAttribute('aria-pressed',String(preferences.compact));hudNeural.hidden=!preferences.neural;hudDeck.hidden=!preferences.details;hudWave.hidden=hudCore.hidden=hudRadar.hidden=!preferences.details;clock();clearInterval(refreshTimer);refreshTimer=setInterval(async()=>{if(document.hidden||prefPolling)return;prefPolling=true;try{await refresh()}finally{prefPolling=false}},poll);ui();drawAll(performance.now());prefFill()}
 function prefStore(){prefApply();try{localStorage.setItem(prefKey,JSON.stringify(preferences));prefStatus.textContent='Préférences enregistrées dans ce navigateur.'}catch(e){prefStatus.textContent='Appliquées à cette session ; stockage local indisponible.'}}
 function prefRead(){const v={schema:1};for(const [k,input] of Object.entries(prefInputs))v[k]=input.type==='checkbox'?input.checked:input.value;return prefValidate(v)}
 prefSave.onclick=()=>{try{preferences=prefRead();prefStore()}catch(e){prefStatus.textContent=e.message}};prefReset.onclick=()=>{if(confirm('Rétablir les paramètres visuels par défaut ?')){preferences={...prefDefaults};prefStore()}};prefExport.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(preferences,null,2)],{type:'application/json'}));const a=hudNode('a');a.href=url;a.download='omega-preferences.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};prefImport.onclick=()=>prefFile.click();prefFile.onchange=async()=>{const file=prefFile.files[0];try{if(!file)return;if(file.size>4096)throw Error('Fichier trop volumineux (4 Kio maximum).');const v=prefValidate(JSON.parse(await file.text()));if(confirm('Appliquer les préférences importées ?')){preferences=v;prefStore()}}catch(e){prefStatus.textContent='Import refusé : '+e.message}finally{prefFile.value=''}};
@@ -331,7 +331,7 @@ const lab=typeof sections!=='undefined'&&typeof groups!=='undefined';
 const main=document.querySelector('main');
 if(!main)return;
 const items=lab?[...sections,...main.querySelectorAll('.omega-live')]:[...main.querySelectorAll('.panel,.omega-live')].filter(p=>!p.matches('nav')&&!p.parentElement.closest('.panel,.omega-live'));
-const key='omega.workspace.v1.'+(lab?'lab':'cockpit');
+const key='omega.workspace.v2.'+(lab?'lab':'cockpit');
 let sizes={};try{const raw=localStorage.getItem(key);if(raw&&raw.length<8192){const obj=JSON.parse(raw);if(obj&&typeof obj==='object'&&!Array.isArray(obj))sizes=obj}}catch{}
 const saved=()=>{try{localStorage.setItem(key,JSON.stringify(sizes))}catch{}};
 const toolbar=document.createElement('div');toolbar.className='ow-toolbar';toolbar.setAttribute('role','navigation');toolbar.setAttribute('aria-label','Gestion des panneaux');
@@ -340,6 +340,87 @@ const menu=document.createElement('select');menu.setAttribute('aria-label','Choi
 let active=null, historyStack=[], maximized=null, restoreFocus=null, topZ=1000;
 const tabs=document.createElement('div');tabs.className='ow-tabs';tabs.setAttribute('aria-label','Panneaux ouverts');const openedTabs=new Set();
 const records=items.map((p,i)=>({p,i,title:p.querySelector('h2')?.textContent?.trim()|| (p.classList.contains('omega-live')?'Activité réelle et apprentissage':'Panneau '+(i+1))}));
+
+/* Unified workspace uses the original panel elements and handlers, not copies. */
+const node=(tag,cls='',label='')=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label)el.textContent=label;return el};
+const stageShell=node('div','ow-shell'), studioNav=node('nav','ow-app-nav'), stage=node('div','ow-stage'), context=node('aside','ow-context');
+studioNav.setAttribute('aria-label','Navigation OMEGA');context.setAttribute('aria-label','Inspecteur contextuel');
+const stageTitle=node('div','ow-stage-title'),viewTabs=node('div','ow-view-tabs'),stageHost=node('div','ow-stage-content');
+const contextTitle=node('div','ow-stage-title','Inspecteur'),contextTabs=node('div','ow-view-tabs'),contextHost=node('div','ow-context-content');
+const stageEmpty=node('p','ow-empty','Aucun panneau visible. Rouvrez un panneau depuis Disposition.'),contextEmpty=node('p','ow-empty','Aucun panneau disponible.');
+stage.append(stageTitle,viewTabs,stageHost);context.append(contextTitle,contextTabs,contextHost);
+const bar=node('div','ow-commandbar'),statusbar=node('div','ow-statusbar'),current=node('span','ow-current'),layoutMenu=node('details','ow-disposition'),layoutSummary=node('summary','','Disposition');
+layoutMenu.append(layoutSummary,toolbar);
+const compactScreen=matchMedia('(max-width:700px)');
+stageShell.dataset.nav=compactScreen.matches?'closed':'open';stageShell.dataset.context='closed';
+const navToggle=makeButton('☰ Navigation',()=>setNav(stageShell.dataset.nav!=='open'));
+const ctxToggle=makeButton('Inspecteur',()=>setContext(stageShell.dataset.context!=='open'));
+const focusToggle=makeButton('Focus',()=>{const on=stageShell.dataset.nav==='closed'&&stageShell.dataset.context==='closed';setNav(on&&!compactScreen.matches);setContext(false);if(on&&compactScreen.matches)setNav(true)});
+const closeContext=makeButton('Fermer',()=>setContext(false));closeContext.setAttribute('aria-label','Fermer inspecteur');contextTitle.append(closeContext);
+function setNav(open){stageShell.dataset.nav=open?'open':'closed';navToggle.setAttribute('aria-expanded',String(open))}
+function setContext(open){stageShell.dataset.context=open?'open':'closed';ctxToggle.setAttribute('aria-expanded',String(open));if(open&&compactScreen.matches)setNav(false)}
+setNav(!compactScreen.matches);setContext(false);
+const matchRecord=p=>records.find(r=>r.p===p);
+const ids=panels=>panels.map(matchRecord).filter(Boolean).map(r=>r.i);
+const contextual=lab?records.filter(r=>r.p.classList.contains('omega-live')).map(r=>r.i):ids([hudLog,...records.filter(r=>r.p.classList.contains('omega-live')).map(r=>r.p)]);
+const studioGroups=lab?groups.map(g=>[g[0],g[1],g[2].map(i=>matchRecord(sections[i])?.i).filter(Number.isInteger)]):[
+ ['commande','Commande',ids([hudGlobe,hudWorkspace])],['moteurs','Modules',ids([hudModules])],
+ ['missions','Missions',ids([hudMission,hudTimeline])],['analyse','Analyse',ids([hudLatency,hudNeural,hudWave,hudCore,hudRadar])],
+ ['systeme','Système',ids([hudHealth,hudResources,hudDiagnostics,hudEnvironment,hudMemory])]
+];
+const assigned=new Set([...contextual,...studioGroups.flatMap(g=>g[2])]);const leftovers=records.filter(r=>!assigned.has(r.i)).map(r=>r.i);if(leftovers.length)studioGroups.push(['outils','Autres outils',leftovers]);
+const oldChildren=[...main.children];for(const child of oldChildren)if(!child.matches('header'))child.classList.add('ow-legacy');
+if(!lab){hudMission.append(hudCommands);hudWave.hidden=hudCore.hidden=hudRadar.hidden=hudDeck.hidden}
+for(const r of records){r.p.classList.remove('ow-legacy');(contextual.includes(r.i)?contextHost:stageHost).append(r.p)}
+stageHost.append(stageEmpty);contextHost.append(contextEmpty);
+stageShell.append(studioNav,stage,context);main.append(bar,stageShell,statusbar);
+document.documentElement.classList.add('ow-app');
+let studioGroup=studioGroups[0][0],studioSelected=null,contextSelected=null;
+const navButtons=new Map();
+function routeGroup(){const name=location.hash.slice(1).split('/')[0];return studioGroups.some(g=>g[0]===name)?name:studioGroups[0][0]}
+function chooseGroup(name,push=true){
+ if(!studioGroups.some(g=>g[0]===name))return;
+ studioGroup=name;
+ if(lab)showWorkspace(push?name:location.hash.slice(1));
+ if(push&&location.hash.slice(1).split('/')[0]!==name)location.hash=name;
+ if(compactScreen.matches)setNav(false);
+ renderStudio();
+}
+function routeLink(label,href){const link=node('a','',label);link.href=href;studioNav.append(link)}
+studioNav.append(node('div','ow-nav-label',lab?'LABORATOIRE':'POSTE DE COMMANDE'));
+if(lab)routeLink('⌂ Commande','/');
+for(const [name,label] of studioGroups){const b=makeButton(label,()=>chooseGroup(name));navButtons.set(name,b);studioNav.append(b)}
+if(!lab){studioNav.append(node('div','ow-nav-label','ESPACES SCIENTIFIQUES'));routeLink('Laboratoire','/workbench#experiences');routeLink('Tâches','/workbench#tasks');routeLink('Mémoire','/workbench#memory');routeLink('Calcul','/workbench#performance');routeLink('Maintenance','/workbench#maintenance');studioNav.append(makeButton('Paramètres',()=>document.getElementById('openPreferences').click()))}
+function available(r){return r&&!r.p.hidden&&!r.p.classList.contains('ow-closed')}
+function renderStudio(){
+ const group=studioGroups.find(g=>g[0]===studioGroup)||studioGroups[0];
+ const ordered=host=>[...host.children].map(matchRecord).filter(Boolean);
+ const central=ordered(stageHost).filter(r=>group[2].includes(r.i)&&available(r));
+ const side=ordered(contextHost).filter(available);
+ if(!central.some(r=>r.i===studioSelected))studioSelected=central[0]?.i??null;
+ if(!side.some(r=>r.i===contextSelected))contextSelected=side[0]?.i??null;
+ for(const r of records)r.p.classList.toggle('ow-inactive',r.i!==(contextual.includes(r.i)?contextSelected:studioSelected));
+ stageEmpty.hidden=central.length>0;contextEmpty.hidden=side.length>0;
+ stageTitle.textContent=group[1];current.textContent=group[1]+(studioSelected!==null?' · '+records[studioSelected].title:'');
+ for(const [name,b] of navButtons)if(name===group[0])b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+ function paint(host,list,selected){host.replaceChildren();for(const r of list){const b=makeButton(r.title,()=>{focusPanel(r);(contextual.includes(r.i)?contextHost:stageHost).scrollTop=0});b.setAttribute('aria-pressed',String(r.i===selected));host.append(b)}}
+ paint(viewTabs,central,studioSelected);paint(contextTabs,side,contextSelected);
+}
+function studioReveal(r){
+ if(contextual.includes(r.i)){contextSelected=r.i;setContext(true)}else{const g=studioGroups.find(g=>g[2].includes(r.i));if(g&&g[0]!==studioGroup)chooseGroup(g[0]);studioSelected=r.i}
+ renderStudio();
+}
+function startStudio(){
+ bar.append(navToggle,back,current,node('span','ow-spacer'),focusToggle,ctxToggle,layoutMenu);
+ statusbar.append(node('span','','● OMEGA · Local'),hint);
+ studioGroup=routeGroup();renderStudio();
+ window.addEventListener('hashchange',()=>{studioGroup=routeGroup();renderStudio()});
+ const observer=new MutationObserver(()=>renderStudio());for(const r of records)observer.observe(r.p,{attributes:true,attributeFilter:['hidden']});
+ compactScreen.addEventListener('change',e=>{setNav(!e.matches);setContext(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(layoutMenu.open){layoutMenu.open=false;layoutSummary.focus()}else if(stageShell.dataset.context==='open'&&!maximized){setContext(false);ctxToggle.focus()}}});
+ document.addEventListener('pointerdown',e=>{if(layoutMenu.open&&!layoutMenu.contains(e.target))layoutMenu.open=false;for(const d of main.querySelectorAll('.ow-panel-menu[open]'))if(!d.contains(e.target))d.open=false});
+}
+
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const homes=new Map(records.map(r=>[r.p.parentElement,[...r.p.parentElement.children]]));
 const layoutKey=key+'.profiles';let dragOrder=null;
@@ -359,7 +440,7 @@ function restoreProfile(name){
  for(const v of state.panels){const r=records[v.id];dock(r);clearSize(r);if(v.size)setSize(r,v.size.w,v.size.h,false);if(v.size)sizes[r.i]={w:clamp(Math.round(v.size.w),160,1800),h:clamp(Math.round(v.size.h),180,1200)};
  r.p.classList.toggle('ow-closed',v.closed);r.p.classList.toggle('ow-collapsed',v.collapsed);r.collapse.textContent=v.collapsed?'Développer':'Réduire';r.collapse.setAttribute('aria-expanded',String(!v.collapsed));
  if(v.floating&&!v.closed&&!r.p.hidden&&r.p.getClientRects().length){r.p.classList.add('ow-floating');position(r,...v.rect);raise(r);r.float.textContent='Ancrer';r.float.setAttribute('aria-pressed','true')}}
- openedTabs.clear();for(const id of state.tabs)if(!records[id].p.classList.contains('ow-closed'))openedTabs.add(id);active=null;paintTabs();saved();hint.textContent='Disposition '+name+' restaurée.';
+ openedTabs.clear();for(const id of state.tabs)if(!records[id].p.classList.contains('ow-closed'))openedTabs.add(id);active=null;paintTabs();saved();renderStudio();hint.textContent='Disposition '+name+' restaurée.';
 }
 function paintTabs(){
  tabs.replaceChildren();
@@ -380,13 +461,13 @@ function toggleFloat(r){
  focusPanel(r);const b=r.p.getBoundingClientRect();
  r.p.classList.add('ow-floating');position(r,b.left,b.top,Math.min(600,Math.max(320,b.width)),Math.min(520,Math.max(260,b.height)));raise(r);r.float.textContent='Ancrer';r.float.setAttribute('aria-pressed','true');hint.textContent=r.title+' détaché ; déplacez la fenêtre avec sa poignée.';
 }
-function closePanel(r){if(maximized===r)exitMax();dock(r);r.p.classList.add('ow-closed');openedTabs.delete(r.i);if(active===r.i)active=null;paintTabs();hint.textContent=r.title+' fermé. Réouverture depuis le menu.';menu.focus()}
+function closePanel(r){if(maximized===r)exitMax();dock(r);r.p.classList.add('ow-closed');openedTabs.delete(r.i);if(active===r.i)active=null;paintTabs();renderStudio();hint.textContent=r.title+' fermé. Réouverture depuis le menu.';menu.focus()}
 function reorder(r,delta){
  if(r.p.classList.contains('ow-floating'))dock(r);
  const peers=[...r.p.parentElement.children].filter(p=>records.some(a=>a.p===p)&&!p.hidden&&!p.classList.contains('ow-closed'));
  const i=peers.indexOf(r.p),other=peers[i+delta];if(!other)return;
  if(delta<0)other.before(r.p);else other.after(r.p);
- hint.textContent=r.title+' déplacé dans sa zone.';
+ renderStudio();hint.textContent=r.title+' déplacé dans sa zone.';
 }
 function setSize(r,w,h,remember=true){
  if(!Number.isFinite(w)||!Number.isFinite(h))return;
@@ -403,6 +484,7 @@ function focusPanel(r,remember=true){
  active=r.i;menu.value=String(r.i);openedTabs.add(r.i);paintTabs();raise(r);
  if(lab&&r.p.hidden){const group=groups.find(g=>g[2].includes(r.i));if(group){location.hash=group[0];showWorkspace(group[0])}}
  r.p.classList.remove('ow-closed','ow-collapsed');r.collapse.textContent='Réduire';r.collapse.setAttribute('aria-expanded','true');
+ studioReveal(r);layoutMenu.open=false;
  // Existing visibility preferences remain authoritative for optional views.
  if(r.p.hidden||r.p.getClientRects().length===0){hint.textContent='Panneau masqué par les préférences : réactivez sa vue.';return}
  r.p.scrollIntoView({block:'nearest',behavior:'auto'});r.p.focus({preventScroll:true});hint.textContent=r.title+' ouvert.';
@@ -438,11 +520,11 @@ for(const r of records){
  dragHandle.addEventListener('dragend',()=>{dragOrder=null;for(const item of records)item.p.classList.remove('ow-drop-target')});
  p.addEventListener('dragover',e=>{if(!dragOrder||dragOrder===r||dragOrder.p.parentElement!==p.parentElement||p.classList.contains('ow-floating'))return;e.preventDefault();e.dataTransfer.dropEffect='move';p.classList.add('ow-drop-target')});
  p.addEventListener('dragleave',()=>p.classList.remove('ow-drop-target'));
- p.addEventListener('drop',e=>{p.classList.remove('ow-drop-target');if(!dragOrder||dragOrder===r||dragOrder.p.parentElement!==p.parentElement||p.classList.contains('ow-floating'))return;e.preventDefault();const siblings=[...p.parentElement.children];if(siblings.indexOf(dragOrder.p)<siblings.indexOf(p))p.after(dragOrder.p);else p.before(dragOrder.p);dragOrder=null;hint.textContent='Panneau réorganisé.'});
- tools.append(r.collapse,r.max,r.float,move,grip,dragHandle,prev,next,reset,close);p.prepend(tools);
+ p.addEventListener('drop',e=>{p.classList.remove('ow-drop-target');if(!dragOrder||dragOrder===r||dragOrder.p.parentElement!==p.parentElement||p.classList.contains('ow-floating'))return;e.preventDefault();const siblings=[...p.parentElement.children];if(siblings.indexOf(dragOrder.p)<siblings.indexOf(p))p.after(dragOrder.p);else p.before(dragOrder.p);dragOrder=null;renderStudio();hint.textContent='Panneau réorganisé.'});
+ const panelMenu=node('details','ow-panel-menu'),summary=node('summary','','⋮ Options'),extra=node('div','ow-extra');summary.setAttribute('aria-label','Options : '+r.title);extra.append(r.float,move,grip,dragHandle,prev,next,reset,close);panelMenu.append(summary,extra);tools.append(r.collapse,r.max,panelMenu);p.prepend(tools);
  const size=sizes[r.i];if(size&&typeof size==='object')setSize(r,size.w,size.h,false);
 }
-const back=makeButton('← Retour',()=>{if(maximized){exitMax();return}if(historyStack.length){focusPanel(records[historyStack.pop()],false);return}if(lab){location.href='/';return}window.scrollTo({top:0,behavior:'auto'});hint.textContent='Retour à la commande.'});
+const back=makeButton('← Retour',()=>{if(maximized){exitMax();return}if(historyStack.length){focusPanel(records[historyStack.pop()],false);return}if(lab){location.href='/';return}chooseGroup('commande');stageHost.scrollTop=0;hint.textContent='Retour à la commande.'});
 const open=makeButton('Ouvrir',()=>focusPanel(records[Number(menu.value)]));
 menu.addEventListener('change',()=>focusPanel(records[Number(menu.value)]));
 const resetAll=makeButton('Réinitialiser la disposition',()=>{exitMax();for(const [parent,children] of homes)for(const child of children)parent.append(child);for(const r of records){dock(r);r.p.classList.remove('ow-closed','ow-collapsed');r.collapse.textContent='Réduire';r.collapse.setAttribute('aria-expanded','true');clearSize(r)}sizes={};openedTabs.clear();active=null;paintTabs();saved();hint.textContent='Disposition restaurée.'});
@@ -450,7 +532,7 @@ const profile=document.createElement('select');profile.setAttribute('aria-label'
 const saveProfile=makeButton('Enregistrer la disposition',()=>storeProfile(profile.value));
 const loadProfile=makeButton('Restaurer la disposition',()=>restoreProfile(profile.value));
 toolbar.append(back,menu,open,resetAll,profile,saveProfile,loadProfile,tabs,hint);paintTabs();
-const header=main.querySelector('header');if(header)header.after(toolbar);else main.prepend(toolbar);
+startStudio();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&maximized){e.preventDefault();exitMax()}});
 window.addEventListener('hashchange',()=>{if(maximized)exitMax();for(const r of records)if(r.p.hidden)dock(r)});
 window.addEventListener('resize',()=>{for(const r of records)if(r.p.classList.contains('ow-floating')){const b=r.p.getBoundingClientRect();position(r,b.left,b.top,b.width,b.height)}});
@@ -467,4 +549,58 @@ if(!lab&&typeof work==='function'){
 hint.textContent='Choisissez un panneau. Glissez la poignée ↔ ↕ ou utilisez les flèches du clavier. Les tailles sont mémorisées localement.';
 })();
 </script>
+<style>
+/* MK-VIII: viewport-bound workspace, independently scrolling zones. */
+html.ow-app,html.ow-app body{height:100%;overflow:hidden;margin:0}
+html.ow-app main{display:flex!important;flex-direction:column!important;height:100dvh;max-width:none!important;width:100%;margin:0!important;padding:0!important;gap:0!important;overflow:hidden}
+.ow-app main>.ow-legacy{display:none!important}
+.ow-app main>header{flex:none;min-height:0;padding:6px 12px!important;margin:0!important;border-bottom:1px solid #294b59;max-height:85px;overflow:hidden}
+.ow-app main>header h1{font-size:clamp(17px,2vw,25px)!important;letter-spacing:.04em!important;margin:2px 0!important}
+.ow-app main>header .omega{width:38px;height:38px;font-size:24px}
+.ow-app main>header .sub,.ow-app main>header>p,.ow-app main>header>small{display:none}
+.ow-app main>header .top-right{max-width:none;display:flex;align-items:center;gap:8px}
+.ow-app main>header .top-right .clock{font-size:12px}.ow-app main>header .top-right .live{font-size:10px}
+.ow-app #openPreferences{margin:0;min-height:40px}
+.ow-app .ow-commandbar{flex:none;display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0c1f2b;border-bottom:1px solid #294b59;min-width:0;position:relative;z-index:30}
+.ow-commandbar button,.ow-commandbar summary,.ow-view-tabs button,.ow-app-nav button,.ow-app-nav a{font:600 13px system-ui;min-height:44px;border-radius:6px;padding:8px 12px}
+.ow-commandbar .ow-spacer{flex:1}.ow-commandbar .ow-current{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#b6d7e2}
+.ow-disposition{flex:none;position:relative}.ow-disposition summary{cursor:pointer;list-style:none;display:flex;align-items:center;border:1px solid #345363;background:#102733}
+.ow-disposition>.ow-toolbar{position:absolute;top:100%;right:0;z-index:50;width:min(570px,92vw);max-height:60dvh;overflow:auto;margin:4px 0;box-shadow:0 12px 32px #000b}
+.ow-app .ow-shell{display:grid;grid-template-columns:184px minmax(0,1fr);flex:1;min-height:0;min-width:0;position:relative;overflow:hidden}
+.ow-app .ow-shell[data-nav="closed"]{grid-template-columns:minmax(0,1fr)}
+.ow-shell[data-nav="closed"]>.ow-app-nav{display:none}
+.ow-app .ow-shell[data-context="open"]{grid-template-columns:184px minmax(0,1fr) minmax(260px,29%)}
+.ow-app .ow-shell[data-context="open"][data-nav="closed"]{grid-template-columns:minmax(0,1fr) minmax(260px,29%)}
+.ow-app-nav{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 8px;background:#0c1d28;border-right:1px solid #294b59}
+.ow-app-nav button,.ow-app-nav a{display:flex;align-items:center;gap:8px;justify-content:flex-start;color:#c2d8e3;text-decoration:none;background:transparent;border:1px solid transparent;text-align:left;flex:none}
+.ow-app-nav [aria-current="page"]{border-color:#397282;background:#143744;color:#a3f8ff}
+.ow-app-nav a:hover,.ow-app-nav button:hover{background:#153241}
+.ow-app-nav .ow-nav-label{font-size:10px;letter-spacing:.08em;color:#8ba8b9;margin:6px 8px}
+.ow-stage,.ow-context{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;background:#081722}
+.ow-context{border-left:1px solid #294b59;background:#0a1c28}
+.ow-shell[data-context="closed"] .ow-context{display:none}
+.ow-stage-title{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:36px;padding:4px 12px;border-bottom:1px solid #263f4d;color:#b9dce4;font-size:13px}
+.ow-view-tabs{display:flex;gap:4px;flex:none;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 8px;background:#10232e;scrollbar-width:thin}
+.ow-view-tabs button{flex:none;white-space:nowrap;background:transparent;border:1px solid transparent;color:#a9c1ce}
+.ow-view-tabs button[aria-pressed="true"]{background:#1a3f4c;border-color:#4b9aa6;color:#e3fcff}
+.ow-stage-content,.ow-context-content{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:10px;scrollbar-width:thin}
+.ow-stage-content>.ow-managed:not(.ow-floating):not(.ow-maximized),.ow-context-content>.ow-managed:not(.ow-floating):not(.ow-maximized){margin:0;max-width:100%;width:100%;min-height:0;align-self:start}
+.ow-stage-content>.ow-managed:not(.ow-floating):not(.ow-maximized):not(.ow-sized){height:auto}
+.ow-stage-content>.ow-inactive:not(.ow-floating):not(.ow-maximized),.ow-context-content>.ow-inactive:not(.ow-floating):not(.ow-maximized){display:none!important}
+.ow-app .ow-managed[hidden]{display:none!important}
+.ow-app .ow-tools{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:4px;margin:0 0 7px;padding:0 0 5px;min-height:44px}
+.ow-app .ow-tools>button,.ow-panel-menu summary{font:600 12px system-ui;min-height:44px;padding:7px 9px}
+.ow-panel-menu{position:relative;flex:none}.ow-panel-menu summary{cursor:pointer;display:flex;align-items:center;list-style:none;border:1px solid #345363;border-radius:5px;background:#122b37}
+.ow-panel-menu[open]{width:min(270px,100%)}.ow-panel-menu .ow-extra{display:flex;flex-wrap:wrap;gap:5px;padding:6px;background:#10232e;border:1px solid #345363;border-radius:5px}
+.ow-app .ow-tools:has(.ow-panel-menu[open]){flex-wrap:wrap}
+.ow-app .ow-stage-content .globe-panel .viewport{height:clamp(150px,39dvh,500px);min-height:0;aspect-ratio:auto}
+.ow-app .ow-stage-content .hud-modules .module-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));max-height:none;overflow:visible}
+.ow-app .ow-stage-content .hud-modules .tile{min-height:56px}
+.ow-app .ow-statusbar{flex:none;min-height:25px;padding:4px 10px;background:#10232e;border-top:1px solid #294b59;display:flex;align-items:center;gap:10px;color:#a6c3cd;font-size:11px}
+.ow-statusbar .ow-nav-note{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ow-empty{padding:18px;color:#a6c3cd;border:1px dashed #345363;border-radius:6px}
+.ow-app .ow-stage-content .ow-managed pre,.ow-app .ow-context-content .ow-managed pre{max-width:100%;min-width:0;overflow:auto}
+@media(max-width:1100px),(pointer:coarse){.ow-app .ow-shell,.ow-app .ow-shell[data-context="open"]{grid-template-columns:148px minmax(0,1fr)}.ow-app .ow-shell[data-nav="closed"],.ow-app .ow-shell[data-context="open"][data-nav="closed"]{grid-template-columns:minmax(0,1fr)}.ow-app .ow-context{position:absolute;top:0;right:0;bottom:0;width:min(400px,92%);z-index:25;box-shadow:-10px 0 30px #0008}.ow-app-nav button,.ow-app-nav a{padding:8px;min-height:48px}}
+@media(max-width:700px){.ow-app main>header .hud-meta,.ow-app main>header .top-right .clock,.ow-app main>header .top-right .live,.ow-app main>header .eyebrow{display:none!important}.ow-app main>header h1{font-size:17px!important}.ow-app .ow-shell,.ow-app .ow-shell[data-context="open"]{grid-template-columns:minmax(0,1fr)}.ow-app-nav{position:absolute;top:0;left:0;bottom:0;width:min(240px,80%);z-index:26;box-shadow:10px 0 30px #0008}.ow-commandbar{padding:4px!important;gap:4px!important}.ow-commandbar button,.ow-commandbar summary{padding:6px!important;font-size:12px!important}.ow-commandbar .ow-current{display:none}.ow-stage-content,.ow-context-content{padding:6px}.ow-stage-title{min-height:30px}.ow-app .ow-tools>button,.ow-panel-menu summary{min-height:44px}}
+</style>
 </body></html>
