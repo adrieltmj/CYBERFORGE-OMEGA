@@ -1,0 +1,3 @@
+# NEWTON 0.93.3 — exact symbolic polynomial algebra
+
+Base: 76a3d7385d77a9915865f0b55dc32bcb81dcd55f. Published together with 0.93.4 after interrupted publication. Two fixed operations: polynomial_symbolic and polynomial_division. Ascending integer coefficients, 1..16 terms, magnitude <=1000000. Exact rational derivative, antiderivative with zero constant, Euclidean quotient/remainder, canonical strings, zero polynomial degree -1, <=16 division steps, reduced numerator/denominator limit 512 bits. No general CAS or executable expression input. Fixed credits 4 and 8. Six regression tests authored, not executed.

@@ -4,6 +4,8 @@ from omega_primitives import describe, dot, polynomial, oscillator, metrics
 from omega_matrix import matrix_product
 from omega_numerics import linear_system, damped_oscillator
 from omega_lu import linear_system_many
+from omega_symbolic import polynomial_symbolic, polynomial_division
+from omega_precision import decimal_polynomial
 from prometheus_resume import linear_fit
 from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean, evaluate_linear, batch_statistics
 
@@ -44,6 +46,9 @@ _DECLARATIONS = (
     ('damped_oscillator', 'COSMOS', damped_oscillator, 4),
     ('linear_fit', 'PROMETHEUS', linear_fit, 6),
     ('exact_polynomial', 'NEWTON', exact_polynomial, 2),
+    ('polynomial_symbolic', 'NEWTON', polynomial_symbolic, 4),
+    ('polynomial_division', 'NEWTON', polynomial_division, 8),
+    ('decimal_polynomial', 'NEWTON', decimal_polynomial, 8),
     ('heat_diffusion', 'COSMOS', heat_diffusion, 5),
     ('bootstrap_mean', 'ORACLE', bootstrap_mean, 6),
     ('evaluate_linear', 'PROMETHEUS', evaluate_linear, 7),

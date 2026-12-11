@@ -34,6 +34,8 @@ REQUIRED = {
     'omega_gpu_check.py': {'check_gpu': 'function'},
     'omega_math_contract.py': {'residual_vector': 'function', 'linear_residual_diagnostics': 'function'},
     'omega_lu.py': {'linear_system_many': 'function'},
+    'omega_symbolic.py': {'polynomial_symbolic': 'function', 'polynomial_division': 'function'},
+    'omega_precision.py': {'decimal_polynomial': 'function'},
 }
 MAX_SOURCE_BYTES = 256 * 1024
 
