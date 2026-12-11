@@ -9,6 +9,7 @@ CREDITS = MappingProxyType({
     'heat_diffusion': 5, 'heat_grid': 6, 'wave_line': 5,
     'bootstrap_mean': 6, 'linear_fit': 6, 'evaluate_linear': 7,
     'dense_evaluate': 8,
+    'sparse_matvec': 5, 'sparse_cg': 8,
     'matrix_product_parallel': 8, 'least_squares_qr': 8, 'tridiagonal_solve': 6,
     'polynomial_derivatives': 2, 'polynomial_integral': 5, 'polynomial_root': 4,
 })
