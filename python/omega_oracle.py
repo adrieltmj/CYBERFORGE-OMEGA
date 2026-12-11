@@ -7,8 +7,16 @@ from omega_operations import OPERATIONS,bind_parameters
 from omega_exchange import resolve_reference
 
 TOL=Fraction(1,10**10)
-SUPPORTED=frozenset({'dot','polynomial','matrix_product','matrix_product_parallel',
+SUPPORTED=frozenset({'describe','dot','polynomial','matrix_product','matrix_product_parallel',
                      'linear_system','signal_convolve','rational_interpolate','rational_linear_system'})
+
+
+# Only fields actually checked may serve as trusted upstream inputs.
+CHECKED_FIELDS={'describe':{'count','mean','variance'},'dot':{'dot'},
+    'polynomial':{'value','derivative'},'matrix_product':{'values'},
+    'matrix_product_parallel':{'values'},'linear_system':{'solution'},
+    'signal_convolve':{'values'},'rational_interpolate':{'coefficients'},
+    'rational_linear_system':{'solution'}}
 
 
 def _q(v,exact=False):
@@ -50,6 +58,12 @@ def _inner(a,b):
 
 def _audit(op,p,r):
     if not isinstance(r,dict): raise ValueError('invalid result')
+    if op=='describe':
+        x=_vec(p['values'],128);n=len(x);mean=sum(x)/n
+        variance=sum((v-mean)**2 for v in x)/n
+        return [_check('count',_q(r['count']),Fraction(n),exact=True),
+                _check('mean',_q(r['mean']),mean,sum(map(abs,x))/n),
+                _check('variance',_q(r['variance']),variance,variance)]
     if op=='dot':
         expected,scale=_inner(_vec(p['left'],128),_vec(p['right'],128))
         return [_check('dot',_q(r['dot']),expected,scale)]
@@ -108,7 +122,7 @@ def audit_report(envelope):
     if not isinstance(report,dict) or not isinstance(report.get('results'),list): raise ValueError('invalid report')
     plan=validate_plan(report.get('plan'));results=report['results']
     if len(plan)!=len(results): raise ValueError('report length mismatch')
-    prior={};states={};records=[]
+    prior={};states={};origins={b['id']:b['operation'] for b in plan};records=[]
     for block,r in zip(plan,results):
         key=block['id'];op=block['operation'];module=OPERATIONS[op][0]
         if not isinstance(r,dict) or r.get('id')!=key or r.get('module')!=module or r.get('status') not in ('ok','error'):
@@ -123,7 +137,7 @@ def audit_report(envelope):
             try:
                 for name,value in block['parameters'].items():
                     if isinstance(value,dict) and '$ref' in value:
-                        if states.get(value['$ref'])!='pass':
+                        if states.get(value['$ref'])!='pass' or value['field'] not in CHECKED_FIELDS.get(origins[value['$ref']],set()):
                             raise LookupError('upstream not independently verified')
                         value=resolve_reference(value,prior)
                     params[name]=value
@@ -143,7 +157,7 @@ def audit_report(envelope):
         records.append(dict(id=key,operation=op,status=state,checks=checks,advice=advice))
     summary={s:sum(r['status']==s for r in records) for s in ('pass','fail','unsupported','blocked','unavailable','execution_error')}
     output=dict(schema=1,policy='independent_rational_checks_v1',report_sha256=envelope['sha256'],
-                records=records,summary=summary,all_supported_checks_pass=summary['pass']==len(records),
+                records=records,summary=summary,all_operations_checked_and_pass=summary['pass']==len(records),
                 limitation='Checks cover selected numerical claims only; not scientific certification.')
     output['sha256']=hashlib.sha256(canonical(output).encode()).hexdigest()
     return output
