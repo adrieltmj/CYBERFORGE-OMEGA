@@ -166,7 +166,7 @@ body.motion-off .omega-live-core{animation:none!important}
 'use strict';
 const panel=document.createElement('section');panel.className='omega-live';panel.dataset.state='offline';
 panel.setAttribute('aria-label','Activité réelle des moteurs');
-panel.innerHTML='<div class="omega-live-head"><div class="omega-live-core" aria-hidden="true">Ω</div><div><strong>OMEGA / ACTIVITÉ RÉELLE</strong><output data-live="status" role="status">Connexion…</output></div></div><progress data-live="progress" max="1" value="0" aria-label="Opérations terminées"></progress><small data-live="detail">Aucune mesure disponible.</small><div class="omega-live-grid" data-live="metrics"></div><div class="omega-live-grid" data-live="engines"></div><small data-live="adaptive"></small><h3>Transferts scientifiques observés</h3><div class="omega-flow" data-live="flows"></div><small data-live="flowStatus"></small>';
+panel.innerHTML='<div class="omega-live-head"><div class="omega-live-core" aria-hidden="true">Ω</div><div><strong>OMEGA / ACTIVITÉ RÉELLE</strong><output data-live="status" role="status">Connexion…</output></div></div><progress data-live="progress" max="1" value="0" aria-label="Opérations terminées"></progress><small data-live="detail">Aucune mesure disponible.</small><div class="omega-live-grid" data-live="metrics"></div><div class="omega-live-grid" data-live="engines"></div><small data-live="adaptive"></small><h3>Transferts scientifiques observés</h3><div class="omega-flow" data-live="flows"></div><small data-live="flowStatus"></small><h3>PROMETHEUS / apprentissage observé</h3><progress data-live="epochs" max="1" value="0" aria-label="Époques terminées"></progress><small data-live="trainStatus">Aucun entraînement observé.</small><svg data-live="lossPlot" viewBox="0 0 300 90" role="img" aria-label="Perte moyenne des mini-lots mesurée pendant les époques" style="display:block;width:100%;max-height:120px"></svg>';
 const anchor=document.getElementById('tiles')||document.querySelector('header');
 if(anchor)anchor.insertAdjacentElement('afterend',panel);else document.body.prepend(panel);
 const find=k=>panel.querySelector('[data-live="'+k+'"]');
@@ -197,6 +197,18 @@ function renderFlows(journal,run){
  lastFlow=Math.max(lastFlow,newest);
  find('flowStatus').textContent=rows.length?Math.min(rows.length,12)+' / '+rows.length+' transferts conservés pour ce plan. '+(journal.flow_dropped?'Journal borné : '+journal.flow_dropped+' ancien(s) événement(s) évincé(s).':''):'Aucun transfert observé dans le dernier plan.';
 }
+function renderTraining(journal,run){
+ const plot=find('lossPlot'), p=find('epochs'), label=find('trainStatus');plot.replaceChildren();p.max=1;p.value=0;
+ const data=Array.isArray(journal.training)&&journal.training.length<=128?journal.training.filter(t=>t.run===run&&Number.isInteger(t.index)&&Number.isInteger(t.epoch)&&Number.isInteger(t.total)&&t.epoch>=1&&t.epoch<=t.total&&t.total<=300&&finite(t.loss)):[];
+ const last=data.at(-1);if(!last){label.textContent='Aucun entraînement dense observé dans ce plan.';return}
+ const rows=data.filter(t=>t.index===last.index);
+ p.max=last.total;p.value=last.epoch;
+ label.textContent='Époque '+last.epoch+' / '+last.total+' · perte moyenne des mini-lots : '+last.loss.toPrecision(5)+' · '+rows.length+' mesures conservées (pas une perte de validation).';
+ const lo=Math.min(...rows.map(t=>t.loss)),hi=Math.max(...rows.map(t=>t.loss)),span=hi-lo||1;
+ const ns='http://www.w3.org/2000/svg',path=document.createElementNS(ns,'polyline');
+ path.setAttribute('points',rows.map(t=>(12+276*(t.epoch-1)/Math.max(1,last.total-1))+','+(76-64*(t.loss-lo)/span)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#72e4c2');path.setAttribute('stroke-width','2');plot.append(path);
+ const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',String(12+276*(last.epoch-1)/Math.max(1,last.total-1)));dot.setAttribute('cy',String(76-64*(last.loss-lo)/span));dot.setAttribute('r','3');dot.setAttribute('fill','#72e4c2');plot.append(dot);
+}
 function render(r){
   if(r?.schema!==1||r.journal?.schema!==1||!Array.isArray(r.journal.events)||r.journal.events.length>128||!r.telemetry)throw Error('Flux invalide');
   const t=r.telemetry, events=r.journal.events, latest=events.filter(e=>e.kind==='plan_started').at(-1);
@@ -222,12 +234,13 @@ function render(r){
   find('status').textContent=state==='active'?(active?active.module+' / '+active.operation:'Plan en cours'):state==='done'?'Dernier calcul terminé':state==='error'?'Dernier calcul avec erreur':'Moteur en veille';
   const p=find('progress');p.max=total||1;p.value=Math.min(finished,total||1);
   renderFlows(r.journal,latest?.run);
+  renderTraining(r.journal,latest?.run);
   adaptive(t.process_cpu_percent,t.logical_cpus,state==='active');
 }
 async function poll(){if(document.hidden||pending)return;pending=true;try{
   const response=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4000)});
   if(!response.ok)throw Error('Flux indisponible');render(await response.json());
-}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';}finally{pending=false}}
+}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';find('lossPlot').replaceChildren();find('epochs').value=0;find('trainStatus').textContent='Apprentissage : flux indisponible.';}finally{pending=false}}
 poll();setInterval(poll,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 })();
 </script>
