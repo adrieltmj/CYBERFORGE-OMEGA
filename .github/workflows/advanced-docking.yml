@@ -2,7 +2,7 @@ name: OMEGA advanced docking validation
 on:
   push:
     branches:
-      - feature/omega-advanced-docking
+      - validation/omega-high-level-final
   workflow_dispatch:
 permissions:
   contents: read
