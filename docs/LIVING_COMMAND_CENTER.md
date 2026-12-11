@@ -1,0 +1,7 @@
+# Living Command Center — first integration
+
+The cockpit and workbench now poll a read-only loopback endpoint for real process telemetry and bounded event journal records. The new panel highlights the latest observed active engine, completed operations, errors, and plan completion without claiming storage success. The core pulses only while an observed plan is active. Fast operations can complete between samples; no invented intermediate activity. Existing globe, decorative wave and neural diagrams remain illustrative; scientific result views remain unchanged.
+
+The HTTP server admits up to eight request threads. Existing calculations and mutations remain serialized; competing requests return 503 after a short handoff window. The read-only live route uses independent telemetry and locking, and retains origin checks. No remote exposure or new mandatory dependency. Tests use an explicitly blocked calculation to verify polling during execution and rejection of another mutation, plus failure recording.
+
+The cockpit reduces frame frequency during observed calculations or high normalized Python process CPU load, with hysteresis. It respects reduced-motion settings and pauses polling while hidden. RAM can be unavailable; GPU is not measured. No GPU load, temperature, battery measurement, training-epoch progress, continuous physical solver streaming or physical Android performance is claimed. Browser and real-device testing remain separate gates.
