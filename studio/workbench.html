@@ -145,18 +145,24 @@ panel.innerHTML='<div class="omega-live-head"><div class="omega-live-core" aria-
 const anchor=document.getElementById('tiles')||document.querySelector('header');
 if(anchor)anchor.insertAdjacentElement('afterend',panel);else document.body.prepend(panel);
 const find=k=>panel.querySelector('[data-live="'+k+'"]');
-const metrics={};for(const k of ['CPU processus','RAM processus','CPU logiques','GPU']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k+' : N/D';find('metrics').append(d);metrics[k]=d}
+const metrics={};for(const k of ['CPU processus','RAM processus','CPU logiques','GPU','CPU système','RAM système','Température CPU/SoC','Batterie']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k+' : N/D';find('metrics').append(d);metrics[k]=d}
 const engines={};for(const k of ['CORE','TITAN','NEWTON','COSMOS','PROMETHEUS','ORACLE','DAEDALUS','MIRAGE','SPECTRE','ATHENA']){const d=document.createElement('div');d.className='omega-live-cell';d.textContent=k;find('engines').append(d);engines[k]=d}
-let pending=false, constrained=false, lastFlow=0;
+let pending=false, constrained=false, lastFlow=0, nextPoll=0;
+let energy='auto';try{const e=localStorage.getItem('omega.energy.v1');if(['auto','economy','normal'].includes(e))energy=e}catch{};
+const energySelect=document.createElement('select');energySelect.setAttribute('aria-label','Profil énergétique');for(const [v,n] of [['auto','Énergie automatique'],['economy','Économie'],['normal','Normal']]){const o=document.createElement('option');o.value=v;o.textContent=n;energySelect.append(o)}energySelect.value=energy;energySelect.onchange=()=>{energy=energySelect.value;try{localStorage.setItem('omega.energy.v1',energy)}catch{};nextPoll=0;poll()};find('adaptive').before(energySelect);
 const finite=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 function clearEngines(){for(const [k,d] of Object.entries(engines)){d.dataset.active='false';d.textContent=k}}
-function adaptive(cpu,cores,active){
+function adaptive(cpu,cores,active,hardware={}){
   const base=typeof preferences!=='undefined'&&typeof prefProfiles!=='undefined'?prefProfiles[preferences.profile]?.[0]:null;
   const load=finite(cpu)&&finite(cores)&&cores>0?cpu/(100*cores):null;
-  if(active||load!==null&&load>=.6)constrained=true;
-  else if(load!==null&&load<=.35)constrained=false;
+  const hot=finite(hardware.cpu_soc_temperature_c)&&hardware.cpu_soc_temperature_c>=80;
+  const low=finite(hardware.battery_percent)&&hardware.battery_percent<=20;
+  const busy=finite(hardware.host_cpu_percent)&&hardware.host_cpu_percent>=80;
+  if(energy==='economy'||active||hot||busy||load!==null&&load>=.6||energy==='auto'&&low)constrained=true;
+  else if((load===null||load<=.35)&&(!finite(hardware.host_cpu_percent)||hardware.host_cpu_percent<=55)&&(!finite(hardware.cpu_soc_temperature_c)||hardware.cpu_soc_temperature_c<75)&&!(energy==='auto'&&low))constrained=false;
+  panel.dataset.energy=constrained?'economy':'normal';
   if(base!==null&&base!==undefined){document.body.dataset.frameMs=String(constrained?Math.max(base,200):base)}
-  find('adaptive').textContent=constrained?'Rendu allégé pendant le calcul / la charge mesurée.':'Rendu selon les préférences. CPU mesuré pour le processus Python uniquement.';
+  find('adaptive').textContent=constrained?'Rendu allégé · profil, calcul, charge, chaleur ou batterie faible. Aucune modification des fréquences matérielles.':'Rendu selon les préférences. Les capteurs indisponibles ne sont pas estimés.';
 }
 function renderFlows(journal,run){
  const list=find('flows');list.replaceChildren();
@@ -230,7 +236,12 @@ function render(r){
   metrics['CPU processus'].textContent='CPU processus : '+v(t.process_cpu_percent,n=>n.toFixed(1)+' %');
   metrics['RAM processus'].textContent='RAM processus : '+v(t.process_rss_bytes,n=>(n/1048576).toFixed(1)+' Mio');
   metrics['CPU logiques'].textContent='CPU logiques : '+v(t.logical_cpus,String);
-  metrics.GPU.textContent='GPU : N/D (non mesuré)';
+  const hw=r.hardware||{};
+  metrics.GPU.textContent='GPU : '+v(hw.gpu_percent,n=>n.toFixed(1)+' %')+(typeof hw.gpu_source==='string'?' · '+hw.gpu_source:'');
+  metrics['CPU système'].textContent='CPU système : '+v(hw.host_cpu_percent,n=>n.toFixed(1)+' %');
+  metrics['RAM système'].textContent='RAM disponible : '+v(hw.host_memory_available_bytes,n=>(n/1048576).toFixed(0)+' Mio')+' / '+v(hw.host_memory_total_bytes,n=>(n/1048576).toFixed(0)+' Mio');
+  metrics['Température CPU/SoC'].textContent='Température CPU/SoC : '+v(hw.cpu_soc_temperature_c,n=>n.toFixed(1)+' °C');
+  metrics.Batterie.textContent='Batterie : '+v(hw.battery_percent,n=>n.toFixed(0)+' %');
   clearEngines();let state='idle',finished=0,total=0,active=null;
   if(latest&&Number.isInteger(latest.count)&&latest.count>=1&&latest.count<=16){
     const ev=events.filter(e=>e.run===latest.run);
@@ -250,13 +261,13 @@ function render(r){
   renderFlows(r.journal,latest?.run);
   renderTraining(r.journal,latest?.run);
   renderPhysics(r.journal,latest?.run);
-  adaptive(t.process_cpu_percent,t.logical_cpus,state==='active');
+  adaptive(t.process_cpu_percent,t.logical_cpus,state==='active',hw);
 }
-async function poll(){if(document.hidden||pending)return;pending=true;try{
+async function poll(){if(document.hidden||pending||performance.now()<nextPoll)return;pending=true;try{
   const response=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4000)});
   if(!response.ok)throw Error('Flux indisponible');render(await response.json());
-}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';find('lossPlot').replaceChildren();find('epochs').value=0;find('trainStatus').textContent='Apprentissage : flux indisponible.';physicsRows=[];physicsKey='';drawPhysics();find('physStatus').textContent='Simulation : flux indisponible.';}finally{pending=false}}
-poll();setInterval(poll,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';find('lossPlot').replaceChildren();find('epochs').value=0;find('trainStatus').textContent='Apprentissage : flux indisponible.';physicsRows=[];physicsKey='';drawPhysics();find('physStatus').textContent='Simulation : flux indisponible.';}finally{pending=false;nextPoll=performance.now()+(constrained?3000:1500)}}
+poll();setInterval(poll,750);document.addEventListener('visibilitychange',()=>{if(!document.hidden){nextPoll=0;poll()}});
 })();
 </script>
 
