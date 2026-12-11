@@ -4,6 +4,7 @@ import math
 
 # Source-level descriptions of the existing solvers, not hardware probes.
 SOLVER_CONTRACTS = {
+    'heat_batch_backend': {'method':'batched_explicit_heat_2d','units':'consistent_temperature','max_steps':256,'max_batch':4,'shape_limits':[3,16],'boundary':'fixed_perimeter','diagnostic':'max_reference_error','step_rule':'alpha*dt/dx^2<=0.25','backends':['python_cpu','torch-cpu','cuda']},
     'thermomechanical_oscillator': {'method':'split_damping_verlet_thermal_storage','units':'SI','max_steps':4096,'max_samples':64,'diagnostic':'max_absolute_energy_balance_residual_j','step_rule':'dt*sqrt(k/m)<=0.1'},
     'coupled_thermal_transport': {'method':'split_exact_exchange_upwind_diffusion','units':'SI','max_steps':2048,'max_samples':64,'shape_limits':[3,128],'boundary':'periodic','diagnostic':'max_absolute_energy_drift_j','step_rule':'abs(v)*dt/dx+2*af*dt/dx^2<=1;2*as*dt/dx^2<=1'},
     'orbital_elements': {'method':'two_body_osculating_invariants','units':'normalized_gravity_G_one','diagnostic':'specific_energy','step_rule':'not_time_dependent'},

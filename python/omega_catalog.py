@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'heat_batch_backend': {'initial_grids': [[[0,0,0],[0,100,0],[0,0,0]],[[1,1,1],[1,1,1],[1,1,1]]], 'ratio': .125, 'steps': 2},
     'thermomechanical_oscillator': {'mass': 1, 'stiffness': 1, 'damping': .5, 'position': 1, 'velocity': 0, 'temperature': 300, 'heat_capacity': 10, 'steps': 100},
     'coupled_thermal_transport': {'fluid_temperature': [300,400,300], 'solid_temperature': [350,350,350], 'speed': .5, 'fluid_diffusivity': .1, 'solid_diffusivity': .1, 'fluid_capacity': 2, 'solid_capacity': 3, 'conductance': 1, 'steps': 40},
     'orbital_elements': {'relative_position': [1,0,0], 'relative_velocity': [0,1,0]},
