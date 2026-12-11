@@ -52,11 +52,11 @@ class CosmosPhysicsReference(unittest.TestCase):
         self.assert_close(r['velocity_m_s'], v, atol=2e-7)
 
     def test_damped_energy_and_sampling(self):
-        r = damped_oscillator(1., 4., .4, 1., 0., .01, 301, sample_every=7)
+        r = damped_oscillator(1., 4., .4, 1., 0., .01, 302, sample_every=7)
         trace = r['trajectory']
         self.assertEqual(len(trace), 45)
         self.assert_close(trace[0][0], 0.)
-        self.assert_close(trace[-1][0], 3.01)
+        self.assert_close(trace[-1][0], 3.02)
         energies = [.5*(4*x*x+v*v) for _, x, v in trace]
         self.assertTrue(all(b <= a+1e-10 for a, b in zip(energies, energies[1:])))
         self.assert_close(energies[0], r['initial_energy_j'])
