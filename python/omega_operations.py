@@ -13,6 +13,7 @@ from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean,
 
 from omega_deep_eval import dense_evaluate
 from omega_dense_control import dense_train_controlled
+from omega_transformer import multihead_attention, transformer_sequence
 from omega_cosmos import heat_grid, wave_line
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
@@ -68,6 +69,8 @@ _DECLARATIONS = (
     ('batch_statistics', 'TITAN', batch_statistics, 4),
     ('dense_evaluate', 'PROMETHEUS', dense_evaluate, 8),
     ('dense_train_controlled', 'PROMETHEUS', dense_train_controlled, 24),
+    ('multihead_attention', 'PROMETHEUS', multihead_attention, 8),
+    ('transformer_sequence', 'PROMETHEUS', transformer_sequence, 16),
     ('heat_grid', 'COSMOS', heat_grid, 6),
     ('wave_line', 'COSMOS', wave_line, 5),
     ('polynomial_derivatives', 'NEWTON', polynomial_derivatives, 2),

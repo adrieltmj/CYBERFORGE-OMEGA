@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'multihead_attention': {'query': [[0,0]], 'key': [[1,2],[3,4]], 'value': [[2,8],[4,12]], 'heads': 2},
+    'transformer_sequence': {'rows': [[1,2,3,4],[2,3,4,5]], 'heads': 2, 'layers': 2},
     'dense_train_controlled': {'widths': [1,3,2], 'train_rows': [[-2],[-1],[1],[2]], 'train_labels': [0,0,1,1], 'validation_rows': [[-1.5],[1.5]], 'validation_labels': [0,1], 'test_rows': [[-2.5],[2.5]], 'test_labels': [0,1], 'epochs': 10},
     'tree_classify': {'train_rows': [[-2],[-1],[1],[2]], 'train_labels': [0,0,1,1], 'test_rows': [[-1.5],[1.5]], 'test_labels': [0,1]},
     'forest_classify': {'train_rows': [[-2],[-1],[1],[2]], 'train_labels': [0,0,1,1], 'test_rows': [[-1.5],[1.5]], 'test_labels': [0,1], 'trees': 8},
