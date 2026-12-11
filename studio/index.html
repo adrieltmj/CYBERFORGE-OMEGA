@@ -166,7 +166,7 @@ body.motion-off .omega-live-core{animation:none!important}
 'use strict';
 const panel=document.createElement('section');panel.className='omega-live';panel.dataset.state='offline';
 panel.setAttribute('aria-label','Activité réelle des moteurs');
-panel.innerHTML='<div class="omega-live-head"><div class="omega-live-core" aria-hidden="true">Ω</div><div><strong>OMEGA / ACTIVITÉ RÉELLE</strong><output data-live="status" role="status">Connexion…</output></div></div><progress data-live="progress" max="1" value="0" aria-label="Opérations terminées"></progress><small data-live="detail">Aucune mesure disponible.</small><div class="omega-live-grid" data-live="metrics"></div><div class="omega-live-grid" data-live="engines"></div><small data-live="adaptive"></small><h3>Transferts scientifiques observés</h3><div class="omega-flow" data-live="flows"></div><small data-live="flowStatus"></small><h3>PROMETHEUS / apprentissage observé</h3><progress data-live="epochs" max="1" value="0" aria-label="Époques terminées"></progress><small data-live="trainStatus">Aucun entraînement observé.</small><svg data-live="lossPlot" viewBox="0 0 300 90" role="img" aria-label="Perte moyenne des mini-lots mesurée pendant les époques" style="display:block;width:100%;max-height:120px"></svg>';
+panel.innerHTML='<div class="omega-live-head"><div class="omega-live-core" aria-hidden="true">Ω</div><div><strong>OMEGA / ACTIVITÉ RÉELLE</strong><output data-live="status" role="status">Connexion…</output></div></div><progress data-live="progress" max="1" value="0" aria-label="Opérations terminées"></progress><small data-live="detail">Aucune mesure disponible.</small><div class="omega-live-grid" data-live="metrics"></div><div class="omega-live-grid" data-live="engines"></div><small data-live="adaptive"></small><h3>Transferts scientifiques observés</h3><div class="omega-flow" data-live="flows"></div><small data-live="flowStatus"></small><h3>PROMETHEUS / apprentissage observé</h3><progress data-live="epochs" max="1" value="0" aria-label="Époques terminées"></progress><small data-live="trainStatus">Aucun entraînement observé.</small><svg data-live="lossPlot" viewBox="0 0 300 90" role="img" aria-label="Perte moyenne des mini-lots mesurée pendant les époques" style="display:block;width:100%;max-height:120px"></svg><h3>COSMOS / états calculés</h3><div class="cmd"><button type="button" data-live="physFollow" aria-pressed="true">Suivre le calcul</button><button type="button" data-live="physPrev">Précédent</button><button type="button" data-live="physNext">Suivant</button></div><label>Étape observée <input data-live="physSlider" type="range" min="0" max="0" value="0" style="width:100%"></label><small data-live="physStatus">Aucun état observé.</small><svg data-live="physPlot" viewBox="0 0 300 156" role="img" aria-label="État physique réellement calculé" style="display:block;width:100%;background:#06131c;border-radius:5px"></svg>';
 const anchor=document.getElementById('tiles')||document.querySelector('header');
 if(anchor)anchor.insertAdjacentElement('afterend',panel);else document.body.prepend(panel);
 const find=k=>panel.querySelector('[data-live="'+k+'"]');
@@ -209,6 +209,45 @@ function renderTraining(journal,run){
  path.setAttribute('points',rows.map(t=>(12+276*(t.epoch-1)/Math.max(1,last.total-1))+','+(76-64*(t.loss-lo)/span)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#72e4c2');path.setAttribute('stroke-width','2');plot.append(path);
  const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',String(12+276*(last.epoch-1)/Math.max(1,last.total-1)));dot.setAttribute('cy',String(76-64*(last.loss-lo)/span));dot.setAttribute('r','3');dot.setAttribute('fill','#72e4c2');plot.append(dot);
 }
+let physicsRows=[],physicsSelected=null,physicsFollow=true,physicsKey='';
+function drawPhysics(){
+ const p=find('physPlot'),label=find('physStatus'),slider=find('physSlider');p.replaceChildren();
+ if(!physicsRows.length){label.textContent='Aucune simulation observée dans ce plan.';slider.max=0;slider.value=0;slider.disabled=true;find('physPrev').disabled=true;find('physNext').disabled=true;return}
+ let i=physicsFollow?physicsRows.length-1:physicsRows.findIndex(x=>x.sequence===physicsSelected);
+ if(i<0)i=0;
+ const f=physicsRows[i];physicsSelected=f.sequence;slider.max=physicsRows.length-1;slider.value=i;slider.disabled=false;find('physPrev').disabled=i===0;find('physNext').disabled=i===physicsRows.length-1;
+ const ns='http://www.w3.org/2000/svg',shape=(name,attrs)=>{const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));p.append(e);return e};
+ const n=(x)=>Number(x).toPrecision(5);
+ label.textContent=f.operation+' · pas '+f.step+' / '+f.total+' · '+physicsRows.length+' états conservés · '+(physicsFollow?'suivi':'inspection');
+ if(f.operation==='heat_grid'){
+  const h=f.values.length,w=f.values[0].length,all=physicsRows.flatMap(x=>x.values.flat()),lo=Math.min(...all),hi=Math.max(...all),span=hi-lo||1;
+  const side=Math.min(278/w,136/h),ox=(300-w*side)/2,oy=(156-h*side)/2;
+  f.values.forEach((row,y)=>row.forEach((v,x)=>{const u=(v-lo)/span;const rect=shape('rect',{x:ox+x*side,y:oy+y*side,width:Math.max(1,side-.7),height:Math.max(1,side-.7),fill:'hsl('+Math.round(235-235*u)+' 78% 48%)'});const t=document.createElementNS(ns,'title');t.textContent='Cellule '+y+','+x+' : '+n(v);rect.append(t)}));
+  label.textContent+=' · échelle des états conservés : '+n(lo)+' à '+n(hi);
+ }else{
+  const osc=f.operation==='oscillator'||f.operation==='damped_oscillator';
+  const vals=osc?physicsRows.slice(0,i+1).map(x=>x.values[0]):f.values;
+  const all=osc?physicsRows.map(x=>x.values[0]):physicsRows.flatMap(x=>x.values);
+  const scale=Math.max(1e-12,...all.map(Math.abs)),xy=(v,j)=>[12+276*(osc?physicsRows[j].step/Math.max(1,f.total):j/Math.max(1,vals.length-1)),78-62*(v/scale)];
+  shape('line',{x1:12,y1:78,x2:288,y2:78,stroke:'#315363'});shape('polyline',{points:vals.map((v,j)=>xy(v,j).join(',')).join(' '),fill:'none',stroke:'#70e6d6','stroke-width':2});
+  const [x,y]=xy(vals.at(-1),vals.length-1);shape('circle',{cx:x,cy:y,r:3,fill:'#70e6d6'});
+  label.textContent+=osc?' · x='+n(f.values[0])+' m · v='+n(f.values[1])+' m/s':' · amplitude max de référence '+n(scale);
+ }
+}
+function renderPhysics(journal,run){
+ const valid=v=>typeof v==='number'&&Number.isFinite(v);
+ const candidates=Array.isArray(journal.physics)&&journal.physics.length<=64?journal.physics.filter(f=>f.run===run&&Number.isSafeInteger(f.sequence)&&Number.isInteger(f.index)&&Number.isInteger(f.step)&&Number.isInteger(f.total)&&f.total>=1&&f.total<=4096&&f.step>=0&&f.step<=f.total&&Array.isArray(f.values)&&(
+ f.operation==='heat_grid'?f.values.length>=3&&f.values.length<=16&&f.values.every(r=>Array.isArray(r)&&r.length>=3&&r.length<=16&&r.length===f.values[0].length&&r.every(valid)):
+ ['oscillator','damped_oscillator','wave_line','heat_diffusion'].includes(f.operation)&&f.values.length>=2&&f.values.length<=128&&f.values.every(valid))):[];
+ const last=candidates.at(-1),key=last?String(last.run)+':'+last.index:'';
+ if(key!==physicsKey){physicsKey=key;physicsFollow=true;physicsSelected=null;find('physFollow').setAttribute('aria-pressed','true')}
+ physicsRows=last?candidates.filter(f=>f.index===last.index&&f.operation===last.operation):[];drawPhysics();
+}
+function inspectPhysics(i){if(!physicsRows[i])return;physicsFollow=false;physicsSelected=physicsRows[i].sequence;find('physFollow').setAttribute('aria-pressed','false');drawPhysics()}
+find('physFollow').onclick=()=>{physicsFollow=true;find('physFollow').setAttribute('aria-pressed','true');drawPhysics()};
+find('physSlider').oninput=e=>inspectPhysics(Number(e.target.value));
+find('physPrev').onclick=()=>inspectPhysics(Number(find('physSlider').value)-1);
+find('physNext').onclick=()=>inspectPhysics(Number(find('physSlider').value)+1);
 function render(r){
   if(r?.schema!==1||r.journal?.schema!==1||!Array.isArray(r.journal.events)||r.journal.events.length>128||!r.telemetry)throw Error('Flux invalide');
   const t=r.telemetry, events=r.journal.events, latest=events.filter(e=>e.kind==='plan_started').at(-1);
@@ -235,12 +274,13 @@ function render(r){
   const p=find('progress');p.max=total||1;p.value=Math.min(finished,total||1);
   renderFlows(r.journal,latest?.run);
   renderTraining(r.journal,latest?.run);
+  renderPhysics(r.journal,latest?.run);
   adaptive(t.process_cpu_percent,t.logical_cpus,state==='active');
 }
 async function poll(){if(document.hidden||pending)return;pending=true;try{
   const response=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4000)});
   if(!response.ok)throw Error('Flux indisponible');render(await response.json());
-}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';find('lossPlot').replaceChildren();find('epochs').value=0;find('trainStatus').textContent='Apprentissage : flux indisponible.';}finally{pending=false}}
+}catch(e){panel.dataset.state='offline';find('status').textContent='Flux indisponible';find('detail').textContent='Aucune donnée en direct confirmée.';find('progress').value=0;clearEngines();for(const [k,d] of Object.entries(metrics))d.textContent=k+' : N/D';find('adaptive').textContent='Charge inconnue.';find('flows').replaceChildren();find('flowStatus').textContent='Flux indisponible.';find('lossPlot').replaceChildren();find('epochs').value=0;find('trainStatus').textContent='Apprentissage : flux indisponible.';physicsRows=[];physicsKey='';drawPhysics();find('physStatus').textContent='Simulation : flux indisponible.';}finally{pending=false}}
 poll();setInterval(poll,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 })();
 </script>
