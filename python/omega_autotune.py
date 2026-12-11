@@ -10,6 +10,7 @@ from omega_hardware_live import HardwareSampler
 from omega_scheduler import ELASTIC_WORKERS,preview_schedule,run_parallel_plan
 from omega_performance_memory import PerformanceMemory
 from omega_energy import energy_policy,MODES
+from omega_thermal import ThermalGovernor
 from omega_workbench import run_plan
 
 MIB=1024**2
@@ -142,6 +143,7 @@ class AutoTuner:
         self.current=None;self.last=None;self.cool=0;self.last_route=None
         self.memory=PerformanceMemory()
         self.energy_mode='auto'
+        self.thermal=ThermalGovernor()
         self.snapshot()  # real startup diagnosis, no benchmark or GPU import
 
     def set_energy_mode(self,mode):
@@ -158,8 +160,13 @@ class AutoTuner:
             sensors=self.sampler.sample();hardware=self.probe(sensors)
             target,reasons=decide(hardware,sensors)
             energy=energy_policy(sensors,self.energy_mode)
-            target=min(target,energy['profile_cap'])
-            reasons=list(dict.fromkeys(reasons+energy['reasons']))
+            thermal=self.thermal.observe(sensors.get('cpu_soc_temperature_c'),now)
+            target=min(target,energy['profile_cap'],thermal['profile_cap'])
+            if thermal['pause_long_work']:
+                energy['pause_long_work']=True
+                energy['pause_reasons']=list(dict.fromkeys(energy['pause_reasons']+['thermal_cooldown']))
+            energy['batch_plan_limit']=min(energy['batch_plan_limit'],(1,4,8,16)[thermal['profile_cap']])
+            reasons=list(dict.fromkeys(reasons+energy['reasons']+([] if thermal['reason']=='normal' else ['thermal_'+thermal['reason']])))
             old=ORDER.index(self.current['profile']) if self.current else target
             if target<old:
                 old=target;self.cool=0
@@ -176,7 +183,7 @@ class AutoTuner:
                 hardware=hardware,sensors=sensors,reasons=reasons,
                 recovery_samples_remaining=max(0,3-self.cool) if target>old else 0,
                 gpu_policy='explicit_only',last_execution=self.last_route,performance_memory=self.memory.summary(),
-                energy=energy,policy='adaptive_energy_v2')
+                energy=energy,thermal=thermal,policy='adaptive_thermal_v3')
             self.last=now
             return copy.deepcopy(self.current)
 
