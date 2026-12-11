@@ -9,7 +9,7 @@ MODULES = {
     'NEWTON': 'Mathématiques numériques', 'COSMOS': 'Simulation physique',
     'PROMETHEUS': 'Apprentissage et évaluation', 'ATHENA': 'Stockage des rapports',
     'ATLAS': 'File de tâches persistante', 'ORACLE': 'Contrôle de cohérence numérique',
-    'DAEDALUS': 'Statistiques de texte', 'AEGIS': 'Contrôles HTTP locaux',
+    'DAEDALUS': 'Conception scientifique structurée et statistiques de texte', 'AEGIS': 'Contrôles HTTP locaux',
     'SPECTRE': 'Empreintes SHA-256', 'MIRAGE': 'Synthèse et traitement numérique des signaux',
     'STUDIO': 'Interface scientifique',
 }
@@ -61,7 +61,7 @@ SERVICES = {
     'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove'],
     'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'POST /api/plan/schedule', 'POST /api/plan/parallel'],
     'ORACLE': ['POST /api/calculate (ORACLE)'],
-    'DAEDALUS': ['POST /api/calculate (DAEDALUS)'],
+    'DAEDALUS': ['POST /api/calculate (DAEDALUS)', 'GET /api/creation/skills', 'POST /api/creation/design'],
     'AEGIS': ['Loopback and same-origin request checks (internal)'],
     'SPECTRE': ['POST /api/calculate (SPECTRE)'],
     'MIRAGE': ['POST /api/calculate (MIRAGE)'],
