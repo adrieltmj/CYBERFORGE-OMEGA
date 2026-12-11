@@ -89,6 +89,7 @@ REQUIRED = {
     'omega_studio_preferences.py': {'render_professional_page': 'function'},
     'omega_studio_exports.py': {'export_experiment': 'function', 'verify_bundle': 'function'},
     'omega_studio_check.py': {'audit_studio': 'function', 'check_page': 'function'},
+    'omega_industrial_architecture.py': {'audit_source': 'function', 'dependency_inventory': 'function', 'route_inventory': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
