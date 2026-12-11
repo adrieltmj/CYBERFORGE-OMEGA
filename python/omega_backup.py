@@ -10,6 +10,7 @@ from omega_knowledge import restore_model
 from omega_workbench import validate_plan, verify_report
 from omega_projects import audit_projects
 from omega_evidence import audit_evidence
+from omega_compute_cache import audit_cache
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -66,6 +67,7 @@ def verify_database(path):
             if value['sha256']!=key: raise ValueError('model fingerprint mismatch')
         audit_projects(db)
         audit_evidence(db)
+        audit_cache(db)
         return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models)}
 
 
