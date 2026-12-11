@@ -37,6 +37,7 @@ EXAMPLES = {
     'pseudo_inverse': {'matrix': [[1,2],[2,4]]},
     'matrix_diagnostics': {'matrix': [[4,0],[0,2]]},
     'quadratic_minimize': {'matrix': [[4,1],[1,3]], 'rhs': [1,2]},
+    'box_quadratic_minimize': {'matrix': [[4,1],[1,3]], 'rhs': [3,2], 'lower': [0,0], 'upper': [0.5,2]},
     'compact_svd': {'matrix': [[1,2],[2,4],[3,6]]},
     'symmetric_eigen': {'matrix': [[2,1],[1,2]]},
     'least_squares': {'matrix': [[1,0],[1,1],[1,2]], 'rhs': [2,5,8]},

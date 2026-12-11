@@ -1,0 +1,7 @@
+# NEWTON 0.93.7 — bounded box-constrained quadratic optimization
+
+Base: c48a985cbac1f2569e59576cb03e8a60e9417b49.
+
+Adds fixed built-in box_quadratic_minimize for objective 0.5*x^T A*x-b^T*x with finite componentwise lower/upper bounds. Square symmetric matrices of order 1..16, all inputs magnitude <=1e6, positive diagonal >=1e-12 and strict row diagonal dominance. Exact Fraction comparison checks this sufficient positive-definiteness condition for validated binary64 coefficients; not all positive definite matrices are supported. Cyclic coordinate minimization clips each one-dimensional minimizer to its feasible interval; initial zero projected onto box; fixed coordinates supported. Absolute componentwise KKT residual computed with binary64 fsum, checked before and after each sweep. Tolerance 1e-12..1e-2; 512 sweeps maximum (default 256), up to 8192 coordinate visits. Reports active constraints, gradient, objective, residual and explicit limit or tolerance status. Does not certify objective gap or exact solution. No arbitrary functions, unconstrained solver changes or external dependencies.
+
+Registered with 16 admission credits (policy choice, not measured cost); 54 operations total. Six new regression tests authored: analytic interior and active bounds, coupled boundary, input ownership, partial and initial optimum, invalid data, catalogue/report integration. No tests, compilation or CI dispatch. Source-level review and exact readback only. Studio candidate 0.93.7; other versions unchanged. Next: advanced numerical analysis.

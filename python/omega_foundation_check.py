@@ -38,6 +38,7 @@ REQUIRED = {
     'omega_precision.py': {'decimal_polynomial': 'function'},
     'omega_ode.py': {'affine_ode': 'function'},
     'omega_pde.py': {'poisson_grid': 'function'},
+    'omega_box_optimize.py': {'box_quadratic_minimize': 'function'},
 }
 MAX_SOURCE_BYTES = 256 * 1024
 

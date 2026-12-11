@@ -20,6 +20,7 @@ from omega_spectral import symmetric_eigen
 from omega_svd import compact_svd
 from omega_inverse import pseudo_inverse, matrix_diagnostics
 from omega_optimize import quadratic_minimize
+from omega_box_optimize import box_quadratic_minimize
 from omega_parallel import parallel_svd
 from omega_hpc import hpc_matmul
 from omega_hpc_memory import blocked_matmul
@@ -70,6 +71,7 @@ _DECLARATIONS = (
     ('pseudo_inverse', 'NEWTON', pseudo_inverse, 8),
     ('matrix_diagnostics', 'NEWTON', matrix_diagnostics, 8),
     ('quadratic_minimize', 'NEWTON', quadratic_minimize, 8),
+    ('box_quadratic_minimize', 'NEWTON', box_quadratic_minimize, 16),
     ('parallel_svd', 'TITAN', parallel_svd, 8),
     ('hpc_matmul', 'TITAN', hpc_matmul, 8),
     ('blocked_matmul', 'TITAN', blocked_matmul, 8),
