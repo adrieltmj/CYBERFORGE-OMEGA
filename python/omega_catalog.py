@@ -10,10 +10,14 @@ MODULES = {
     'PROMETHEUS': 'Apprentissage et évaluation', 'ATHENA': 'Stockage des rapports',
     'ATLAS': 'File de tâches persistante', 'ORACLE': 'Contrôle de cohérence numérique',
     'DAEDALUS': 'Statistiques de texte', 'AEGIS': 'Contrôles HTTP locaux',
-    'SPECTRE': 'Empreintes SHA-256', 'MIRAGE': 'Fréquence d’oscillateur',
+    'SPECTRE': 'Empreintes SHA-256', 'MIRAGE': 'Synthèse et traitement numérique des signaux',
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'signal_spectrum': {'samples':[0,1,0,-1,0,1,0,-1],'sample_rate':8},
+    'signal_generate': {'frequencies':[4,8],'amplitudes':[1,.5],'sample_rate':64,'count':64},
+    'signal_convolve': {'samples':[1,2,3],'kernel':[1,1]},
+    'fir_lowpass': {'cutoff_hz':10,'sample_rate':100,'taps':31},
     'sparse_matvec': {'row_ptr':[0,2,4],'indices':[0,1,0,1],'values':[4,-1,-1,4],'vector':[1,2]},
     'sparse_cg': {'row_ptr':[0,2,4],'indices':[0,1,0,1],'values':[4,-1,-1,4],'rhs':[3,3]},
     'matrix_product_parallel': {'left':[[1,2],[3,4]],'right':[[2,0],[0,2]],'backend':'python'},
