@@ -14,6 +14,7 @@ from omega_workbench import validate_plan, verify_report
 from omega_projects import audit_projects
 from omega_evidence import audit_evidence
 from omega_compute_cache import audit_cache
+from omega_logos_memory import audit_logos_memory
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -104,6 +105,7 @@ def verify_database(path):
         audit_projects(db)
         audit_evidence(db)
         audit_cache(db)
+        audit_logos_memory(db)
         return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models)}
 
 
