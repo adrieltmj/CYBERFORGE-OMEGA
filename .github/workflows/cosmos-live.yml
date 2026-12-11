@@ -1,0 +1,75 @@
+name: COSMOS live V5
+on:
+  push:
+    branches:
+      - feature/omega-cosmos-live
+    paths:
+      - '.github/workflows/cosmos-live.yml'
+      - 'studio/**'
+      - 'tools/**'
+      - 'python/**'
+      - 'src/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Toolchain identity
+        run: |
+          rustc --version
+          cargo --version
+          python --version
+      - name: Check inline browser JavaScript syntax
+        shell: bash
+        run: |
+          python -c "import re,pathlib; [(pathlib.Path('studio') / (p.stem+'-script-'+str(i)+'.js')).write_text(s,encoding='utf-8') for p in [pathlib.Path('studio/index.html'),pathlib.Path('studio/workbench.html')] for i,s in enumerate(re.findall(r'<script[^>]*>(.*?)</script>',p.read_text(encoding='utf-8'),re.S))]"
+          for script in studio/*-script-*.js; do node --check "$script"; done
+      - name: Chromium workspace interaction tests
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          node tools/test_workspace_browser.cjs
+      - name: Gate unit tests
+        run: python -m unittest discover -s tools -p "test_*.py" -v
+      - name: Compile and validate workspace
+        run: python tools/validate_platform.py --report validation-final.json
+      - name: Check actual binary and source evidence
+        shell: bash
+        run: |
+          binary=target/release/cyberforge-omega
+          if [[ "$RUNNER_OS" == Windows ]]; then binary="$binary.exe"; fi
+          python tools/release_gate.py validation-final.json "$binary" --commit "$GITHUB_SHA"
+      - name: Retain validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-${{ matrix.os }}
+          path: validation-final.json
+          if-no-files-found: warn
+      - name: Retain verified native binary
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-native-${{ matrix.os }}
+          path: |
+            target/release/cyberforge-omega
+            target/release/cyberforge-omega.exe
+          if-no-files-found: error
