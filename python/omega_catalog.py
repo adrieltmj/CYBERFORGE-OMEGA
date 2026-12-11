@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'tree_classify': {'train_rows': [[-2],[-1],[1],[2]], 'train_labels': [0,0,1,1], 'test_rows': [[-1.5],[1.5]], 'test_labels': [0,1]},
+    'forest_classify': {'train_rows': [[-2],[-1],[1],[2]], 'train_labels': [0,0,1,1], 'test_rows': [[-1.5],[1.5]], 'test_labels': [0,1], 'trees': 8},
     'ai_dataset_audit': {'train_rows': [[1],[2]], 'train_targets': [1,2], 'test_rows': [[3]], 'test_targets': [3]},
     'binomial_probability': {'trials': 10, 'successes': 5, 'probability': 0.5},
     'poisson_probability': {'rate': 2, 'count': 0},
