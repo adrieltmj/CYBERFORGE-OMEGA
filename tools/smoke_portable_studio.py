@@ -1,0 +1,82 @@
+"""Smoke-test a self-contained portable archive on a matching desktop host."""
+import argparse
+import json
+import os
+from pathlib import Path
+import queue
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from urllib.request import Request,urlopen
+import zipfile
+
+from package_studio import sha
+
+
+def smoke(archive, android=False):
+    archive=Path(archive).resolve()
+    expected=archive.with_suffix(archive.suffix+'.sha256').read_text(encoding='ascii').split()[0]
+    if sha(archive)!=expected: raise ValueError('archive digest mismatch')
+    with tempfile.TemporaryDirectory(prefix='omega portable ') as tmp:
+        root=Path(tmp)/'app'; root.mkdir()
+        with zipfile.ZipFile(archive) as z: z.extractall(root)
+        if android:
+            subprocess.run([sys.executable,'-c',
+                "from launch import verify; verify(expected='android-arm64')"],cwd=root,check=True,timeout=30)
+            print('Android archive integrity verified; runtime not executed')
+            return
+        subprocess.run([sys.executable,str(root/'launch.py'),'--verify-only'],cwd=tmp,check=True,timeout=30)
+        server=subprocess.Popen([sys.executable,'-u',str(root/'launch.py'),'--no-browser','--db',str(Path(tmp)/'user data'/'studio.sqlite3'),'--port','18765'],
+            cwd=tmp,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
+        lines=queue.Queue()
+        def reader():
+            for line in server.stdout: lines.put(line)
+        threading.Thread(target=reader,daemon=True).start()
+        try:
+            deadline=time.monotonic()+30; url=None
+            while time.monotonic()<deadline:
+                try: line=lines.get(timeout=.5)
+                except queue.Empty:
+                    if server.poll() is not None: break
+                    continue
+                print(line,end='')
+                if line.startswith('OMEGA Studio : http://127.0.0.1:'):
+                    url=line.split(' : ',1)[1].strip();break
+            if not url: raise RuntimeError('portable server did not start')
+            binary=root/'target'/'release'/('cyberforge-omega.exe' if os.name=='nt' else 'cyberforge-omega')
+            result=json.loads(subprocess.check_output([str(binary),'stats','1','2','3'],text=True,timeout=10))
+            if result['mean']!=2: raise RuntimeError('native statistics incorrect')
+            for path in ('/','/workbench'):
+                with urlopen(url+path,timeout=10) as response:
+                    if b'OMEGA' not in response.read(): raise RuntimeError('missing studio page')
+            def api(path,body=None):
+                req=Request(url+path,data=None if body is None else json.dumps(body).encode(),
+                            headers={'Content-Type':'application/json','Origin':url})
+                with urlopen(req,timeout=10) as response: return json.load(response)
+            if api('/api/live')['schema']!=1: raise RuntimeError('live endpoint invalid')
+            plan=[dict(id='native',operation='matrix_product',parameters=dict(left=[[2]],right=[[3]],backend='rust'))]
+            report=api('/api/plan',plan)
+            if report['report']['results'][0]['status']!='ok': raise RuntimeError('native matrix bridge failed')
+            api('/api/shutdown',{})
+            if server.wait(timeout=15)!=0: raise RuntimeError('unclean shutdown')
+            if not (Path(tmp)/'user data'/'studio.sqlite3').is_file(): raise RuntimeError('user database absent')
+            # Corrupt one packaged file: verification must reject it.
+            with (root/'studio'/'index.html').open('ab') as f: f.write(b'corrupt')
+            rejected=subprocess.run([sys.executable,str(root/'launch.py'),'--verify-only'],cwd=tmp,timeout=15)
+            if rejected.returncode==0: raise RuntimeError('tampered package accepted')
+            print('Portable studio smoke passed')
+        finally:
+            if server.poll() is None:
+                server.terminate()
+                try: server.wait(timeout=10)
+                except subprocess.TimeoutExpired: server.kill();server.wait()
+            server.stdout.close()
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('archive',type=Path)
+    p.add_argument('--android',action='store_true')
+    a=p.parse_args();smoke(a.archive,a.android)
