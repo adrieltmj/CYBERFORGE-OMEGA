@@ -70,7 +70,8 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 <div class="split"><div><label for="problemObjective">Objectif scientifique</label><textarea id="problemObjective" rows="3" maxlength="2048"></textarea><label for="problemModules">Domaine de calcul</label><select id="problemModules"><option value="NEWTON">Mathématiques</option><option value="COSMOS">Physique</option><option value="TITAN">Calcul numérique</option><option value="PROMETHEUS">Apprentissage</option><option value="MIRAGE">Signaux</option><option value="CORE">Statistiques</option><option value="NEWTON,COSMOS">Mathématiques et physique</option></select><button id="problemPrepare">Préparer la question LOGOS</button><p class="muted">Le texte préparé est copié dans la zone de dialogue. Relisez-le avant de l'envoyer.</p></div>
 <div><label for="problemJson">Dossier JSON à comparer</label><textarea id="problemJson" rows="7" maxlength="24000"></textarea><button id="problemCompare">Comparer les méthodes</button><label for="problemChoice">Méthode à transférer</label><select id="problemChoice"></select><button id="problemCopy" disabled>Copier vers le contrôle de plan</button></div></div>
 <label for="problemReports">Rapports déjà calculés : objet JSON id → SHA-256</label><textarea id="problemReports" rows="3" maxlength="1024" placeholder='{"methode_a":"empreinte du rapport","methode_b":"empreinte du rapport"}'></textarea><button id="problemReview" disabled>Confronter les preuves avec ORACLE</button><p id="problemStatus" role="status" class="status"></p><div class="scroll"><table><thead><tr><th>Méthode</th><th>Crédits / critères</th><th>Contrôles ORACLE</th></tr></thead><tbody id="problemRows"></tbody></table></div><details><summary>Rapport de comparaison JSON</summary><pre id="problemResult"></pre></details></div>
-<div class="panel"><h3>Autocorrection — confronter les affirmations</h3><p class="muted">Comparez les valeurs annoncées aux rapports conservés. Le contrôle ne prouve pas les affirmations générales, les unités ou les théories physiques.</p><label for="critiqueReport">Empreinte SHA-256 du rapport</label><input id="critiqueReport" maxlength="64" autocomplete="off"><button id="critiqueLatest">Utiliser le dernier calcul LOGOS</button><label for="critiqueText">Affirmations numériques JSON</label><textarea id="critiqueText" rows="6" maxlength="16000" placeholder='[{"id":"c1","operation_id":"a","field":"dot","value":7,"abs_tolerance":0}]'></textarea><div class="actions"><button id="critiqueReview">Contrôler les affirmations</button><button id="critiqueCorrection" disabled>Préparer une correction</button></div><p id="critiqueStatus" role="status" class="status"></p><div class="scroll"><table><thead><tr><th>Affirmation</th><th>Constat</th><th>Valeur enregistrée</th><th>ORACLE</th></tr></thead><tbody id="critiqueRows"></tbody></table></div><details><summary>Preuves JSON</summary><pre id="critiqueResult"></pre></details></div></section>
+<div class="panel"><h3>Autocorrection — confronter les affirmations</h3><p class="muted">Comparez les valeurs annoncées aux rapports conservés. Le contrôle ne prouve pas les affirmations générales, les unités ou les théories physiques.</p><label for="critiqueReport">Empreinte SHA-256 du rapport</label><input id="critiqueReport" maxlength="64" autocomplete="off"><button id="critiqueLatest">Utiliser le dernier calcul LOGOS</button><label for="critiqueText">Affirmations numériques JSON</label><textarea id="critiqueText" rows="6" maxlength="16000" placeholder='[{"id":"c1","operation_id":"a","field":"dot","value":7,"abs_tolerance":0}]'></textarea><div class="actions"><button id="critiqueReview">Contrôler les affirmations</button><button id="critiqueCorrection" disabled>Préparer une correction</button></div><p id="critiqueStatus" role="status" class="status"></p><div class="scroll"><table><thead><tr><th>Affirmation</th><th>Constat</th><th>Valeur enregistrée</th><th>ORACLE</th></tr></thead><tbody id="critiqueRows"></tbody></table></div><details><summary>Preuves JSON</summary><pre id="critiqueResult"></pre></details></div>
+<div class="panel"><h3>Équipe LOGOS — analyses complémentaires</h3><p class="muted">Les rôles utilisent le même modèle choisi, sans outils automatiques. Leur accord ne constitue pas une preuve indépendante. Chaque appel peut être facturé, y compris les entrées.</p><label for="teamQuestion">Problème à examiner</label><textarea id="teamQuestion" rows="4" maxlength="2048"></textarea><fieldset><legend>Rôles spécialisés (2 à 4)</legend><label><input type="checkbox" name="teamRole" value="reasoning" checked> Raisonnement</label><label><input type="checkbox" name="teamRole" value="mathematics" checked> Mathématiques</label><label><input type="checkbox" name="teamRole" value="physics"> Physique</label><label><input type="checkbox" name="teamRole" value="critic" checked> Critique</label></fieldset><label for="teamBudget">Budget maximal de sortie demandé</label><select id="teamBudget"><option value="768">768 tokens</option><option value="1536" selected>1 536 tokens</option><option value="3072">3 072 tokens</option><option value="8192">8 192 tokens</option></select><div class="actions"><button id="teamPreview">Prévisualiser les appels</button><button id="teamRun" class="primary" disabled>Autoriser l'équipe</button><button id="teamClear">Effacer</button></div><p id="teamStatus" role="status" class="status"></p><pre id="teamPlan"></pre><div id="teamResults" aria-live="polite"></div></div></section>
 </main></div>
 <script>
 'use strict';
@@ -79,6 +80,7 @@ const tabs=[...document.querySelectorAll('[data-view]')];
 let skills=[],draft=null,busy=false,reports=[],series=[],bundleStamp=null;
 let logosHistory=[],logosIdentity=null,logosBusy=false,logosPreviewStamp=null,logosPlan=null;
 let problemStamp=null,problemDraft=null,logosTicket=null,logosEvidenceSha=null,critiqueStamp=null,critiqueHash=null;
+let teamStamp=null,teamApproval=null,teamBusy=false;
 const show=(id,text)=>{el(id).textContent=String(text)};
 function view(name,focus=true){
  const tab=tabs.find(b=>b.dataset.view===name);if(!tab)return;
@@ -99,7 +101,7 @@ function task(status,fn){
 function option(select,value,label){const o=document.createElement('option');o.value=String(value);o.textContent=label;select.append(o)}
 function metric(host,label,value){const box=document.createElement('div');box.className='metric';const key=document.createElement('small'),v=document.createElement('strong');key.textContent=label;v.textContent=String(value??'N/D');box.append(key,v);host.append(box)}
 function row(host,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v??'N/D');tr.append(td)}host.append(tr)}
-function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value;el('logosCopyPlan').disabled=busy||logosPreviewStamp===null||logosPreviewStamp!==el('logosPlan').value;el('logosExecute').disabled=el('logosCopyPlan').disabled||!logosTicket;el('logosSynthesis').disabled=busy||logosBusy||!logosEvidenceSha;el('logosExtract').disabled=busy||logosBusy||!logosHistory.some(m=>m.role==='assistant');el('logosSend').disabled=logosBusy||busy;el('logosClear').disabled=logosBusy;el('problemPrepare').disabled=busy||logosBusy;el('problemCopy').disabled=busy||problemStamp===null||problemStamp!==el('problemJson').value;el('problemReview').disabled=el('problemCopy').disabled;el('critiqueLatest').disabled=busy||!logosEvidenceSha;el('critiqueCorrection').disabled=busy||logosBusy||critiqueStamp===null||critiqueStamp!==critiqueInputStamp()}
+function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value;el('logosCopyPlan').disabled=busy||logosPreviewStamp===null||logosPreviewStamp!==el('logosPlan').value;el('logosExecute').disabled=el('logosCopyPlan').disabled||!logosTicket;el('logosSynthesis').disabled=busy||logosBusy||!logosEvidenceSha;el('logosExtract').disabled=busy||logosBusy||!logosHistory.some(m=>m.role==='assistant');el('logosSend').disabled=logosBusy||teamBusy||busy;el('logosClear').disabled=logosBusy;el('problemPrepare').disabled=busy||logosBusy;el('problemCopy').disabled=busy||problemStamp===null||problemStamp!==el('problemJson').value;el('problemReview').disabled=el('problemCopy').disabled;el('critiqueLatest').disabled=busy||!logosEvidenceSha;el('critiqueCorrection').disabled=busy||logosBusy||critiqueStamp===null||critiqueStamp!==critiqueInputStamp();el('teamRun').disabled=busy||logosBusy||teamBusy||!teamApproval||teamStamp!==teamInputStamp();el('teamPreview').disabled=busy||teamBusy||logosBusy;el('teamClear').disabled=teamBusy||busy}
 function invalidate(){draft=null;el('planSteps').replaceChildren();el('designMetrics').replaceChildren();el('assumptions').replaceChildren();show('planRaw','');show('rationale','Paramètres à préparer.');syncButtons()}
 function makeFields(){
  invalidate();const skill=skills[Number(el('skill').value)];const host=el('fields');host.replaceChildren();if(!skill)return;
@@ -248,7 +250,7 @@ el('logosCheck').onclick=task('logosStatus',async()=>{
  show('logosStatus','Configuration locale consultée, aucun appel au modèle.');
 });
 el('logosSend').onclick=async()=>{
- if(logosBusy||busy)return;
+ if(logosBusy||teamBusy||busy)return;
  const provider=el('logosProvider').value,model=el('logosModel').value.trim(),question=el('logosQuestion').value.trim(),identity=provider+'|'+model;
  if(!model||!question||!el('logosConsent').checked){show('logosStatus','Indiquez un modèle, une question et confirmez cet envoi.');return}
  if(logosBytes(question)>16384){show('logosStatus','Question trop volumineuse.');return}
@@ -361,6 +363,36 @@ el('critiqueCorrection').onclick=task('critiqueStatus',async()=>{
  el('logosQuestion').value=r.prompt;el('logosConsent').checked=false;el('logosQuestion').focus();
  show('critiqueStatus','Correction préparée ; aucun appel au modèle.')
 });
+function teamInput(){return {provider:el('logosProvider').value,model:el('logosModel').value.trim(),question:el('teamQuestion').value.trim(),roles:[...document.querySelectorAll('input[name="teamRole"]:checked')].map(x=>x.value),total_tokens:Number(el('teamBudget').value)}}
+function teamInputStamp(){return JSON.stringify(teamInput())}
+function invalidateTeam(){teamStamp=null;teamApproval=null;show('teamPlan','');syncButtons()}
+for(const id of ['teamQuestion','teamBudget','logosProvider','logosModel'])el(id).addEventListener('input',invalidateTeam);
+for(const r of document.querySelectorAll('input[name="teamRole"]'))r.addEventListener('change',invalidateTeam);
+el('teamClear').onclick=()=>{if(!teamBusy&&!busy){invalidateTeam();el('teamResults').replaceChildren();show('teamStatus','Analyses effacées de la page.')}};
+el('teamPreview').onclick=task('teamStatus',async()=>{
+ invalidateTeam();const stamp=teamInputStamp(),r=await api('/api/logos/team/preview',teamInput());
+ if(stamp!==teamInputStamp()||r.model_called!==false)throw Error('Configuration modifiée.');
+ teamStamp=stamp;teamApproval=r.team_sha256;
+ show('teamPlan',r.maximum_calls+' appels au maximum · '+r.total_requested_output_tokens+' tokens de sortie demandés · entrées non incluses · tarif non estimé.');
+ show('teamStatus','Aucun appel envoyé. Vérifiez les paramètres et autorisez séparément.')
+});
+el('teamRun').onclick=async()=>{
+ if(busy||logosBusy||teamBusy||!teamApproval||teamStamp!==teamInputStamp())return;
+ const input=teamInput(),stamp=teamStamp,approval=teamApproval;
+ if(!confirm('Autoriser jusqu’à '+(input.roles.length+1)+' appels au modèle '+input.model+' ? Les analyses seront transmises au même fournisseur pour la synthèse. Des frais peuvent être engagés.'))return;
+ teamApproval=null;teamBusy=true;syncButtons();el('teamResults').replaceChildren();
+ const controls=[...['teamQuestion','teamBudget','logosProvider','logosModel'].map(el),...document.querySelectorAll('input[name="teamRole"]')];
+ controls.forEach(c=>c.disabled=true);show('teamStatus','Analyses en cours…');
+ try{
+  const r=await api('/api/logos/team/run',{...input,team_sha256:approval,confirm:true});
+  if(teamInputStamp()!==stamp||r.team_sha256!==approval)throw Error('Configuration modifiée.');
+  const host=el('teamResults');
+  for(const a of r.analyses){const section=document.createElement('section'),h=document.createElement('h3'),p=document.createElement('pre');h.textContent=a.role+(a.truncated?' · extrait':'');p.textContent=a.answer;section.append(h,p);host.append(section)}
+  if(r.synthesis!==null){const h=document.createElement('h3'),p=document.createElement('pre');h.textContent='Synthèse non vérifiée'+(r.synthesis_truncated?' · extrait':'');p.textContent=r.synthesis;host.append(h,p)}
+  show('teamStatus',r.attempted_calls+' appel(s) tenté(s). '+(r.state==='completed'?'Analyses terminées, non vérifiées.':'Résultat partiel, arrêt : '+r.stopped_at+'. Aucun nouvel essai automatique.'))
+ }catch(e){show('teamStatus','Erreur : '+e.message)}
+ finally{teamBusy=false;controls.forEach(c=>c.disabled=false);syncButtons()}
+};
 syncButtons();
 api('/api/status').then(r=>show('productVersion','OMEGA / STUDIO · '+r.version)).catch(()=>show('productVersion','OMEGA / STUDIO · version indisponible'));
 </script></body></html>

@@ -57,6 +57,7 @@ from omega_scale import estimate_scale
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
+from omega_logos_agents import configuration as team_configuration,preview_team,run_team
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -226,6 +227,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/diagnostics': return self.respond(200,diagnostics(self.server.store,STUDIO,self.server.autotune.snapshot()))
             if self.path=='/api/creation/skills': return self.respond(200,skills_catalog())
             if self.path=='/api/logos/capabilities': return self.respond(200,logos_capabilities())
+            if self.path=='/api/logos/team/configuration': return self.respond(200,team_configuration())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
             if self.path in ('/api/history','/api/plans'):
@@ -245,6 +247,7 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection=True
             return
         if self.path=='/api/logos/chat': return self._logos_chat(p)
+        if self.path=='/api/logos/team/run': return self._logos_team(p)
         if not self.server.operation_lock.acquire(timeout=.1):
             return self.respond(503,{'error':'Moteur occupé'})
         try:
@@ -263,6 +266,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200,result)
         except (ValueError,TypeError,ArithmeticError,RecursionError,UnicodeError):
             return self.respond(400,{'error':'LOGOS : vérifier le modèle, les paramètres, la clé ou la disponibilité du fournisseur'})
+        finally:
+            self.server.logos_lock.release()
+
+    def _logos_team(self,p):
+        if not isinstance(p,dict) or set(p)!={'provider','model','question','roles','total_tokens','team_sha256','confirm'}:
+            return self.respond(400,{'error':'Requête équipe LOGOS invalide'})
+        if not self.server.logos_lock.acquire(blocking=False):
+            return self.respond(503,{'error':'Une requête LOGOS est déjà en cours'})
+        try:
+            return self.respond(200,run_team(**p))
+        except (ValueError,TypeError,ArithmeticError,RecursionError,UnicodeError):
+            return self.respond(400,{'error':'Équipe LOGOS : paramètres, budget ou autorisation invalides'})
         finally:
             self.server.logos_lock.release()
 
@@ -403,6 +418,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(p,dict) or set(p)!={'report_sha256'}: raise ValueError('invalid synthesis request')
                 check_admission(self.server.autotune.snapshot())
                 return self.respond(200,synthesis_prompt(retained_report(self.server.store,p['report_sha256'])))
+            if self.path=='/api/logos/team/preview':
+                if not isinstance(p,dict) or set(p)!={'provider','model','question','roles','total_tokens'}:
+                    raise ValueError('invalid team preview')
+                return self.respond(200,preview_team(**p))
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
