@@ -9,7 +9,7 @@ CREDITS = MappingProxyType({
     'heat_diffusion': 5, 'heat_grid': 6, 'wave_line': 5,
     'bootstrap_mean': 6, 'linear_fit': 6, 'evaluate_linear': 7,
     'dense_evaluate': 8,
-    'polynomial_derivatives': 2, 'polynomial_integral': 5, 'polynomial_root': 4,
+    'polynomial_derivatives': 2, 'polynomial_integral': 5, 'polynomial_root': 4, 'linear_interpolate': 3,
 })
 MAX_CREDITS = 128
 if set(CREDITS) != set(OPERATIONS):
