@@ -20,7 +20,7 @@ class BackupTests(unittest.TestCase):
 
     def test_snapshot_and_reopen(self):
         r=snapshot(self.src,self.dst)
-        self.assertEqual(r,{'reports':{'mission':0,'plan':1,'benchmark':0},'queued_tasks':1,'finished_tasks':0,'models':1})
+        self.assertEqual(r,{'reports':{'mission':0,'plan':1,'benchmark':0},'queued_tasks':1,'finished_tasks':0,'models':1,'tables':0})
         self.assertEqual(verify_database(self.dst),r)
         store=ReportStore(self.dst)
         self.assertEqual(ModelRegistry(store).list()[0]['id'],self.key)

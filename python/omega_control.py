@@ -25,6 +25,7 @@ from omega_catalog import catalog
 from omega_ai_contract import ai_capabilities
 from omega_knowledge import search_reports, predict_saved
 from omega_registry import ModelRegistry
+from omega_table_registry import TableRegistry
 from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
 from omega_backup import verify_database
@@ -32,7 +33,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.96.5"
+RELEASE = "0.96.6"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -169,9 +170,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200,dict(version=RELEASE,backend='Python',threads=os.cpu_count(),uptime_s=round(time.monotonic()-self.server.started,1),reports=len(self.server.store.history('mission')),telemetry=self.server.telemetry.sample(self.server.store.path)))
             if self.path=='/api/audit':
                 audit=verify_database(self.server.store.path)
-                return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models']})
+                return self.respond(200,{'checksums':'verified','report_counts':audit['reports'],'queued_tasks':audit['queued_tasks'],'finished_tasks':audit['finished_tasks'],'models':audit['models'],'tables':audit['tables']})
             if self.path=='/api/hardware': return self.respond(200,capabilities())
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
+            if self.path=='/api/tables': return self.respond(200,self.server.tables.list())
             if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
             if self.path=='/api/events/summary': return self.respond(200,summarize_events(self.server.events.snapshot()))
             if self.path=='/api/catalog': return self.respond(200,catalog())
@@ -197,6 +199,18 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/backend-comparison':
                 if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
                 return self.respond(200,compare_backends(p['repeats']))
+            if self.path=='/api/tables/pin':
+                if not isinstance(p,dict) or set(p)!={'report_sha256','operation_id'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.tables.pin(**p))
+            if self.path=='/api/tables/load':
+                if not isinstance(p,dict) or set(p)!={'id'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.tables.load(p['id']))
+            if self.path=='/api/tables/search':
+                if not isinstance(p,dict) or set(p)!={'column'}: raise ValueError('invalid request')
+                return self.respond(200,self.server.tables.search(p['column']))
+            if self.path=='/api/tables/remove':
+                if not isinstance(p,dict) or set(p)!={'id','confirm'} or p['confirm'] is not True: raise ValueError('confirmation required')
+                return self.respond(200,self.server.tables.remove(p['id']))
             if self.path=='/api/registry/pin':
                 if not isinstance(p,dict) or set(p)!={'report_sha256','operation_id'}: raise ValueError('invalid request')
                 return self.respond(200,self.server.registry.pin(**p))
@@ -268,8 +282,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
-    store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store)
-    server=LocalHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
+    store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); tables=TableRegistry(store)
+    server=LocalHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.tables=tables; server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 

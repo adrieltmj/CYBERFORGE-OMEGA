@@ -6,7 +6,7 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.request import Request, urlopen
-from omega_control import create_server, RELEASE
+from omega_control import create_server, RELEASE, RETENTION
 from omega_backup import snapshot
 from omega_workbench import verify_report
 
@@ -47,7 +47,7 @@ class ReleaseTests(unittest.TestCase):
                     result = req('/api/plan', [example])
                     self.assertTrue(verify_report(result))
                     self.assertEqual(result['report']['results'][0]['status'], 'ok')
-            self.assertEqual(req('/api/audit')['report_counts']['plan'], len(examples))
+            self.assertEqual(req('/api/audit')['report_counts']['plan'], min(RETENTION,len(examples)))
 
     def test_science_to_recovery(self):
         with tempfile.TemporaryDirectory() as d:

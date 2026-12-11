@@ -65,6 +65,7 @@ REQUIRED = {
     'omega_table_batch.py': {'table_batch_aggregate': 'function'},
     'omega_table_statistics.py': {'table_robust_statistics': 'function', 'table_correlations': 'function'},
     'omega_table_pipeline.py': {'table_pipeline': 'function', 'table_join': 'function'},
+    'omega_table_registry.py': {'TableRegistry': 'class', 'verify_table_registry': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
