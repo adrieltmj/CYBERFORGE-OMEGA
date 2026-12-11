@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'orbital_elements': {'relative_position': [1,0,0], 'relative_velocity': [0,1,0]},
+    'gravity_nbody': {'masses': [1,1], 'positions': [[-.5,0,0],[.5,0,0]], 'velocities': [[0,-.7071067811865476,0],[0,.7071067811865476,0]], 'steps': 100},
     'stationary_schrodinger_1d': {'potential': [0,0,0,0,0], 'states': 3},
     'quantum_evolution_1d': {'potential': [0,0,0,0,0], 'initial_real': [0,0,1,0,0], 'steps': 40},
     'electrostatic_field': {'charges': [1e-6], 'positions': [[0,0,0]], 'points': [[1,0,0],[2,0,0]]},

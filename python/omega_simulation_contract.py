@@ -4,6 +4,8 @@ import math
 
 # Source-level descriptions of the existing solvers, not hardware probes.
 SOLVER_CONTRACTS = {
+    'orbital_elements': {'method':'two_body_osculating_invariants','units':'normalized_gravity_G_one','diagnostic':'specific_energy','step_rule':'not_time_dependent'},
+    'gravity_nbody': {'method':'direct_pairwise_velocity_verlet','units':'normalized_gravity_G_one','max_bodies':8,'max_steps':4096,'max_samples':48,'diagnostic':'scaled_energy_drift','step_rule':'dt*max(pair_frequency,relative_speed/distance)<=0.05'},
     'stationary_schrodinger_1d': {'method':'finite_difference_symmetric_eigensystem','units':'dimensionless_hbar_one','shape_limits':[2,16],'boundary':'zero_dirichlet','diagnostic':'scaled_residual_max','step_rule':'not_time_dependent'},
     'quantum_evolution_1d': {'method':'discrete_spectral_propagation','units':'dimensionless_hbar_one','shape_limits':[2,16],'max_steps':512,'max_samples':64,'boundary':'zero_dirichlet','diagnostic':'max_sampled_norm_error','step_rule':'max(abs(energy))*duration<=1e6'},
     'electrostatic_field': {'method':'coulomb_superposition','units':'SI','max_sources':16,'max_points':64,'diagnostic':'minimum_source_distance_m','step_rule':'not_time_dependent'},

@@ -26,6 +26,7 @@ from omega_fluid import advection_diffusion_1d, viscous_burgers_1d
 from omega_thermodynamics import ideal_gas_process, carnot_cycle
 from omega_electromagnetism import electrostatic_field, charged_particle_uniform
 from omega_quantum import stationary_schrodinger_1d, quantum_evolution_1d
+from omega_astrophysics import orbital_elements, gravity_nbody
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
 from omega_interpolation import linear_interpolate
@@ -101,6 +102,8 @@ _DECLARATIONS = (
     ('charged_particle_uniform', 'COSMOS', charged_particle_uniform, 16),
     ('stationary_schrodinger_1d', 'COSMOS', stationary_schrodinger_1d, 16),
     ('quantum_evolution_1d', 'COSMOS', quantum_evolution_1d, 24),
+    ('orbital_elements', 'COSMOS', orbital_elements, 4),
+    ('gravity_nbody', 'COSMOS', gravity_nbody, 24),
     ('wave_line', 'COSMOS', wave_line, 5),
     ('polynomial_derivatives', 'NEWTON', polynomial_derivatives, 2),
     ('polynomial_integral', 'NEWTON', polynomial_integral, 5),
