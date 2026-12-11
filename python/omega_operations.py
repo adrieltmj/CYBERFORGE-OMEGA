@@ -21,6 +21,8 @@ from omega_precision import rational_polynomial, rational_interpolate, rational_
 
 from omega_physics import gravity_nbody, heat_volume, coupled_oscillators
 
+from omega_model_search import dense_model_search
+
 OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',dot),
               'polynomial': ('NEWTON',polynomial), 'oscillator': ('COSMOS',oscillator),
               'metrics': ('PROMETHEUS',metrics), 'matrix_product': ('TITAN',matrix_product),
@@ -47,7 +49,8 @@ OPERATIONS = MappingProxyType({'describe': ('CORE',describe), 'dot': ('TITAN',do
               'decimal_sqrt': ('NEWTON',decimal_sqrt),
               'gravity_nbody': ('COSMOS',gravity_nbody),
               'heat_volume': ('COSMOS',heat_volume),
-              'coupled_oscillators': ('COSMOS',coupled_oscillators)} )
+              'coupled_oscillators': ('COSMOS',coupled_oscillators),
+              'dense_model_search': ('PROMETHEUS',dense_model_search)} )
 
 SIGNATURES = MappingProxyType({name: inspect.signature(fn) for name, (_, fn) in OPERATIONS.items()})
 
