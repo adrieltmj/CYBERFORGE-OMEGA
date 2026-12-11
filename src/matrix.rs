@@ -1,5 +1,5 @@
 //! Bounded dense linear algebra for numerical research.
-use crate::{dot_lanes_prevalidated, dot_prevalidated, finite, ComputeError};
+use crate::{arm64::{self, Arm64Path}, dot_lanes_prevalidated, dot_prevalidated, dot_staged, finite, ComputeError};
 
 pub const MAX_DIMENSION: usize = 128;
 
@@ -46,6 +46,15 @@ impl Matrix {
     /// Experimental lane-staged path; opt-in, with the same ordered reduction.
     pub fn multiply_lanes(&self, rhs: &Self) -> Result<Self, ComputeError> {
         self.multiply_with(rhs, dot_lanes_prevalidated)
+    }
+    /// Opt-in ARM64-oriented software path, with an explicit scalar fallback.
+    pub fn multiply_arm64(&self, rhs: &Self) -> Result<(Self, Arm64Path), ComputeError> {
+        let path = arm64::profile().preferred_path();
+        let product = match path {
+            Arm64Path::Scalar => self.multiply(rhs),
+            Arm64Path::TwoLaneCandidate => self.multiply_with(rhs, dot_staged::<2>),
+        }?;
+        Ok((product, path))
     }
     fn multiply_with(&self, rhs: &Self, product: fn(&[f64], &[f64]) -> Result<f64, ComputeError>) -> Result<Self, ComputeError> {
         if self.cols != rhs.rows {
@@ -119,6 +128,18 @@ mod tests {
         assert_eq!(a.multiply_lanes(&b).unwrap().values(), &[6.0, 12.0]);
         let large = m(1, 1, &[f64::MAX]);
         assert_eq!(large.multiply_lanes(&m(1, 1, &[2.0])), Err(ComputeError::NonFinite));
+    }
+
+    #[test]
+    fn arm64_route_matrix_parity() {
+        let a = m(1, 5, &[1e16, 1.0, -1e16, 2.0, 3.0]);
+        let b = m(5, 2, &[1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0]);
+        let (result, path) = a.multiply_arm64(&b).unwrap();
+        assert_eq!(result.values(), &[6.0, 12.0]);
+        assert_eq!(path, arm64::profile().preferred_path());
+        assert_eq!(a.multiply_arm64(&a), Err(ComputeError::LengthMismatch));
+        let large = m(1, 1, &[f64::MAX]);
+        assert_eq!(large.multiply_arm64(&m(1, 1, &[2.0])), Err(ComputeError::NonFinite));
     }
 
     #[test]

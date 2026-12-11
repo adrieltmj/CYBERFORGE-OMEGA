@@ -253,6 +253,9 @@ pub fn trapezoid(values: &[f64], step: f64) -> Result<f64, ComputeError> {
     Ok(total)
 }
 
+/// Opt-in ARM64 scientific routing.
+pub mod arm64;
+
 /// Dense scientific matrix operations.
 pub mod matrix;
 
