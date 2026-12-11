@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'sparse_matvec': {'row_ptr':[0,2,4],'indices':[0,1,0,1],'values':[4,-1,-1,4],'vector':[1,2]},
+    'sparse_cg': {'row_ptr':[0,2,4],'indices':[0,1,0,1],'values':[4,-1,-1,4],'rhs':[3,3]},
     'matrix_product_parallel': {'left':[[1,2],[3,4]],'right':[[2,0],[0,2]],'backend':'python'},
     'least_squares_qr': {'matrix':[[1,0],[1,1],[1,2]],'rhs':[1,3,5]},
     'tridiagonal_solve': {'lower':[-1,-1],'diagonal':[4,4,4],'upper':[-1,-1],'rhs':[3,2,3]},
