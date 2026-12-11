@@ -424,7 +424,7 @@ function adaptive(cpu,cores,active,hardware={},tune=null){
   if(energy==='economy'||active||hot||busy||load!==null&&load>=.6||energy==='auto'&&low)constrained=true;
   else if((load===null||load<=.35)&&(!finite(hardware.host_cpu_percent)||hardware.host_cpu_percent<=55)&&(!finite(hardware.cpu_soc_temperature_c)||hardware.cpu_soc_temperature_c<75)&&!(energy==='auto'&&low))constrained=false;
   panel.dataset.energy=constrained?'economy':'normal';
-  const lim=tune?.limits,valid=lim&&['eco','balanced','performance','workstation'].includes(tune.profile)&&Number.isInteger(lim.workers)&&lim.workers>=1&&lim.workers<=4&&finite(lim.frame_ms)&&lim.frame_ms>=40&&lim.frame_ms<=250&&finite(lim.canvas_dpr)&&lim.canvas_dpr>=1&&lim.canvas_dpr<=2&&finite(lim.poll_ms)&&lim.poll_ms>=1500&&lim.poll_ms<=5000;
+  const lim=tune?.limits,valid=lim&&['eco','balanced','performance','workstation'].includes(tune.profile)&&Number.isInteger(lim.workers)&&lim.workers>=1&&lim.workers<=16&&finite(lim.frame_ms)&&lim.frame_ms>=40&&lim.frame_ms<=250&&finite(lim.canvas_dpr)&&lim.canvas_dpr>=1&&lim.canvas_dpr<=2&&finite(lim.poll_ms)&&lim.poll_ms>=1500&&lim.poll_ms<=5000;
   if(valid){
     const selected=typeof preferences!=='undefined'&&typeof prefProfiles!=='undefined'?prefProfiles[preferences.profile]:null;
     const visualBase=selected?selected[0]:40,visualDpr=selected?selected[1]:2;
