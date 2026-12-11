@@ -24,7 +24,7 @@ async function main() {
     const url='http://127.0.0.1:'+port;
     await page.goto(url+'/workbench#experiences');
     const plan=page.locator('#plan').locator('xpath=ancestor::section[1]');
-    const menu=page.locator('.ow-toolbar select');
+    const menu=page.getByRole('combobox',{name:'Choisir un panneau'});
     await menu.waitFor();
     await page.locator('#plan').fill('[{"id":"keep","operation":"describe","parameters":{"values":[1,2]}}]');
     await plan.getByRole('button',{name:'Réduire',exact:true}).click();
@@ -97,7 +97,7 @@ async function main() {
     await page.setViewportSize({width:390,height:844});
     await page.goto(url+'/workbench#experiences');
     await page.locator('.ow-toolbar').waitFor();
-    assert.equal(await page.locator('.ow-toolbar select').isVisible(),true);
+    assert.equal(await page.getByRole('combobox',{name:'Choisir un panneau'}).isVisible(),true);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'mobile horizontal overflow');
     assert.deepEqual(errors,[]);
     console.log('Workspace browser checks passed');
