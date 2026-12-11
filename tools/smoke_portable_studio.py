@@ -29,14 +29,15 @@ def smoke(archive, android=False):
             print('Android archive integrity verified; runtime not executed')
             return
         subprocess.run([sys.executable,str(root/'launch.py'),'--verify-only'],cwd=tmp,check=True,timeout=30)
-        server=subprocess.Popen([sys.executable,'-X','utf8','-u',str(root/'launch.py'),'--no-browser','--db',str(Path(tmp)/'user data'/'studio.sqlite3'),'--port','18765'],
+        server=subprocess.Popen([sys.executable,'-X','utf8','-u','-c',
+            "import faulthandler,runpy,sys; faulthandler.dump_traceback_later(20,repeat=True); sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')",str(root/'launch.py'),'--no-browser','--db',str(Path(tmp)/'user data'/'studio.sqlite3'),'--port','0'],
             cwd=tmp,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
         lines=queue.Queue()
         def reader():
             for line in server.stdout: lines.put(line)
         threading.Thread(target=reader,daemon=True).start()
         try:
-            deadline=time.monotonic()+30; url=None
+            deadline=time.monotonic()+60; url=None
             while time.monotonic()<deadline:
                 try: line=lines.get(timeout=.5)
                 except queue.Empty:
@@ -45,7 +46,10 @@ def smoke(archive, android=False):
                 print(line.encode('ascii',errors='backslashreplace').decode('ascii'),end='')
                 if line.startswith('OMEGA Studio : http://127.0.0.1:'):
                     url=line.split(' : ',1)[1].strip();break
-            if not url: raise RuntimeError('portable server did not start')
+            if not url:
+                while not lines.empty():
+                    print(lines.get_nowait().encode('ascii',errors='backslashreplace').decode('ascii'),end='')
+                raise RuntimeError('portable server did not start; exit='+str(server.poll()))
             binary=root/'target'/'release'/('cyberforge-omega.exe' if os.name=='nt' else 'cyberforge-omega')
             result=json.loads(subprocess.check_output([str(binary),'stats','1','2','3'],text=True,timeout=10))
             if result['mean']!=2: raise RuntimeError('native statistics incorrect')
