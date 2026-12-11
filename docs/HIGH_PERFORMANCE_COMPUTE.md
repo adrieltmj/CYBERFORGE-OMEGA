@@ -1,0 +1,11 @@
+# High Performance Compute — first increment
+
+The UI roadmap V15–V19 is deferred in favor of scientific engine work. The existing 20 plan operations are retained; three new operations extend the catalogue to 23.
+
+- TITAN matrix_product_parallel: dimensions up to 128 per axis subject to 2048 input cells and 1024 result cells, e.g. two 32x32 dense matrices. The previous matrix_product accepts at most 16 per axis and 256 total input cells. The new native matmul-stdin command bypasses OS argument-length limits with a bounded 1 MiB stream, supports up to 128x128 native matrices and requests 1–8 workers from the existing Rust scoped-thread implementation. Available CPU and row count constrain effective parallelism. The plan adapter checks all output values against compensated Python dot products, so this is a correctness-first route, not an established speedup. Missing native binary permits auto fallback to Python; an installed but incompatible/failing binary is an explicit error.
+- NEWTON least_squares_qr: Householder QR for full-column-rank systems, up to 128 observations and 32 unknowns subject to 2048 matrix cells. Residual norm and normal-equation residual are reported; no condition-number guarantee.
+- NEWTON tridiagonal_solve: Thomas O(n) elimination and storage for strictly row-diagonally-dominant banded systems of up to 1024 unknowns. This is not a general dense 1024x1024 solver. The previous general dense solver is unchanged at 32 unknowns.
+
+All operations are exposed in the registered plan catalogue, fixed admission credits and visual editor. Existing 64 KiB HTTP/report bounds and inter-block numeric transfer bounds are unchanged; combinations of individually valid large operations may exceed the total report budget. Tests have been authored, not run. Neither native build nor benchmark is launched. The inherited workflow is triggered by the final validation branch only (or explicit manual dispatch). No CPU speedup, GPU support, distributed performance or hardware-specific throughput is claimed.
+
+Next priority: efficient verified native routing with explicit verification policy; sparse algebra, FFT integration, dependency-aware bounded scheduling and resource-aware benchmarks. Full validation and portable builds remain reserved for V59.
