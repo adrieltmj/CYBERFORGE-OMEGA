@@ -8,6 +8,7 @@ import json
 import math
 import os
 import sqlite3
+import socket
 import time
 from contextlib import closing
 from datetime import datetime, timezone
@@ -257,10 +258,28 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
 
 
+class LoopbackHTTPServer(HTTPServer):
+    """Prevent multiple listeners sharing a Windows loopback port."""
+    allow_reuse_address = os.name != 'nt'
+    allow_reuse_port = False
+
+    def server_bind(self):
+        if os.name == 'nt':
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            super().server_bind()
+        except OSError as exc:
+            # Winsock can report address-in-use or access-denied for an
+            # exclusive/reserved port. Normalize only errors from bind.
+            if os.name == 'nt' and getattr(exc, 'winerror', None) in (10048, 10013):
+                raise OSError(errno.EADDRINUSE, 'Loopback port unavailable') from exc
+            raise
+
+
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store)
-    server=HTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
