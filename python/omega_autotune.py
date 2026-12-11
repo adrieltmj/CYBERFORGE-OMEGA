@@ -7,7 +7,8 @@ import threading
 import time
 from pathlib import Path
 from omega_hardware_live import HardwareSampler
-from omega_scheduler import MAX_WORKERS,preview_schedule,run_parallel_plan
+from omega_scheduler import ELASTIC_WORKERS,preview_schedule,run_parallel_plan
+from omega_performance_memory import PerformanceMemory
 from omega_workbench import run_plan
 
 MIB=1024**2
@@ -138,6 +139,7 @@ class AutoTuner:
         self.sampler=sampler or HardwareSampler()
         self.probe=probe;self.clock=clock;self.lock=threading.RLock()
         self.current=None;self.last=None;self.cool=0;self.last_route=None
+        self.memory=PerformanceMemory()
         self.snapshot()  # real startup diagnosis, no benchmark or GPU import
 
     def snapshot(self):
@@ -155,13 +157,14 @@ class AutoTuner:
                 if self.cool>=3: old+=1;self.cool=0
             else: self.cool=0
             profile=ORDER[old];limits=dict(PROFILES[profile])
-            limits['workers']=min(MAX_WORKERS,limits['workers'],max(1,hardware['effective_cpus']-1))
+            if profile=='workstation': limits['workers']=ELASTIC_WORKERS
+            limits['workers']=min(ELASTIC_WORKERS,limits['workers'],max(1,hardware['effective_cpus']-1))
             if hardware['available_bytes'] is not None:
                 limits['workers']=min(limits['workers'],max(1,(hardware['available_bytes']-256*MIB)//(256*MIB)))
             self.current=dict(schema=1,profile=profile,target_profile=ORDER[target],limits=limits,
                 hardware=hardware,sensors=sensors,reasons=reasons,
                 recovery_samples_remaining=max(0,3-self.cool) if target>old else 0,
-                gpu_policy='explicit_only',last_execution=self.last_route,
+                gpu_policy='explicit_only',last_execution=self.last_route,performance_memory=self.memory.summary(),
                 policy='adaptive_safe_v1')
             self.last=now
             return copy.deepcopy(self.current)
@@ -174,14 +177,27 @@ class AutoTuner:
         from omega_scheduler import PARALLEL_SAFE
         from omega_workbench import validate_plan
         plan=validate_plan(plan)
-        parallel=False
+        parallel=False;key=None;decision='serial_default'
+        batch_limit=min(128,max(24,workers*8))
         if mode=='auto' and workers>1 and all(b['operation'] in PARALLEL_SAFE for b in plan):
-            schedule=preview_schedule(plan,workers,budget)
-            parallel=any(b['mode']=='process' and b['credits']>=8 for b in schedule['batches'])
+            schedule=preview_schedule(plan,workers,budget,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit)
+            if any(b['mode']=='process' and b['credits']>=8 for b in schedule['batches']):
+                key=self.memory.key(plan,state['profile'],workers)
+                with self.lock:
+                    selected,decision=self.memory.choose(key)
+                parallel=selected=='parallel_cpu'
         route='parallel_cpu' if parallel else 'serial_cpu'
         with self.lock:
-            self.last_route=dict(route=route,workers=workers if parallel else 1,profile=state['profile'])
+            self.last_route=dict(route=route,workers=workers if parallel else 1,profile=state['profile'],decision=decision)
             if self.current is not None: self.current['last_execution']=dict(self.last_route)
+        started=self.clock()
         # Infrastructure errors propagate; do not run an experiment twice.
-        if parallel: return run_parallel_plan(plan,workers,budget=budget,events=events)
-        return run_plan(plan,budget=budget,events=events)
+        if parallel:
+            result=run_parallel_plan(plan,workers,budget=budget,events=events,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit)
+        else:
+            result=run_plan(plan,budget=budget,events=events)
+        if key is not None and all(r['status']=='ok' for r in result['report']['results']):
+            with self.lock:
+                self.memory.record(key,route,self.clock()-started)
+                self.current['performance_memory']=self.memory.summary()
+        return result
