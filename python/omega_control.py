@@ -2,6 +2,7 @@
 import argparse
 import base64
 from omega_ports import LocalHTTPServer, open_port
+from omega_http_input import allowed_origin, body_length, decode_request
 from dataclasses import asdict
 from omega_config import PROFILES, read_config, resolve_config
 import threading
@@ -46,7 +47,7 @@ from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan, report_capacity
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
-RELEASE = "0.99.2"
+RELEASE = "0.99.3"
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -166,8 +167,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(data)
 
     def allowed(self, post=False):
-        host=f'127.0.0.1:{self.server.server_port}'; origin=self.headers.get('Origin')
-        return self.headers.get('Host')==host and origin in (('http://'+host,) if post else (None,'http://'+host)) and self.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site')
+        return allowed_origin(self.headers,self.server.server_port,post=post)
 
     def do_GET(self):
         if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
@@ -213,14 +213,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
         try:
-            lengths=self.headers.get_all('Content-Length',[])
-            if len(lengths)!=1 or self.headers.get('Transfer-Encoding') is not None:
-                raise ValueError('invalid body framing')
-            n=int(lengths[0])
-            if not 0<n<=MAX_BODY or self.headers.get('Content-Type')!='application/json': raise ValueError('invalid body')
-            raw=self.rfile.read(n)
+            n=body_length(self.headers,MAX_BODY)
+            try:
+                raw=self.rfile.read(n)
+            except TimeoutError:
+                self.close_connection=True
+                return self.respond(408,{'error':'Délai de lecture dépassé'})
             if len(raw)!=n: raise ValueError('incomplete body')
-            p=json.loads(raw,object_pairs_hook=unique_object,parse_constant=reject_constant)
+            p=decode_request(raw,MAX_BODY)
             if self.path=='/api/backend-comparison':
                 if not isinstance(p,dict) or set(p)!={'repeats'}: raise ValueError('invalid request')
                 return self.respond(200,compare_backends(p['repeats']))
