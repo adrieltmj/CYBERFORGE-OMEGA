@@ -393,7 +393,7 @@ function studioReveal(r){
  renderStudio();
 }
 function startStudio(){
- bar.append(navToggle,back,current,node('span','ow-spacer'),focusToggle,ctxToggle,layoutMenu);
+ bar.append(navToggle,back,current,node('span','ow-spacer'),focusToggle,ctxToggle,layoutMenu);navToggle.setAttribute('aria-label','Navigation');ctxToggle.setAttribute('aria-label','Inspecteur');
  statusbar.append(node('span','','● OMEGA · Local'),hint);
  studioGroup=routeGroup();renderStudio();
  window.addEventListener('hashchange',()=>{studioGroup=routeGroup();renderStudio()});
@@ -410,7 +410,7 @@ function readProfiles(){
  try{const raw=localStorage.getItem(layoutKey);if(!raw||raw.length>32000)return {};const o=JSON.parse(raw);return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch{return {}}
 }
 function storeProfile(name){
- const all=readProfiles(),state={schema:1,panels:records.map(r=>({id:r.i,closed:r.p.classList.contains('ow-closed'),collapsed:r.p.classList.contains('ow-collapsed'),floating:r.p.classList.contains('ow-floating'),rect:['x','y','w','h'].map(k=>parseFloat(r.p.style.getPropertyValue('--ow-'+k))||0),size:sizes[r.i]||null})),order:[...homes.keys()].map(parent=>[...parent.children].map(p=>records.find(r=>r.p===p)?.i).filter(Number.isInteger)),tabs:[...openedTabs]};
+ const all=readProfiles(),state={schema:1,panels:records.map(r=>({id:r.i,closed:r.p.classList.contains('ow-closed'),collapsed:r.p.classList.contains('ow-collapsed'),floating:r.p.classList.contains('ow-floating'),rect:['x','y','w','h'].map(k=>parseFloat(r.p.style.getPropertyValue('--ow-'+k))||0),size:sizes[r.i]||null})),order:[...homes.keys()].map(parent=>[...parent.children].map(p=>records.find(r=>r.p===p)?.i).filter(Number.isInteger)),tabs:[...openedTabs],view:{group:studioGroup,center:studioSelected,context:contextSelected,nav:stageShell.dataset.nav==='open',inspect:stageShell.dataset.context==='open'}};
  all[name]=state;try{localStorage.setItem(layoutKey,JSON.stringify(all));hint.textContent='Disposition '+name+' enregistrée.'}catch{hint.textContent='Enregistrement indisponible.'}
 }
 function restoreProfile(name){
@@ -422,7 +422,7 @@ function restoreProfile(name){
  for(const v of state.panels){const r=records[v.id];dock(r);clearSize(r);if(v.size)setSize(r,v.size.w,v.size.h,false);if(v.size)sizes[r.i]={w:clamp(Math.round(v.size.w),160,1800),h:clamp(Math.round(v.size.h),180,1200)};
  r.p.classList.toggle('ow-closed',v.closed);r.p.classList.toggle('ow-collapsed',v.collapsed);r.collapse.textContent=v.collapsed?'Développer':'Réduire';r.collapse.setAttribute('aria-expanded',String(!v.collapsed));
  if(v.floating&&!v.closed&&!r.p.hidden&&r.p.getClientRects().length){r.p.classList.add('ow-floating');position(r,...v.rect);raise(r);r.float.textContent='Ancrer';r.float.setAttribute('aria-pressed','true')}}
- openedTabs.clear();for(const id of state.tabs)if(!records[id].p.classList.contains('ow-closed'))openedTabs.add(id);active=null;paintTabs();saved();renderStudio();hint.textContent='Disposition '+name+' restaurée.';
+ openedTabs.clear();for(const id of state.tabs)if(!records[id].p.classList.contains('ow-closed'))openedTabs.add(id);active=null;paintTabs();saved();const view=state.view;if(view&&studioGroups.some(g=>g[0]===view.group)&&typeof view.nav==='boolean'&&typeof view.inspect==='boolean'){chooseGroup(view.group);studioSelected=validId(view.center)?view.center:null;contextSelected=validId(view.context)?view.context:null;leaveFocus();setNav(view.nav);setContext(view.inspect)}renderStudio();hint.textContent='Disposition '+name+' restaurée.';
 }
 function paintTabs(){
  tabs.replaceChildren();
@@ -510,7 +510,7 @@ for(const r of records){
 const back=makeButton('← Retour',()=>{if(maximized){exitMax();return}if(historyStack.length){focusPanel(records[historyStack.pop()],false);return}if(lab){location.href='/';return}chooseGroup('commande');stageHost.scrollTop=0;hint.textContent='Retour à la commande.'});
 const open=makeButton('Ouvrir',()=>focusPanel(records[Number(menu.value)]));
 menu.addEventListener('change',()=>focusPanel(records[Number(menu.value)]));
-const resetAll=makeButton('Réinitialiser la disposition',()=>{exitMax();for(const [parent,children] of homes)for(const child of children)parent.append(child);for(const r of records){dock(r);r.p.classList.remove('ow-closed','ow-collapsed');r.collapse.textContent='Réduire';r.collapse.setAttribute('aria-expanded','true');clearSize(r)}sizes={};openedTabs.clear();active=null;paintTabs();saved();hint.textContent='Disposition restaurée.'});
+const resetAll=makeButton('Réinitialiser la disposition',()=>{exitMax();for(const [parent,children] of homes)for(const child of children)parent.append(child);for(const r of records){dock(r);r.p.classList.remove('ow-closed','ow-collapsed');r.collapse.textContent='Réduire';r.collapse.setAttribute('aria-expanded','true');clearSize(r)}sizes={};openedTabs.clear();active=null;paintTabs();saved();studioSelected=null;contextSelected=null;leaveFocus();setNav(!compactScreen.matches);setContext(false);renderStudio();hint.textContent='Disposition restaurée.'});
 const profile=document.createElement('select');profile.setAttribute('aria-label','Disposition personnalisée');for(const name of ['Recherche','Calcul','Présentation']){const o=document.createElement('option');o.value=name;o.textContent=name;profile.append(o)}
 const saveProfile=makeButton('Enregistrer la disposition',()=>storeProfile(profile.value));
 const loadProfile=makeButton('Restaurer la disposition',()=>restoreProfile(profile.value));
