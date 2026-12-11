@@ -14,6 +14,9 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'matrix_product_parallel': {'left':[[1,2],[3,4]],'right':[[2,0],[0,2]],'backend':'python'},
+    'least_squares_qr': {'matrix':[[1,0],[1,1],[1,2]],'rhs':[1,3,5]},
+    'tridiagonal_solve': {'lower':[-1,-1],'diagonal':[4,4,4],'upper':[-1,-1],'rhs':[3,2,3]},
     'polynomial_derivatives': {'coefficients':[1,2,3], 'x':2},
     'polynomial_integral': {'coefficients':[0,0,1], 'lower':0, 'upper':1},
     'polynomial_root': {'coefficients':[-2,0,1], 'lower':1, 'upper':2},
