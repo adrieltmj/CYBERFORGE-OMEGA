@@ -55,6 +55,7 @@ from omega_version import PRODUCT_VERSION as RELEASE
 from omega_logos import capabilities as logos_capabilities,preview_proposal,ask as logos_ask
 from omega_scale import estimate_scale
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
+from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -381,6 +382,18 @@ class Handler(BaseHTTPRequestHandler):
                 check_admission(self.server.autotune.snapshot())
                 reports={key:retained_report(self.server.store,sha) for key,sha in p['reports'].items()}
                 return self.respond(200,review_problem(p['problem'],reports,self.server.plan_budget))
+            if self.path=='/api/logos/tools/prepare':
+                if not isinstance(p,dict) or set(p)!={'text'}: raise ValueError('invalid tool proposal')
+                return self.respond(200,self.server.tool_approvals.prepare(p['text'],self.server.plan_budget))
+            if self.path=='/api/logos/tools/execute':
+                if not isinstance(p,dict) or set(p)!={'ticket','plan_sha256','confirm'}:
+                    raise ValueError('invalid tool approval')
+                return self.respond(200,execute_approved(self.server.tool_approvals,self.server.store,
+                    self.server.autotune,budget=self.server.plan_budget,events=self.server.events,**p))
+            if self.path=='/api/logos/tools/synthesis':
+                if not isinstance(p,dict) or set(p)!={'report_sha256'}: raise ValueError('invalid synthesis request')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,synthesis_prompt(retained_report(self.server.store,p['report_sha256'])))
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
@@ -492,6 +505,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
         self.slots=threading.BoundedSemaphore(8)
         self.operation_lock=threading.Lock()
         self.logos_lock=threading.Lock()
+        self.tool_approvals=ToolApprovals()
         self.live_lock=threading.Lock()
         super().__init__(*args,**kwargs)
 
