@@ -39,6 +39,7 @@ from omega_data_exchange import preview_csv
 from omega_integration import integration_contract
 from omega_titan import capabilities, compare_backends
 from omega_titan_infinity import ComputeApprovals,run as titan_compute_run
+from omega_titan_parallel import preview as titan_parallel_preview,run as titan_parallel_run
 from omega_atlas import analyze_plan
 from omega_scheduler import preview_schedule, run_parallel_plan
 from omega_creation import skills_catalog, design_goal
@@ -799,6 +800,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/energy/mode':
                 if not isinstance(p,dict) or set(p)!={'mode'}: raise ValueError('invalid energy request')
                 return self.respond(200,self.server.autotune.set_energy_mode(p['mode']))
+            if self.path=='/api/titan/parallel/preview':
+                if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid matrix block preview')
+                return self.respond(200,titan_parallel_preview(p['spec'],self.server.autotune.snapshot()))
+            if self.path=='/api/titan/parallel/run':
+                if not isinstance(p,dict) or set(p)!={'spec','execution_sha256','confirm'}:raise ValueError('invalid matrix block execution')
+                return self.respond(200,titan_parallel_run(self.server.autotune,**p))
             if self.path=='/api/titan/compute/prepare':
                 return self.respond(200,self.server.titan_approvals.prepare(self.server,p))
             if self.path=='/api/titan/compute/run':
