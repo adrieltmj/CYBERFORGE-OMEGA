@@ -12,12 +12,13 @@ def heat_grid(initial, ratio=.2, steps=40):
     if w>16 or any(len(row)!=w for row in u) or type(ratio) not in (int,float) or not 0<ratio<=.25 or type(steps) is not int or not 1<=steps<=256:
         raise ValueError('invalid diffusion configuration')
     lo=min(map(min,u)); hi=max(map(max,u))
+    v=[row[:] for row in u]
+    center=1-4*ratio
     for _ in range(steps):
-        v=[row[:] for row in u]
         for i in range(1,h-1):
             for j in range(1,w-1):
-                v[i][j]=(1-4*ratio)*u[i][j]+ratio*(u[i-1][j]+u[i+1][j]+u[i][j-1]+u[i][j+1])
-        u=v
+                v[i][j]=center*u[i][j]+ratio*(u[i-1][j]+u[i+1][j]+u[i][j-1]+u[i][j+1])
+        u,v=v,u
     return {'temperature_grid':u,'steps':steps,'ratio':ratio,'initial_min':lo,'initial_max':hi,'minimum':min(map(min,u)),'maximum':max(map(max,u))}
 
 
@@ -31,8 +32,10 @@ def wave_line(initial, courant=.5, steps=40):
     def energy(p,q):
         return .5*(math.fsum((y-x)**2 for x,y in zip(p,q))+r*math.fsum((p[i+1]-p[i])*(q[i+1]-q[i]) for i in range(len(p)-1)))
     e0=energy(a,b)
+    c=[0.]*len(a)
     for _ in range(1,steps):
-        c=[0.]+[2*b[i]-a[i]+r*(b[i-1]-2*b[i]+b[i+1]) for i in range(1,len(b)-1)]+[0.]
-        a,b=b,c
+        for i in range(1,len(b)-1):
+            c[i]=2*b[i]-a[i]+r*(b[i-1]-2*b[i]+b[i+1])
+        a,b,c=b,c,a
     e1=energy(a,b)
     return {'displacement':b,'steps':steps,'courant':courant,'initial_discrete_energy':e0,'final_discrete_energy':e1,'absolute_energy_drift':abs(e1-e0)}
