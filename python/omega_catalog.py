@@ -7,7 +7,7 @@ from omega_workbench import VERSION, validate_plan
 MODULES = {
     'CORE': 'Calcul statistique', 'TITAN': 'Calcul matriciel et benchmarks',
     'NEWTON': 'Mathématiques numériques', 'COSMOS': 'Simulation physique',
-    'PROMETHEUS': 'Apprentissage et évaluation', 'ATHENA': 'Stockage des rapports',
+    'PROMETHEUS': 'Apprentissage et évaluation', 'ATHENA': 'Mémoire scientifique, modèles et preuves expérimentales',
     'ATLAS': 'File de tâches persistante', 'ORACLE': 'Contrôle de cohérence numérique',
     'DAEDALUS': 'Conception scientifique structurée et statistiques de texte', 'AEGIS': 'Contrôles HTTP locaux',
     'SPECTRE': 'Empreintes SHA-256', 'MIRAGE': 'Synthèse et traitement numérique des signaux',
@@ -59,7 +59,7 @@ SERVICES = {
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict'],
-    'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove'],
+    'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove', 'POST /api/evidence/preview', 'POST /api/evidence/archive', 'POST /api/evidence/read', 'POST /api/evidence/search', 'POST /api/evidence/compare', 'POST /api/evidence/remove'],
     'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'POST /api/plan/schedule', 'POST /api/plan/parallel'],
     'ORACLE': ['POST /api/calculate (ORACLE)'],
     'DAEDALUS': ['POST /api/calculate (DAEDALUS)', 'GET /api/creation/skills', 'POST /api/creation/design'],
