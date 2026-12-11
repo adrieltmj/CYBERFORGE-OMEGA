@@ -31,23 +31,42 @@ def _model(value):
         raise ValueError('invalid model name')
     return value
 
-def _request(provider,model,question,max_tokens):
-    if provider not in ENDPOINTS: raise ValueError('unknown provider')
+def validate_history(history):
+    """Accept only complete user/assistant turns, never client system instructions."""
+    if history is None: return []
+    if not isinstance(history,list) or len(history)>12 or len(history)%2:
+        raise ValueError('invalid conversation length')
+    total=0;result=[]
+    for index,item in enumerate(history):
+        if not isinstance(item,dict) or set(item)!={'role','content'}:
+            raise ValueError('invalid conversation message')
+        role='user' if index%2==0 else 'assistant'
+        if item['role']!=role: raise ValueError('invalid conversation role')
+        content=_question(item['content'])
+        total+=len(content.encode('utf-8'))
+        if total>24576: raise ValueError('conversation byte limit')
+        result.append(dict(role=role,content=content))
+    return result
+
+def _request(provider,model,question,max_tokens,history=None):
+    if not isinstance(provider,str) or provider not in ENDPOINTS: raise ValueError('unknown provider')
     _model(model);_question(question)
     if type(max_tokens) is not int or not 128<=max_tokens<=4096:
         raise ValueError('invalid output budget')
+    history=validate_history(history)
+    messages=history+[dict(role='user',content=question)]
     if provider=='openai':
-        body=dict(model=model,instructions=SYSTEM,input=question,max_output_tokens=max_tokens,store=False)
+        body=dict(model=model,instructions=SYSTEM,input=messages if history else question,max_output_tokens=max_tokens,store=False)
     else:
         body=dict(model=model,messages=[dict(role='system',content=SYSTEM),
-                    dict(role='user',content=question)],stream=False,
+                    *messages],stream=False,
                     options=dict(num_predict=max_tokens),keep_alive=0)
     return body
 
 def capabilities():
     return dict(schema=1,providers=['openai','ollama'],external_calls_require_opt_in=True,
                 automatic_execution=False,model_weights_included=False,
-                question_bytes=16384,max_output_tokens=4096,
+                question_bytes=16384,max_output_tokens=4096,history_messages=12,history_bytes=24576,
                 openai_key_configured=bool(os.environ.get('OPENAI_API_KEY')),
                 local_provider_verified=False,network_verified=False)
 
@@ -72,8 +91,8 @@ def _extract(provider,reply):
         raise ValueError('empty or oversized response')
     return answer
 
-def ask(provider,model,question,*,confirm=False,max_tokens=1024,opener=None):
-    body=_request(provider,model,question,max_tokens)
+def ask(provider,model,question,*,confirm=False,max_tokens=1024,history=None,opener=None):
+    body=_request(provider,model,question,max_tokens,history)
     if confirm is not True: raise ValueError('explicit provider consent required')
     headers={'Content-Type':'application/json','Accept':'application/json'}
     if provider=='openai':
@@ -92,7 +111,8 @@ def ask(provider,model,question,*,confirm=False,max_tokens=1024,opener=None):
     if len(raw)>LIMIT: raise ValueError('response byte limit')
     answer=_extract(provider,json.loads(raw.decode('utf-8')))
     return dict(provider=provider,requested_model=model,answer=answer,
-                independently_verified=False,tools_executed=False,stored_locally=False)
+                independently_verified=False,tools_executed=False,stored_locally=False,
+                history_messages=len(history or []))
 
 def preview_proposal(plan,budget=MAX_CREDITS):
     """Validate untrusted model-proposed registered operations; never execute them."""

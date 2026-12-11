@@ -37,6 +37,7 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 <button data-view="resources" aria-pressed="false">Ressources</button>
 <button data-view="knowledge" aria-pressed="false">Connaissances</button>
 <button data-view="exchange" aria-pressed="false">Échanges</button>
+<button data-view="logos" aria-pressed="false">LOGOS</button>
 </nav>
 <main>
 <section id="view-design" class="view" aria-labelledby="designTitle">
@@ -61,12 +62,17 @@ main{padding:clamp(12px,2.5vw,28px);min-width:0}.view{display:grid;gap:16px;min-
 <div class="panel"><h3>Données CSV</h3><label for="csvText">Données à analyser</label><textarea id="csvText" maxlength="48000" rows="5">x,y
 1,2
 3,4</textarea><div class="split"><div><label for="csvDelimiter">Séparateur</label><select id="csvDelimiter"><option value=",">Virgule</option><option value=";">Point-virgule</option><option value="tab">Tabulation</option></select></div><div><label for="csvMode">Interprétation</label><select id="csvMode"><option value="text">Texte</option><option value="numeric">Numérique FP64</option></select></div></div><label><input id="csvHeader" type="checkbox" checked style="width:auto;min-height:20px"> Première ligne : noms des colonnes</label><button id="csvPreview">Prévisualiser les données</button><p id="csvStatus" class="status" role="status"></p><div class="scroll"><table><thead id="csvColumns"></thead><tbody id="csvRows"></tbody></table></div><details><summary>Dataset JSON à copier</summary><pre id="csvResult"></pre></details></div></section>
+<section id="view-logos" class="view" hidden aria-labelledby="logosTitle">
+<div class="view-intro"><h2 id="logosTitle" tabindex="-1">LOGOS — Dialogue scientifique</h2><p class="muted">Modèle choisi par vous. Les réponses sont des propositions non vérifiées. Aucune clé API n'est demandée par cette page.</p></div>
+<div class="split"><div class="panel"><h3>Raisonnement</h3><label for="logosProvider">Fournisseur</label><select id="logosProvider"><option value="ollama">Ollama (service local)</option><option value="openai">OpenAI (API distante)</option></select><label for="logosModel">Identifiant du modèle installé ou accessible</label><input id="logosModel" maxlength="128" autocomplete="off"><button id="logosCheck">Vérifier la configuration</button><p id="logosConfig" class="muted">Ollama doit déjà être installé et démarré. OpenAI nécessite OPENAI_API_KEY dans l'environnement du serveur.</p><label for="logosQuestion">Question ou problème à résoudre</label><textarea id="logosQuestion" rows="5" maxlength="16384"></textarea><label for="logosTokens">Budget de sortie</label><select id="logosTokens"><option value="512">512 tokens</option><option value="1024" selected>1024 tokens</option><option value="2048">2048 tokens</option><option value="4096">4096 tokens</option></select><label><input id="logosConsent" type="checkbox" style="width:auto;min-height:20px"> Autoriser cet envoi et le contexte au fournisseur choisi (API distante potentiellement payante).</label><div class="actions"><button id="logosSend" class="primary">Envoyer</button><button id="logosClear">Effacer la conversation</button></div><p id="logosStatus" role="status" class="status"></p><div id="logosTranscript" class="scroll" aria-live="polite"></div></div>
+<div class="panel"><h3>Contrôle d'une proposition scientifique</h3><p class="muted">Demandez au modèle une liste JSON d'opérations OMEGA, puis collez-la ici. La validation porte sur la structure, les opérations autorisées et le budget, pas sur la vérité scientifique.</p><label for="logosPlan">Plan JSON</label><textarea id="logosPlan" rows="8" maxlength="48000" placeholder='[{"id":"a","operation":"dot","parameters":{"left":[2],"right":[3]}}]'></textarea><div class="actions"><button id="logosPreview">Vérifier le plan</button><button id="logosCopyPlan" disabled>Transférer vers les recettes</button></div><p id="logosPlanStatus" class="status" role="status"></p><pre id="logosPlanResult"></pre><details><summary>Opérations enregistrées</summary><button id="logosCatalog">Charger le catalogue</button><pre id="logosOps"></pre></details></div></div></section>
 </main></div>
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
 const tabs=[...document.querySelectorAll('[data-view]')];
 let skills=[],draft=null,busy=false,reports=[],series=[],bundleStamp=null;
+let logosHistory=[],logosIdentity=null,logosBusy=false,logosPreviewStamp=null,logosPlan=null;
 const show=(id,text)=>{el(id).textContent=String(text)};
 function view(name,focus=true){
  const tab=tabs.find(b=>b.dataset.view===name);if(!tab)return;
@@ -87,7 +93,7 @@ function task(status,fn){
 function option(select,value,label){const o=document.createElement('option');o.value=String(value);o.textContent=label;select.append(o)}
 function metric(host,label,value){const box=document.createElement('div');box.className='metric';const key=document.createElement('small'),v=document.createElement('strong');key.textContent=label;v.textContent=String(value??'N/D');box.append(key,v);host.append(box)}
 function row(host,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v??'N/D');tr.append(td)}host.append(tr)}
-function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value}
+function syncButtons(){el('skill').disabled=!skills.length||busy;el('diagnose').disabled=!skills.length||busy;el('preview').disabled=!skills.length||busy;el('execute').disabled=!draft||busy;el('verify').disabled=!currentReport()||busy;el('bundleImport').disabled=busy||bundleStamp===null||bundleStamp!==el('bundlePayload').value;el('logosCopyPlan').disabled=busy||logosPreviewStamp===null||logosPreviewStamp!==el('logosPlan').value;el('logosSend').disabled=logosBusy||busy;el('logosClear').disabled=logosBusy}
 function invalidate(){draft=null;el('planSteps').replaceChildren();el('designMetrics').replaceChildren();el('assumptions').replaceChildren();show('planRaw','');show('rationale','Paramètres à préparer.');syncButtons()}
 function makeFields(){
  invalidate();const skill=skills[Number(el('skill').value)];const host=el('fields');host.replaceChildren();if(!skill)return;
@@ -222,6 +228,51 @@ el('csvPreview').onclick=task('csvStatus',async()=>{
  const r=await api('/api/data/csv-preview',input);el('csvColumns').replaceChildren();el('csvRows').replaceChildren();
  const tr=document.createElement('tr');for(const name of r.columns||Array.from({length:r.column_count},(_,i)=>'Colonne '+(i+1))){const th=document.createElement('th');th.textContent=name;tr.append(th)}el('csvColumns').append(tr);
  for(const values of r.rows)row(el('csvRows'),values);show('csvResult',JSON.stringify(r.rows));show('csvStatus',r.row_count+' lignes · '+r.column_count+' colonnes · aperçu uniquement.');
+});
+function renderLogos(){
+ const host=el('logosTranscript');host.replaceChildren();
+ for(const msg of logosHistory){const section=document.createElement('section'),title=document.createElement('h3'),body=document.createElement('pre');title.textContent=msg.role==='user'?'Vous':'LOGOS · non vérifié';body.textContent=msg.content;section.append(title,body);host.append(section)}
+}
+const logosBytes=s=>new TextEncoder().encode(s).length;
+function clearLogos(){logosHistory=[];logosIdentity=null;el('logosConsent').checked=false;renderLogos()}
+el('logosClear').onclick=()=>{if(!logosBusy){clearLogos();show('logosStatus','Mémoire de cette page effacée.')}};
+for(const id of ['logosProvider','logosModel'])el(id).onchange=()=>{if(!logosBusy)clearLogos()};
+el('logosCheck').onclick=task('logosStatus',async()=>{
+ const r=await api('/api/logos/capabilities');show('logosConfig','Clé OpenAI configurée : '+(r.openai_key_configured?'oui':'non')+'. La disponibilité réelle du modèle n’a pas été testée.');
+ show('logosStatus','Configuration locale consultée, aucun appel au modèle.');
+});
+el('logosSend').onclick=async()=>{
+ if(logosBusy||busy)return;
+ const provider=el('logosProvider').value,model=el('logosModel').value.trim(),question=el('logosQuestion').value.trim(),identity=provider+'|'+model;
+ if(!model||!question||!el('logosConsent').checked){show('logosStatus','Indiquez un modèle, une question et confirmez cet envoi.');return}
+ if(logosBytes(question)>16384){show('logosStatus','Question trop volumineuse.');return}
+ if(logosIdentity!==identity){logosHistory=[];logosIdentity=identity;renderLogos()}
+ let history=logosHistory.slice();
+ while(history.length>12||history.reduce((n,m)=>n+logosBytes(m.content),0)>24576||history.some(m=>logosBytes(m.content)>16384))history=history.slice(2);
+ el('logosConsent').checked=false;logosBusy=true;
+ for(const id of ['logosProvider','logosModel','logosQuestion','logosTokens','logosConsent'])el(id).disabled=true;
+ syncButtons();show('logosStatus','Réponse du modèle en cours…');
+ try{
+  const r=await api('/api/logos/chat',{provider,model,question,history,confirm:true,max_tokens:Number(el('logosTokens').value)});
+  if(typeof r.answer!=='string')throw Error('Réponse incompatible.');
+  logosHistory=[...history,{role:'user',content:question},{role:'assistant',content:r.answer}].slice(-12);renderLogos();
+  el('logosQuestion').value='';show('logosStatus','Réponse non vérifiée. Historique temporaire, aucun calcul lancé.');
+ }catch(e){show('logosStatus','Erreur : '+e.message)}
+ finally{logosBusy=false;for(const id of ['logosProvider','logosModel','logosQuestion','logosTokens','logosConsent'])el(id).disabled=false;syncButtons()}
+};
+el('logosPlan').oninput=()=>{logosPreviewStamp=null;logosPlan=null;syncButtons()};
+el('logosPreview').onclick=task('logosPlanStatus',async()=>{
+ logosPreviewStamp=null;logosPlan=null;const stamp=el('logosPlan').value;
+ const r=await api('/api/logos/preview',{plan:JSON.parse(stamp)});
+ if(stamp!==el('logosPlan').value||r.executed!==false)throw Error('Prévisualisation invalide.');
+ logosPreviewStamp=stamp;logosPlan=r.plan;show('logosPlanResult',JSON.stringify(r,null,2));show('logosPlanStatus','Plan admissible selon le budget ; aucun calcul exécuté.');
+});
+el('logosCopyPlan').onclick=task('logosPlanStatus',async()=>{
+ if(logosPreviewStamp!==el('logosPlan').value||!logosPlan)throw Error('Vérifiez le plan.');
+ el('recipePlan').value=JSON.stringify(logosPlan,null,2);view('exchange');show('recipeStatus','Proposition LOGOS copiée, sans exécution.');
+});
+el('logosCatalog').onclick=task('logosPlanStatus',async()=>{
+ const r=await api('/api/catalog');show('logosOps',JSON.stringify(r.modules.flatMap(m=>m.operations.map(o=>o.example)),null,2));show('logosPlanStatus','Exemples disponibles.');
 });
 syncButtons();
 api('/api/status').then(r=>show('productVersion','OMEGA / STUDIO · '+r.version)).catch(()=>show('productVersion','OMEGA / STUDIO · version indisponible'));

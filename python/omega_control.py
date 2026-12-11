@@ -52,7 +52,7 @@ from omega_workbench import canonical, run_plan, verify_report, describe, dot, p
 
 STUDIO = Path(__file__).resolve().parents[1] / 'studio'
 from omega_version import PRODUCT_VERSION as RELEASE
-from omega_logos import capabilities as logos_capabilities,preview_proposal
+from omega_logos import capabilities as logos_capabilities,preview_proposal,ask as logos_ask
 from omega_scale import estimate_scale
 MAX_BODY = 65536
 RETENTION = 64
@@ -241,12 +241,27 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             self.close_connection=True
             return
+        if self.path=='/api/logos/chat': return self._logos_chat(p)
         if not self.server.operation_lock.acquire(timeout=.1):
             return self.respond(503,{'error':'Moteur occupé'})
         try:
             return self._post_serial(p)
         finally:
             self.server.operation_lock.release()
+
+    def _logos_chat(self,p):
+        # External model latency must not occupy the scientific operation lock.
+        if not isinstance(p,dict) or set(p)!={'provider','model','question','history','confirm','max_tokens'}:
+            return self.respond(400,{'error':'Requête LOGOS invalide'})
+        if not self.server.logos_lock.acquire(blocking=False):
+            return self.respond(503,{'error':'Une requête LOGOS est déjà en cours'})
+        try:
+            result=logos_ask(**p)
+            return self.respond(200,result)
+        except (ValueError,TypeError,ArithmeticError,RecursionError,UnicodeError):
+            return self.respond(400,{'error':'LOGOS : vérifier le modèle, les paramètres, la clé ou la disponibilité du fournisseur'})
+        finally:
+            self.server.logos_lock.release()
 
     def _post_serial(self,p):
         if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
@@ -461,6 +476,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
     def __init__(self,*args,**kwargs):
         self.slots=threading.BoundedSemaphore(8)
         self.operation_lock=threading.Lock()
+        self.logos_lock=threading.Lock()
         self.live_lock=threading.Lock()
         super().__init__(*args,**kwargs)
 

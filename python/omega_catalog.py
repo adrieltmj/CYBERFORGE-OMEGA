@@ -62,7 +62,7 @@ EXAMPLES = {
 }
 # Documented services are separate from runnable structured plan operations.
 SERVICES = {
-    'CORE': ['GET /api/status', 'POST /api/calculate (CORE)', 'GET /api/logos/capabilities', 'POST /api/logos/preview', 'POST /api/scale/estimate'],
+    'CORE': ['GET /api/status', 'POST /api/calculate (CORE)', 'GET /api/logos/capabilities', 'POST /api/logos/chat', 'POST /api/logos/preview', 'POST /api/scale/estimate'],
     'TITAN': ['POST /api/benchmark', 'GET /api/benchmarks', 'GET /api/hardware', 'POST /api/backend-comparison', 'GET /api/gpu', 'POST /api/gpu/benchmark', 'GET /api/autotune', 'GET /api/energy', 'POST /api/energy/mode'],
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
