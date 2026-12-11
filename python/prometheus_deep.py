@@ -48,7 +48,7 @@ class DenseNetwork:
         exps=[math.exp(v-top) for v in logits]; total=math.fsum(exps)
         return [v/total for v in exps]
 
-    def train(self,rows,labels,epochs=100,rate=.03,batch_size=4,seed=7):
+    def train(self,rows,labels,epochs=100,rate=.03,batch_size=4,seed=7,*,progress=None):
         if not isinstance(rows,(list,tuple)) or not 1<=len(rows)<=128 or not isinstance(labels,(list,tuple)) or len(labels)!=len(rows):
             raise ValueError('invalid dataset')
         if type(epochs) is not int or not 1<=epochs<=300 or type(batch_size) is not int or not 1<=batch_size<=128 or type(seed) is not int or not 0<=seed<2**32:
@@ -62,12 +62,15 @@ class DenseNetwork:
         candidate=DenseNetwork(self.widths); candidate.parameters=self.parameters[:]
         opt=Adam(len(candidate.parameters),rate=rate); rng=random.Random(seed)
         order=list(range(len(rows)))
-        for _ in range(epochs):
+        for epoch in range(1,epochs+1):
+            losses=[]
             rng.shuffle(order)
             for start in range(0,len(order),batch_size):
                 batch=order[start:start+batch_size]; total=[0.]*len(candidate.parameters)
                 for i in batch:
-                    _,g=candidate._graph(rows[i],labels[i])
+                    loss,g=candidate._graph(rows[i],labels[i])
+                    if progress is not None: losses.append(loss)
                     total=[a+b for a,b in zip(total,g)]
                 candidate.parameters=opt.step(candidate.parameters,[v/len(batch) for v in total])
+            if progress is not None: progress(epoch,epochs,math.fsum(losses)/len(losses))
         return candidate
