@@ -42,7 +42,8 @@ def validate(root=ROOT, python_only=False):
     artifact = None
     if not python_only:
         if cargo:
-            rows.append(run_step('rust_tests',[cargo,'test','--locked','--workspace','--all-targets'],900,root))
+            lock_flag = ['--locked'] if (root/'Cargo.lock').is_file() else []
+            rows.append(run_step('rust_tests',[cargo,'test',*lock_flag,'--workspace','--all-targets'],900,root))
             rows.append(run_step('rust_build',[cargo,'build','--locked','--release'],900,root))
         else:
             rows.extend(dict(name=n,status='unavailable',exit_code=None,seconds=0)
@@ -63,6 +64,7 @@ def validate(root=ROOT, python_only=False):
         else:
             rows.append(dict(name='native_cli',status='skipped',exit_code=None,seconds=0))
     rows.append(run_step('python_tests',[sys.executable,'-m','unittest','discover','-s','python','-p','test_*.py','-v'],900,root))
+    rows.append(run_step('validator_tests',[sys.executable,'-m','unittest','discover','-s','tools','-p','test_validate_platform.py','-v'],60,root))
     passed = all(row['status']=='passed' for row in rows)
     return dict(schema=1, scope='python_only' if python_only else 'local_native_and_python',
                 system=platform.system(), machine=platform.machine(), python=platform.python_version(),
