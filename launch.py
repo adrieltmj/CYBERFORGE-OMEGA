@@ -72,7 +72,7 @@ def main():
     p.add_argument('--verify-only',action='store_true')
     p.add_argument('--no-browser',action='store_true')
     p.add_argument('--db',type=Path)
-    p.add_argument('--port',type=int,default=8765)
+    p.add_argument('--port',type=int,default=8765,help='0 : port local attribué par le système')
     a=p.parse_args()
     try:
         if sys.version_info<(3,10): raise ValueError('Python 3.10 ou supérieur requis')
@@ -85,8 +85,8 @@ def main():
         db=(a.db or data_dir()/'studio.sqlite3').resolve()
         db.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
         sys.path.insert(0,str(ROOT/'python'))
-        from omega_control import open_server
-        with open_server(a.port,db,True) as server:
+        from omega_control import open_server, create_server
+        with (create_server(0,db) if a.port==0 else open_server(a.port,db,True)) as server:
             url=f'http://127.0.0.1:{server.server_port}'
             print('OMEGA Studio : '+url,flush=True)
             if not a.no_browser: threading.Thread(target=webbrowser.open,args=(url,),daemon=True).start()
