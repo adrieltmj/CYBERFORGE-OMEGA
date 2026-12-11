@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'atlas_schedule_round': {'jobs':[{'id':'job-1','priority':1,'waiting_ticks':0,'plan':[{'id':'sample','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}]}],'workers':[{'id':'local-candidate','protocol_version':1,'operations':['dot'],'credit_limit':8,'plan_bytes_limit':1024}]},
     'atlas_job_manifest': {'plan':[{'id':'sample','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}],'workers':[{'id':'local-candidate','protocol_version':1,'operations':['dot'],'credit_limit':8,'plan_bytes_limit':1024}]},
     'table_parallel_aggregate': {'tables':[{'schema':1,'format':'athena_typed_table','columns':[{'name':'id','type':'integer','nullable':False}],'rows':[[1],[2],[2]],'sha256':'99613404ec7ddc20ec94cd36f41c162581c7b13713da1a89a8a8306f89920493'}],'value_column':'id','workers':1},
     'stream_window_update': {'events': [[0,0,10],[1,500,None],[2,1000,20]],'window_ms':1000,'finish':True},
