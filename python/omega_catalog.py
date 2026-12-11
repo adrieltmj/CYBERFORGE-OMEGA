@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'atlas_resource_plan': {'plan':[{'id':'sample','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}],'workers':[{'id':'local-candidate','protocol_version':1,'operations':['dot'],'credit_limit':8,'plan_bytes_limit':1024}],'resources':[{'id':'local-candidate','free_cpu_threads':4,'free_host_bytes':1048576,'backends':['python_cpu'],'gpus':[]}],'requirements':{'sample':{'cpu_threads':1,'host_bytes':1024,'device_bytes':0}}},
     'atlas_dag_plan': {'nodes':[{'id':'b','operation':'polynomial','parameters':{'coefficients':[1,2],'x':{'$ref':'a','field':'dot'}}},{'id':'a','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}]},
     'atlas_balance_round': {'jobs':[{'id':'job-1','priority':1,'waiting_ticks':0,'plan':[{'id':'sample','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}]}],'workers':[{'id':'local-candidate','protocol_version':1,'operations':['dot'],'credit_limit':8,'plan_bytes_limit':1024}],'used_credits':{'local-candidate':0}},
     'atlas_schedule_round': {'jobs':[{'id':'job-1','priority':1,'waiting_ticks':0,'plan':[{'id':'sample','operation':'dot','parameters':{'left':[1,2],'right':[3,4]}}]}],'workers':[{'id':'local-candidate','protocol_version':1,'operations':['dot'],'credit_limit':8,'plan_bytes_limit':1024}]},
