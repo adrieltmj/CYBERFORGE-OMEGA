@@ -61,6 +61,7 @@ from omega_table_batch import table_batch_aggregate
 from omega_table_statistics import table_robust_statistics, table_correlations
 from omega_table_pipeline import table_pipeline, table_join
 from omega_table_stream import stream_window_update
+from omega_table_parallel import table_parallel_aggregate
 
 # Reviewed built-in declarations: a single source for ownership, signatures and credits.
 _DECLARATIONS = (
@@ -161,6 +162,7 @@ _DECLARATIONS = (
     ('table_pipeline', 'ATHENA', table_pipeline, 16),
     ('table_join', 'ATHENA', table_join, 16),
     ('stream_window_update', 'ATHENA', stream_window_update, 12),
+    ('table_parallel_aggregate', 'ATHENA', table_parallel_aggregate, 32),
 )
 
 OPERATIONS, SIGNATURES, CREDITS = build_registry(_DECLARATIONS)
