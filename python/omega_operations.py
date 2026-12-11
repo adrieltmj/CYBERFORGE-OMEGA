@@ -16,6 +16,7 @@ from omega_dense_control import dense_train_controlled
 from omega_training_backend import dense_train_backend
 from omega_continual import dense_continual_update
 from omega_model_compress import dense_compression_evaluate
+from omega_inference import dense_inference
 from omega_transformer import multihead_attention, transformer_sequence
 from omega_cosmos import heat_grid, wave_line
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
@@ -75,6 +76,7 @@ _DECLARATIONS = (
     ('dense_train_backend', 'PROMETHEUS', dense_train_backend, 32),
     ('dense_continual_update', 'PROMETHEUS', dense_continual_update, 32),
     ('dense_compression_evaluate', 'PROMETHEUS', dense_compression_evaluate, 16),
+    ('dense_inference', 'PROMETHEUS', dense_inference, 16),
     ('multihead_attention', 'PROMETHEUS', multihead_attention, 8),
     ('transformer_sequence', 'PROMETHEUS', transformer_sequence, 16),
     ('heat_grid', 'COSMOS', heat_grid, 6),
