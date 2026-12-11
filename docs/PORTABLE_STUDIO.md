@@ -4,7 +4,7 @@ Extract the ZIP into a private writable folder. Keep every file together. Python
 
 Windows: double-click start-omega.cmd or run python launch.py.
 Linux/macOS: run sh start-omega.sh.
-Android ARM64 (API 26+ target): use an up-to-date Termux, pkg install python, extract the distribution under the private Termux home and run sh start-omega.sh --no-browser. Open the printed loopback URL in Chrome. Do not run from shared storage. This is not an APK.
+Android ARM64 (API 26+ target): use an up-to-date Termux, pkg install python, extract the distribution under the private Termux home and run sh start-omega.sh --no-browser. Open the printed loopback URL in Chrome. Do not run from shared storage. This is not an APK. For real-device qualification steps, see the repository's docs/OMEGA_FINAL_CORRECTIONS.md.
 
 The launcher verifies the manifest, checks the platform, selects a free local port (8765–8774 by default), and opens the browser when supported. Use --no-browser to open the printed URL manually and --verify-only for a standalone integrity check. The database is in the user's data directory, outside the extracted package. Stop the server before backing it up or replacing the distribution; copy the database to a safe location. New releases can be extracted beside the old one, preserving the database. There is no automatic download, self-update, migration guarantee or signed installer. Never expose the local server to the network.
 
