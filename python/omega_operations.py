@@ -16,6 +16,7 @@ from omega_cosmos import heat_grid, wave_line
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
 from omega_interpolation import linear_interpolate
+from omega_spline import natural_cubic_spline
 from omega_spectral import symmetric_eigen
 from omega_svd import compact_svd
 from omega_inverse import pseudo_inverse, matrix_diagnostics
@@ -66,6 +67,7 @@ _DECLARATIONS = (
     ('polynomial_root', 'NEWTON', polynomial_root, 4),
     ('least_squares', 'NEWTON', least_squares, 8),
     ('linear_interpolate', 'NEWTON', linear_interpolate, 3),
+    ('natural_cubic_spline', 'NEWTON', natural_cubic_spline, 8),
     ('symmetric_eigen', 'NEWTON', symmetric_eigen, 8),
     ('compact_svd', 'NEWTON', compact_svd, 8),
     ('pseudo_inverse', 'NEWTON', pseudo_inverse, 8),

@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'natural_cubic_spline': {'x': [0,1,2], 'y': [0,1,0], 'points': [.5,1,1.5]},
     'dataset_import': {'csv_text': 'temperature,pression\n1,10\n3,30\n1,10\n'},
     'scaled_ridge_evaluate': {'train_rows': [[1,100],[2,200],[3,400]], 'train_targets': [2,4,6], 'test_rows': [[4,500]], 'test_targets': [8], 'alpha': 0.1},
     'knowledge_search': {'documents': [{'id': 'note-1', 'title': 'Diffusion thermique', 'text': 'Mesure de température', 'source': 'Exemple local'}], 'query': 'temperature'},
