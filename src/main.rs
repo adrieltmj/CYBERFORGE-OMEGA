@@ -20,6 +20,26 @@ fn run() -> Result<(), String> {
             );
             Ok(())
         }
+        Some("fft-stdin") => {
+            use std::io::Read;
+            use cyberforge_omega::signal::{fft_real, MAX_FFT};
+            let n=args.next().ok_or("missing sample count")?.parse::<usize>().map_err(|_| "invalid sample count")?;
+            if n==0 || n>MAX_FFT || !n.is_power_of_two() || args.next().is_some() {
+                return Err("invalid FFT size".into());
+            }
+            let mut raw=String::new();
+            const MAX_PIPE: usize=1_048_576;
+            std::io::stdin().lock().take((MAX_PIPE+1) as u64).read_to_string(&mut raw).map_err(|_| "invalid input stream")?;
+            if raw.len()>MAX_PIPE { return Err("input byte budget exceeded".into()); }
+            let data=raw.split_whitespace().take(n+1).map(|v| v.parse::<f64>().map_err(|_| "invalid number"))
+                .collect::<Result<Vec<_>,_>>()?;
+            if data.len()!=n { return Err("wrong sample count".into()); }
+            let spectrum=fft_real(&data).map_err(|e| e.to_string())?;
+            let re=spectrum.iter().map(|v|v.re).collect::<Vec<_>>();
+            let im=spectrum.iter().map(|v|v.im).collect::<Vec<_>>();
+            println!("{{\"real\":{:?},\"imag\":{:?}}}",re,im);
+            Ok(())
+        }
         Some("matmul-stdin") => {
             // A bounded pipe avoids OS command-line length limits, including Windows.
             use std::io::Read;
@@ -71,7 +91,7 @@ fn run() -> Result<(), String> {
             println!("{{\"rows\":{},\"cols\":{},\"values\":{:?}}}", rows, cols, result.values());
             Ok(())
         }
-        _ => Err("usage: cyberforge-omega stats NUMBER ... | matmul ROWS INNER COLS VALUES ... | matmul-stdin ROWS INNER COLS WORKERS (stdin)".into()),
+        _ => Err("usage: cyberforge-omega stats NUMBER ... | matmul ROWS INNER COLS VALUES ... | matmul-stdin ROWS INNER COLS WORKERS (stdin) | fft-stdin COUNT (stdin)".into()),
     }
 }
 
