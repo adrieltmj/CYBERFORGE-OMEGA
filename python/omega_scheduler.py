@@ -9,6 +9,7 @@ from omega_resources import MAX_CREDITS, CREDITS, enforce_budget
 from omega_workbench import VERSION, canonical, validate_plan
 
 MAX_WORKERS=4
+ELASTIC_WORKERS=16
 MAX_BATCH_CREDITS=24
 # Only reviewed pure CPU operations. Native subprocesses, internal thread pools,
 # and observer-driven operations remain serial barriers in the parent.
@@ -25,13 +26,13 @@ PARALLEL_SAFE=frozenset({
 
 
 def _worker_count(requested):
-    if type(requested) is not int or not 1<=requested<=MAX_WORKERS:
+    if type(requested) is not int or not 1<=requested<=ELASTIC_WORKERS:
         raise ValueError('invalid worker count')
     count=getattr(os,'process_cpu_count',os.cpu_count)() or 1
     return min(requested,max(1,count))
 
 
-def _schedule(plan,workers):
+def _schedule(plan,workers,batch_credit_limit=MAX_BATCH_CREDITS):
     graph=analyze_plan(plan)
     items={b['id']:b for b in plan}
     batches=[]
@@ -46,19 +47,23 @@ def _schedule(plan,workers):
             op=items[key]['operation'];cost=CREDITS[op]
             if op not in PARALLEL_SAFE:
                 flush();batches.append(dict(ids=[key],mode='serial',credits=cost));continue
-            if len(group)>=workers or credits+cost>MAX_BATCH_CREDITS: flush()
+            if len(group)>=workers or credits+cost>batch_credit_limit: flush()
             group.append(key);credits+=cost
         flush()
     return batches
 
 
-def preview_schedule(plan,workers=4,budget=MAX_CREDITS):
+def preview_schedule(plan,workers=4,budget=MAX_CREDITS,*,worker_cap=MAX_WORKERS,batch_credit_limit=MAX_BATCH_CREDITS):
+    if type(worker_cap) is not int or not 1<=worker_cap<=ELASTIC_WORKERS or type(workers) is not int or not 1<=workers<=worker_cap:
+        raise ValueError('invalid worker count')
+    if type(batch_credit_limit) is not int or not MAX_BATCH_CREDITS<=batch_credit_limit<=MAX_CREDITS:
+        raise ValueError('invalid batch credit limit')
     plan=validate_plan(plan)
     enforce_budget(plan,budget)
     effective=_worker_count(workers)
-    batches=_schedule(plan,effective)
+    batches=_schedule(plan,effective,batch_credit_limit)
     return dict(schema=1,policy='bounded_process_batches_v1',workers_requested=workers,
-                worker_limit=effective,batch_credit_limit=MAX_BATCH_CREDITS,
+                worker_limit=effective,batch_credit_limit=batch_credit_limit,
                 credits=sum(CREDITS[b['operation']] for b in plan),batches=batches,
                 parallel_batches=sum(b['mode']=='process' for b in batches))
 
@@ -74,14 +79,14 @@ def _execute(operation,params):
         return dict(status='error',error='invalid parameters or numeric budget')
 
 
-def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None):
+def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap=MAX_WORKERS,batch_credit_limit=MAX_BATCH_CREDITS):
     """Explicit parallel execution, preserving the original report schema and order.
 
     The scheduler emits operation-level events in the parent. No worker can
     write to SQLite. Infrastructure failures abort without a partial report.
     """
     plan=validate_plan(plan)
-    schedule=preview_schedule(plan,workers,budget)
+    schedule=preview_schedule(plan,workers,budget,worker_cap=worker_cap,batch_credit_limit=batch_credit_limit)
     indexed={b['id']:(i,b) for i,b in enumerate(plan,1)}
     prior={};records={};pool=None
     context=events.plan('direct',len(plan)) if events is not None else nullcontext(None)
