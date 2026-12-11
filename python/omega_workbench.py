@@ -43,20 +43,21 @@ def validate_plan(plan):
     return plan
 
 
-def run_plan(plan, *, events=None, source="direct", budget=MAX_CREDITS):
+def run_plan(plan, *, events=None, source="direct", budget=MAX_CREDITS, admission_guard=None):
     """Run only listed operations; return ordered results and content fingerprint."""
     plan = validate_plan(plan)
     enforce_budget(plan, budget)
     if events is None:
-        return _run_validated_plan(plan)
+        return _run_validated_plan(plan, admission_guard=admission_guard)
     with events.plan(source, len(plan)) as run:
-        return _run_validated_plan(plan, events, run)
+        return _run_validated_plan(plan, events, run, admission_guard=admission_guard)
 
 
-def _run_validated_plan(plan, events=None, run=None):
+def _run_validated_plan(plan, events=None, run=None, admission_guard=None):
     results=[]; prior={}
     origins={item['id']:(i,OPERATIONS[item['operation']][0]) for i,item in enumerate(plan,1)}
     for index, item in enumerate(plan, 1):
+        if admission_guard is not None: admission_guard(1)
         module,func=OPERATIONS[item['operation']]
         if events is not None:
             events.operation(run, index, module, item['operation'])

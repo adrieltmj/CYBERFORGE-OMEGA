@@ -11,6 +11,8 @@ from omega_scheduler import ELASTIC_WORKERS,preview_schedule,run_parallel_plan
 from omega_performance_memory import PerformanceMemory
 from omega_energy import energy_policy,MODES
 from omega_thermal import ThermalGovernor
+from omega_cpu_policy import (cpu_capacity,worker_budget,batch_credit_budget,
+                              check_admission,execution_summary,AdmissionPaused)
 from omega_workbench import run_plan
 
 MIB=1024**2
@@ -87,11 +89,9 @@ def _physical_memory():
 
 
 def hardware_snapshot(sensors,root=Path('/')):
-    count=max(1,getattr(os,'process_cpu_count',os.cpu_count)() or 1)
-    try: count=min(count,max(1,len(os.sched_getaffinity(0))))
-    except (AttributeError,OSError): pass
+    capacity=cpu_capacity(root)
+    count=capacity['effective_cpus']
     cg=_cgroups(root)
-    if cg['cpu_quota'] is not None: count=min(count,cg['cpu_quota'])
     total=sensors.get('host_memory_total_bytes')
     available=sensors.get('host_memory_available_bytes')
     if os.name=='nt' and (total is None or available is None):
@@ -102,7 +102,7 @@ def hardware_snapshot(sensors,root=Path('/')):
         available=min(available,cg['memory_remaining']) if available is not None else cg['memory_remaining']
     if available is not None and total is not None: available=min(available,total)
     return dict(platform=platform.system(),architecture=platform.machine(),
-                logical_cpus=os.cpu_count(),effective_cpus=count,total_bytes=total,
+                logical_cpus=os.cpu_count(),effective_cpus=count,cpu_capacity=capacity,total_bytes=total,
                 available_bytes=available,cgroup=cg)
 
 
@@ -176,29 +176,29 @@ class AutoTuner:
             else: self.cool=0
             profile=ORDER[old];limits=dict(PROFILES[profile])
             if profile=='workstation': limits['workers']=ELASTIC_WORKERS
-            limits['workers']=min(ELASTIC_WORKERS,limits['workers'],max(1,hardware['effective_cpus']-1))
-            if hardware['available_bytes'] is not None:
-                limits['workers']=min(limits['workers'],max(1,(hardware['available_bytes']-256*MIB)//(256*MIB)))
+            resources=worker_budget(hardware,limits['workers'],ELASTIC_WORKERS)
+            limits['workers']=resources['workers']
+            limits['batch_credit_limit']=batch_credit_budget(limits['workers'],hardware['available_bytes'])
             self.current=dict(schema=1,profile=profile,target_profile=ORDER[target],limits=limits,
                 hardware=hardware,sensors=sensors,reasons=reasons,
                 recovery_samples_remaining=max(0,3-self.cool) if target>old else 0,
                 gpu_policy='explicit_only',last_execution=self.last_route,performance_memory=self.memory.summary(),
-                energy=energy,thermal=thermal,policy='adaptive_thermal_v3')
+                energy=energy,thermal=thermal,cpu_resources=resources,policy='adaptive_cpu_v4')
             self.last=now
             return copy.deepcopy(self.current)
 
     def execute(self,plan,*,budget,events=None,mode='auto'):
         if mode not in ('auto','serial'): raise ValueError('invalid execution mode')
         state=self.snapshot();workers=state['limits']['workers']
-        if state['energy']['pause_long_work'] and mode=='auto':
-            raise ValueError('critical energy pressure; automatic calculation paused')
+        if mode=='auto':
+            check_admission(state)
         # Preserve inputs and exact report schema. Small jobs and observer/GPU
         # operations retain the ordinary serial executor.
         from omega_scheduler import PARALLEL_SAFE
         from omega_workbench import validate_plan
         plan=validate_plan(plan)
         parallel=False;key=None;decision='serial_default'
-        batch_limit=min(128,max(24,workers*8))
+        batch_limit=state['limits']['batch_credit_limit']
         if mode=='auto' and workers>1 and all(b['operation'] in PARALLEL_SAFE for b in plan):
             schedule=preview_schedule(plan,workers,budget,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit)
             if any(b['mode']=='process' and b['credits']>=8 for b in schedule['batches']):
@@ -207,15 +207,29 @@ class AutoTuner:
                     selected,decision=self.memory.choose(key)
                 parallel=selected=='parallel_cpu'
         route='parallel_cpu' if parallel else 'serial_cpu'
-        with self.lock:
-            self.last_route=dict(route=route,workers=workers if parallel else 1,profile=state['profile'],decision=decision)
-            if self.current is not None: self.current['last_execution']=dict(self.last_route)
+        used_workers=workers if parallel else 1
+        def record(status,elapsed):
+            with self.lock:
+                self.last_route=execution_summary(route,used_workers,state['profile'],decision,status,elapsed)
+                if self.current is not None: self.current['last_execution']=dict(self.last_route)
+        def guard(required_workers=1):
+            if mode=='auto':
+                check_admission(self.snapshot(),required_workers)
         started=self.clock()
-        # Infrastructure errors propagate; do not run an experiment twice.
-        if parallel:
-            result=run_parallel_plan(plan,workers,budget=budget,events=events,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit)
-        else:
-            result=run_plan(plan,budget=budget,events=events)
+        record('running',0.)
+        # Never retry a paused or failed scientific experiment automatically.
+        try:
+            if parallel:
+                result=run_parallel_plan(plan,workers,budget=budget,events=events,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit,admission_guard=guard)
+            else:
+                result=run_plan(plan,budget=budget,events=events,admission_guard=guard if mode=='auto' else None)
+        except AdmissionPaused:
+            record('paused',self.clock()-started)
+            raise
+        except BaseException:
+            record('aborted',self.clock()-started)
+            raise
+        record('completed' if all(r['status']=='ok' for r in result['report']['results']) else 'completed_with_errors',self.clock()-started)
         if key is not None and all(r['status']=='ok' for r in result['report']['results']):
             with self.lock:
                 self.memory.record(key,route,self.clock()-started)

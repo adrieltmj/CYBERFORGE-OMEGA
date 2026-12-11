@@ -3,6 +3,7 @@ import hashlib
 import os
 from contextlib import ExitStack, nullcontext
 from omega_atlas import analyze_plan
+from omega_cpu_policy import cpu_capacity
 from omega_exchange import resolve_reference
 from omega_operations import OPERATIONS, bind_parameters
 from omega_resources import MAX_CREDITS, CREDITS, enforce_budget
@@ -28,8 +29,7 @@ PARALLEL_SAFE=frozenset({
 def _worker_count(requested):
     if type(requested) is not int or not 1<=requested<=ELASTIC_WORKERS:
         raise ValueError('invalid worker count')
-    count=getattr(os,'process_cpu_count',os.cpu_count)() or 1
-    return min(requested,max(1,count))
+    return min(requested,cpu_capacity()['effective_cpus'])
 
 
 def _schedule(plan,workers,batch_credit_limit=MAX_BATCH_CREDITS):
@@ -79,7 +79,7 @@ def _execute(operation,params):
         return dict(status='error',error='invalid parameters or numeric budget')
 
 
-def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap=MAX_WORKERS,batch_credit_limit=MAX_BATCH_CREDITS):
+def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap=MAX_WORKERS,batch_credit_limit=MAX_BATCH_CREDITS,admission_guard=None):
     """Explicit parallel execution, preserving the original report schema and order.
 
     The scheduler emits operation-level events in the parent. No worker can
@@ -93,6 +93,8 @@ def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap
     try:
         with context as run, ExitStack() as stack:
             for batch in schedule['batches']:
+                if admission_guard is not None:
+                    admission_guard(schedule['worker_limit'] if batch['mode']=='process' else 1)
                 pending=[]
                 for key in batch['ids']:
                     index,item=indexed[key];op=item['operation'];module=OPERATIONS[op][0]
