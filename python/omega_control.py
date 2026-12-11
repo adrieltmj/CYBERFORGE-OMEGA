@@ -67,6 +67,7 @@ from omega_genesis_model import parse_model,preview_model,evaluate_model
 from omega_genesis_dimensions import check_dimensions,evaluate_physical
 from omega_genesis_experiment import ExperimentStore,parse_design,prepare_design
 from omega_genesis_simulation import SimulationStore
+from omega_genesis_comparison import compare_retained
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -497,6 +498,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/benchmark/remove':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}: raise ValueError('invalid benchmark removal')
                 return self.respond(200,self.server.logos_bench.remove(**p))
+            if self.path=='/api/genesis/comparison/review':
+                if not isinstance(p,dict) or set(p)!={'keys'}:raise ValueError('invalid simulation comparison')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,compare_retained(self.server.genesis_simulations,p['keys']))
             if self.path=='/api/genesis/simulation/run':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}:raise ValueError('invalid simulation request')
                 return self.respond(200,self.server.genesis_simulations.run(self.server.genesis_experiments,self.server.autotune,**p))
