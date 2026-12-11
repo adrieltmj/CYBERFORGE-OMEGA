@@ -37,6 +37,7 @@ REQUIRED = {
     'omega_symbolic.py': {'polynomial_symbolic': 'function', 'polynomial_division': 'function'},
     'omega_precision.py': {'decimal_polynomial': 'function'},
     'omega_ode.py': {'affine_ode': 'function'},
+    'omega_pde.py': {'poisson_grid': 'function'},
 }
 MAX_SOURCE_BYTES = 256 * 1024
 

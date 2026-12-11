@@ -7,6 +7,7 @@ from omega_lu import linear_system_many
 from omega_symbolic import polynomial_symbolic, polynomial_division
 from omega_precision import decimal_polynomial
 from omega_ode import affine_ode
+from omega_pde import poisson_grid
 from prometheus_resume import linear_fit
 from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean, evaluate_linear, batch_statistics
 
@@ -51,6 +52,7 @@ _DECLARATIONS = (
     ('polynomial_division', 'NEWTON', polynomial_division, 8),
     ('decimal_polynomial', 'NEWTON', decimal_polynomial, 8),
     ('affine_ode', 'NEWTON', affine_ode, 16),
+    ('poisson_grid', 'NEWTON', poisson_grid, 32),
     ('heat_diffusion', 'COSMOS', heat_diffusion, 5),
     ('bootstrap_mean', 'ORACLE', bootstrap_mean, 6),
     ('evaluate_linear', 'PROMETHEUS', evaluate_linear, 7),
