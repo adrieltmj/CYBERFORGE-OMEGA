@@ -63,6 +63,7 @@ from omega_logos_strategy import choose_strategy
 from omega_logos_benchmark import BenchmarkStore,preview as benchmark_preview,run_benchmark
 from omega_logos_orchestrator import Missions,run_mission
 from omega_genesis import HypothesisStore,parse_hypothesis,preview as genesis_preview,draft_prompt as genesis_prompt
+from omega_genesis_model import parse_model,preview_model,evaluate_model
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -493,6 +494,17 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/benchmark/remove':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}: raise ValueError('invalid benchmark removal')
                 return self.respond(200,self.server.logos_bench.remove(**p))
+            if self.path in ('/api/genesis/model/preview','/api/genesis/model/evaluate'):
+                evaluation=self.path.endswith('/evaluate')
+                expected={'text','hypothesis_id','points','model_sha256','confirm'} if evaluation else {'text','hypothesis_id'}
+                if not isinstance(p,dict) or set(p)!=expected:raise ValueError('invalid model request')
+                key=p['hypothesis_id']
+                if key is not None:self.server.genesis.get(key)
+                model=parse_model(p['text'])
+                if evaluation:
+                    check_admission(self.server.autotune.snapshot())
+                    return self.respond(200,evaluate_model(model,p['points'],p['model_sha256'],p['confirm'],key))
+                return self.respond(200,preview_model(model,key))
             if self.path=='/api/genesis/draft':
                 if not isinstance(p,dict) or set(p)!={'objective','modules'}:raise ValueError('invalid hypothesis draft')
                 return self.respond(200,genesis_prompt(**p))
