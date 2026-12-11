@@ -150,13 +150,14 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get('Host')==host and origin in (('http://'+host,) if post else (None,'http://'+host)) and self.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site')
 
     def do_GET(self):
+        if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
         if self.path == '/api/live':
             if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
             with self.server.live_lock:
                 data = dict(schema=1, telemetry=self.server.live_telemetry.sample(self.server.store.path),
                             journal=self.server.events.snapshot())
             return self.respond(200,data)
-        if not self.server.operation_lock.acquire(blocking=False):
+        if not self.server.operation_lock.acquire(timeout=.1):
             return self.respond(503,{'error':'Moteur occupé'})
         try:
             return self._get_serial()
@@ -195,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
-        if not self.server.operation_lock.acquire(blocking=False):
+        if not self.server.operation_lock.acquire(timeout=.1):
             return self.respond(503,{'error':'Moteur occupé'})
         try:
             return self._post_serial()
