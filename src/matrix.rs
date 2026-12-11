@@ -131,6 +131,40 @@ impl Matrix {
         }
         Self::new(self.rows, rhs.cols, data)
     }
+    /// Checked matrix-vector product without allocating a column matrix.
+    pub fn multiply_vector(&self, vector: &[f64]) -> Result<Vec<f64>, ComputeError> {
+        if vector.len() != self.cols {
+            return Err(ComputeError::LengthMismatch);
+        }
+        if vector.iter().any(|x| !x.is_finite()) {
+            return Err(ComputeError::NonFinite);
+        }
+        self.data.chunks_exact(self.cols)
+            .map(|row| dot_prevalidated(row, vector))
+            .collect()
+    }
+
+    /// Row Gram matrix A A^T. Compute the upper triangle once and mirror it.
+    /// The original ordered, checked compensated dot product is preserved.
+    pub fn gram_rows(&self) -> Result<Self, ComputeError> {
+        let n = self.rows;
+        let mut data = vec![0.0; n * n];
+        for (i, left) in self.data.chunks_exact(self.cols).enumerate() {
+            for (j, right) in self.data.chunks_exact(self.cols).enumerate().skip(i) {
+                let value = dot_prevalidated(left, right)?;
+                data[i * n + j] = value;
+                data[j * n + i] = value;
+            }
+        }
+        Self::new(n, n, data)
+    }
+
+    /// Column Gram matrix A^T A; pack columns once, then exploit symmetry.
+    /// This is an uncentered Gram matrix, not a covariance estimate.
+    pub fn gram_columns(&self) -> Result<Self, ComputeError> {
+        self.transpose().gram_rows()
+    }
+
     pub fn add(&self, rhs: &Self) -> Result<Self, ComputeError> {
         if self.shape() != rhs.shape() {
             return Err(ComputeError::LengthMismatch);
@@ -290,6 +324,59 @@ mod tests {
             assert_eq!(a.multiply_compact(&b), Err(ComputeError::NonFinite));
             assert_eq!(crate::parallel::multiply(&a, &b, 2), Err(ComputeError::NonFinite));
         }
+    }
+
+    #[test]
+    fn matrix_vector_rectangular_and_cancellation() {
+        let a = m(2, 3, &[1., 2., 3., 4., 5., 6.]);
+        assert_eq!(a.multiply_vector(&[7., 8., 9.]).unwrap(), vec![50., 122.]);
+        let a = m(1, 3, &[1e16, 1., -1e16]);
+        assert_eq!(a.multiply_vector(&[1.; 3]).unwrap(), vec![1.]);
+    }
+
+    #[test]
+    fn matrix_vector_errors() {
+        let a = m(1, 2, &[1., 2.]);
+        assert_eq!(a.multiply_vector(&[]), Err(ComputeError::LengthMismatch));
+        assert_eq!(a.multiply_vector(&[1.]), Err(ComputeError::LengthMismatch));
+        assert_eq!(a.multiply_vector(&[f64::NAN, 1.]), Err(ComputeError::NonFinite));
+        let a = m(1, 1, &[f64::MAX]);
+        assert_eq!(a.multiply_vector(&[2.]), Err(ComputeError::NonFinite));
+    }
+
+    #[test]
+    fn rectangular_gram_exact_reference() {
+        let a = m(2, 3, &[1., 2., 3., 4., 5., 6.]);
+        let rows = a.gram_rows().unwrap();
+        let columns = a.gram_columns().unwrap();
+        assert_eq!(rows.shape(), (2, 2));
+        assert_eq!(rows.values(), &[14., 32., 32., 77.]);
+        assert_eq!(columns.shape(), (3, 3));
+        assert_eq!(columns.values(), &[17., 22., 27., 22., 29., 36., 27., 36., 45.]);
+        assert_eq!(rows.transpose(), rows);
+        assert_eq!(columns.transpose(), columns);
+        assert_eq!(a.values(), &[1., 2., 3., 4., 5., 6.]);
+    }
+
+    #[test]
+    fn gram_matches_full_products_at_boundaries() {
+        for (rows, cols) in [(1, 1), (1, 128), (128, 1), (7, 13), (128, 128)] {
+            let a = Matrix::new(rows, cols, (0..rows*cols).map(|i| (i % 17) as f64 - 8.0).collect()).unwrap();
+            let at = a.transpose();
+            assert_eq!(a.gram_rows(), a.multiply(&at));
+            assert_eq!(a.gram_columns(), at.multiply(&a));
+        }
+    }
+
+    #[test]
+    fn gram_cancellation_and_overflow() {
+        let a = m(2, 3, &[1e16, 1., -1e16, 1., 1., 1.]);
+        let gram = a.gram_rows().unwrap();
+        assert_eq!(gram.values()[1], 1.);
+        assert_eq!(gram.values()[2], 1.);
+        let a = m(1, 1, &[f64::MAX]);
+        assert_eq!(a.gram_rows(), Err(ComputeError::NonFinite));
+        assert_eq!(a.gram_columns(), Err(ComputeError::NonFinite));
     }
 
     #[test]

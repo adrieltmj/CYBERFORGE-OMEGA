@@ -1,8 +1,8 @@
 {
   "status": "candidate",
   "versions": {
-    "studio": "0.92.8",
-    "rust": "0.66.6",
+    "studio": "0.92.9",
+    "rust": "0.66.7",
     "native": "0.14.0",
     "report_schema": "0.47.0"
   }

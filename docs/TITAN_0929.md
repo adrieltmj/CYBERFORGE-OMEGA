@@ -1,0 +1,9 @@
+# TITAN 0.92.9 — advanced bounded scientific matrix products
+
+Base: 80a07587edc4de46796a73f657ad2cc099c4f09d.
+
+Adds three Rust Matrix methods: multiply_vector (checked matrix-vector product), gram_rows (A A^T), and gram_columns (A^T A). Matrix-vector product validates the external vector once and returns a fresh ordered result. Gram computation evaluates one triangle with the existing checked Neumaier dot kernel and mirrors each result exactly. Column Gram packs columns via one transpose. Gram matrices are uncentered inner-product matrices, not covariance estimates. Inputs are immutable and dimension limits remain 128. Invalid dimensions, non-finite operands and intermediate overflow retain checked errors. No unsafe code, dependencies, or changed default routes. No Python binding, workbench catalogue or report schema extension in this increment.
+
+For a 128-column matrix, column Gram evaluates 8256 dot products instead of 16384: 8128 fewer, or 49.609375% fewer dot calls. With 128 rows that avoids 1040384 scalar multiplications at the source algorithm level. The output is still dense; this is not a measured speedup or memory reduction.
+
+Five Rust regression tests written: rectangular matrix-vector and cancellation, matrix-vector invalid inputs, exact rectangular Gram reference, full-product boundary comparisons, and Gram cancellation/overflow. New benchmark checks independent integer sums for 32x16,64x64,128x128, then compares five interleaved end-to-end calls per method including transposition. Run later: cargo run --release --example matrix_gram_benchmark. No compilation, tests, benchmark or CI execution per user instruction. Exact source readback only. Studio candidate 0.92.9, Rust core 0.66.7; native binding and report schema versions unchanged. Next: TITAN integrated performance validation preparation.
