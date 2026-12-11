@@ -28,6 +28,7 @@ from omega_projects import ProjectStore
 from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
 from omega_scheduler import preview_schedule, run_parallel_plan
+from omega_creation import skills_catalog, design_goal
 from omega_backup import verify_database
 from omega_persistent_tasks import PersistentTasks
 from omega_workbench import canonical, run_plan, verify_report, describe, dot, polynomial, vector, validate_plan
@@ -191,6 +192,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
             if self.path=='/api/catalog': return self.respond(200,catalog())
+            if self.path=='/api/creation/skills': return self.respond(200,skills_catalog())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
             if self.path in ('/api/history','/api/plans'):
@@ -264,6 +266,9 @@ class Handler(BaseHTTPRequestHandler):
                 result = estimate_validated(plan, self.server.plan_budget)
                 result.update(input_bytes=len(canonical(plan).encode()), process_rss_bytes=resident_bytes())
                 return self.respond(200,result)
+            if self.path=='/api/creation/design':
+                if not isinstance(p,dict) or set(p)!={'goal','parameters'}: raise ValueError('invalid creation request')
+                return self.respond(200,design_goal(p['goal'],p['parameters'],self.server.plan_budget))
             if self.path in ('/api/plan/schedule','/api/plan/parallel'):
                 if not isinstance(p,dict) or set(p)!={'plan','workers'}: raise ValueError('invalid scheduling request')
                 if self.path=='/api/plan/schedule':
