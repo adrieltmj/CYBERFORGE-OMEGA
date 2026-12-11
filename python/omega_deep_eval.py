@@ -6,6 +6,11 @@ from omega_knowledge import export_model
 
 def dense_evaluate(widths, train_rows, train_labels, test_rows, test_labels,
                    epochs=80, rate=.03, seed=42):
+    return _dense_evaluate(widths,train_rows,train_labels,test_rows,test_labels,epochs,rate,seed)
+
+
+def _dense_evaluate(widths, train_rows, train_labels, test_rows, test_labels,
+                    epochs=80, rate=.03, seed=42, *, progress=None):
     if not isinstance(widths,list) or not 3<=len(widths)<=5:
         raise ValueError('expected at least one hidden layer')
     model=DenseNetwork(widths,seed=seed)
@@ -29,7 +34,7 @@ def dense_evaluate(widths, train_rows, train_labels, test_rows, test_labels,
         return {'accuracy':sum(a==b for a,b in zip(predicted,labels))/len(labels),
                 'cross_entropy':math.fsum(losses)/len(labels),'predictions':predicted}
     before=evaluate(model,train,train_labels)
-    trained=model.train(train,train_labels,epochs=epochs,rate=rate,seed=seed)
+    trained=model.train(train,train_labels,epochs=epochs,rate=rate,seed=seed,progress=progress)
     return {'architecture':widths[:],'parameter_count':len(trained.parameters),'epochs':epochs,'seed':seed,
             'training_before':before,'training_after':evaluate(trained,train,train_labels),
             'test':evaluate(trained,test,test_labels),'test_count':len(test),'model':export_model(trained)}
