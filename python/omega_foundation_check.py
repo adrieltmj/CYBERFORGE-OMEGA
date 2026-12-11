@@ -49,6 +49,7 @@ REQUIRED = {
     'omega_model_compress.py': {'dense_compression_evaluate': 'function', 'restore_quantized_model': 'function'},
     'omega_inference.py': {'dense_inference': 'function'},
     'omega_ai_evaluation.py': {'classification_report': 'function', 'dense_explain': 'function'},
+    'omega_prometheus_check.py': {'audit_prometheus': 'function', 'gradient_check': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
