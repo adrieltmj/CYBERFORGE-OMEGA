@@ -79,7 +79,7 @@ def _execute(operation,params):
         return dict(status='error',error='invalid parameters or numeric budget')
 
 
-def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap=MAX_WORKERS,batch_credit_limit=MAX_BATCH_CREDITS,admission_guard=None):
+def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap=MAX_WORKERS,batch_credit_limit=MAX_BATCH_CREDITS,admission_guard=None,expected_schedule=None):
     """Explicit parallel execution, preserving the original report schema and order.
 
     The scheduler emits operation-level events in the parent. No worker can
@@ -87,6 +87,8 @@ def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap
     """
     plan=validate_plan(plan)
     schedule=preview_schedule(plan,workers,budget,worker_cap=worker_cap,batch_credit_limit=batch_credit_limit)
+    if expected_schedule is not None and canonical(schedule)!=canonical(expected_schedule):
+        raise ValueError('approved parallel schedule changed')
     indexed={b['id']:(i,b) for i,b in enumerate(plan,1)}
     prior={};records={};pool=None
     context=events.plan('direct',len(plan)) if events is not None else nullcontext(None)

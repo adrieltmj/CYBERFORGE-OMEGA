@@ -46,6 +46,8 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_neural_external.py -v
       - run: python -m unittest discover -s python -p test_omega_neural_continual.py -v
       - run: python -m unittest discover -s python -p test_omega_neural_missions.py -v
+      - run: python -m unittest discover -s python -p test_omega_titan_infinity.py -v
+      - run: python -m unittest discover -s python -p test_omega_scheduler.py -v
       - run: python -m unittest discover -s python -p test_prometheus_trainable_attention.py -v
       - run: python -m unittest discover -s python -p test_prometheus_deep.py -v
       - name: Check atelier JavaScript syntax
