@@ -35,8 +35,23 @@ def digest(path):
     return dict(name=path.name, bytes=path.stat().st_size, sha256=h.hexdigest())
 
 
+def source_revision(root):
+    """Identify tracked source; unavailable Git evidence is not a release pass."""
+    try:
+        def git(*args):
+            return subprocess.run(['git',*args],cwd=root,check=True,
+                                  capture_output=True,text=True,encoding='utf-8',
+                                  timeout=10).stdout.strip()
+        revision=git('rev-parse','HEAD')
+        dirty=bool(git('status','--porcelain','--untracked-files=no'))
+        return dict(commit=revision, tracked_dirty=dirty)
+    except (OSError,subprocess.SubprocessError,UnicodeError):
+        return dict(commit=None,tracked_dirty=None)
+
+
 def validate(root=ROOT, python_only=False):
     root = Path(root).resolve()
+    source_before = source_revision(root)
     rows = []
     cargo = shutil.which('cargo')
     artifact = None
@@ -46,7 +61,7 @@ def validate(root=ROOT, python_only=False):
             target = ['--target-dir',str(root/'target')]
             # The default workspace has no external dependencies.
             rows.append(run_step('rust_tests',[cargo,'test','--offline',*lock_flag,*target,'--workspace','--all-targets'],900,root))
-            rows.append(run_step('rust_build',[cargo,'build','--offline','--locked',*target,'--release'],900,root))
+            rows.append(run_step('rust_build',[cargo,'build','--offline','--locked',*target,'--workspace','--release'],900,root))
         else:
             rows.extend(dict(name=n,status='unavailable',exit_code=None,seconds=0)
                         for n in ('rust_tests','rust_build'))
@@ -67,8 +82,9 @@ def validate(root=ROOT, python_only=False):
             rows.append(dict(name='native_cli',status='skipped',exit_code=None,seconds=0))
     rows.append(run_step('python_tests',[sys.executable,'-m','unittest','discover','-s','python','-p','test_*.py','-v'],900,root))
     rows.append(run_step('validator_tests',[sys.executable,'-m','unittest','discover','-s','tools','-p','test_validate_platform.py','-v'],60,root))
+    source_after = source_revision(root)
     passed = all(row['status']=='passed' for row in rows)
-    return dict(schema=1, scope='python_only' if python_only else 'local_native_and_python',
+    return dict(schema=1, source_before=source_before, source_after=source_after, scope='python_only' if python_only else 'local_native_and_python',
                 system=platform.system(), machine=platform.machine(), python=platform.python_version(),
                 steps=rows, artifact=artifact, passed=passed,
                 full_local_gate_passed=passed and not python_only and artifact is not None)
