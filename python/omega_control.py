@@ -61,6 +61,7 @@ from omega_logos_agents import configuration as team_configuration,preview_team,
 from omega_logos_memory import LogosMemory
 from omega_logos_strategy import choose_strategy
 from omega_logos_benchmark import BenchmarkStore,preview as benchmark_preview,run_benchmark
+from omega_logos_orchestrator import Missions,run_mission
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -252,6 +253,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/api/logos/chat': return self._logos_chat(p)
         if self.path=='/api/logos/team/run': return self._logos_team(p)
         if self.path=='/api/logos/benchmark/run': return self._logos_benchmark(p)
+        if self.path=='/api/logos/mission/run': return self._logos_mission(p)
         if not self.server.operation_lock.acquire(timeout=.1):
             return self.respond(503,{'error':'Moteur occupé'})
         try:
@@ -302,6 +304,25 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400,{'error':'Benchmark : paramètres, budget ou autorisation invalides'})
         finally:
             self.server.logos_lock.release()
+
+    def _logos_mission(self,p):
+        if not isinstance(p,dict) or set(p)!={'ticket','mission_sha256','confirm'}:
+            return self.respond(400,{'error':'Mission LOGOS invalide'})
+        try:
+            action=self.server.logos_missions.action(p['ticket'],p['mission_sha256'],p['confirm'])
+        except (ValueError,TypeError):
+            return self.respond(400,{'error':'Autorisation de mission invalide'})
+        lock=self.server.logos_lock if action in ('single_model','multi_role_review') else self.server.operation_lock
+        if not lock.acquire(blocking=False):
+            return self.respond(503,{'error':'Moteur occupé'})
+        try:
+            return self.respond(200,run_mission(self.server.logos_missions,self.server,**p))
+        except (ValueError,TypeError,ArithmeticError,RecursionError,UnicodeError):
+            return self.respond(400,{'error':'Mission interrompue ou modifiée. Préparez une nouvelle mission.'})
+        except sqlite3.Error:
+            return self.respond(500,{'error':'Stockage indisponible'})
+        finally:
+            lock.release()
 
     def _post_serial(self,p):
         if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
@@ -471,6 +492,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/benchmark/remove':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}: raise ValueError('invalid benchmark removal')
                 return self.respond(200,self.server.logos_bench.remove(**p))
+            if self.path=='/api/logos/mission/prepare':
+                return self.respond(200,self.server.logos_missions.prepare(self.server.logos_memory,
+                    self.server.logos_bench,self.server.autotune.snapshot(),self.server.plan_budget,p))
             if self.path=='/api/logos/strategy/preview':
                 if not isinstance(p,dict) or set(p)!={'objective','domain','complexity','mode','provider','model','allow_model','total_tokens','memory_query','plan'}:
                     raise ValueError('invalid strategy request')
@@ -591,6 +615,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
         self.slots=threading.BoundedSemaphore(8)
         self.operation_lock=threading.Lock()
         self.logos_lock=threading.Lock()
+        self.logos_missions=Missions()
         self.tool_approvals=ToolApprovals()
         self.live_lock=threading.Lock()
         super().__init__(*args,**kwargs)
