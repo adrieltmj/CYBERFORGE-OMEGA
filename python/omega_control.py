@@ -13,6 +13,7 @@ import time
 from contextlib import closing
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
 from pathlib import Path
 from omega_telemetry import Telemetry, resident_bytes
 from omega_resources import MAX_CREDITS, PlanBudgetError, estimate_validated, validate_budget
@@ -149,6 +150,20 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get('Host')==host and origin in (('http://'+host,) if post else (None,'http://'+host)) and self.headers.get('Sec-Fetch-Site') not in ('cross-site','same-site')
 
     def do_GET(self):
+        if self.path == '/api/live':
+            if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
+            with self.server.live_lock:
+                data = dict(schema=1, telemetry=self.server.live_telemetry.sample(self.server.store.path),
+                            journal=self.server.events.snapshot())
+            return self.respond(200,data)
+        if not self.server.operation_lock.acquire(blocking=False):
+            return self.respond(503,{'error':'Moteur occupé'})
+        try:
+            return self._get_serial()
+        finally:
+            self.server.operation_lock.release()
+
+    def _get_serial(self):
         if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
         try:
             if self.path in ('/','/workbench'):
@@ -179,6 +194,15 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,TypeError,ArithmeticError,RecursionError,OSError,sqlite3.Error): self.respond(500,{'error':'Lecture ou intégrité du stockage impossible'})
 
     def do_POST(self):
+        if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
+        if not self.server.operation_lock.acquire(blocking=False):
+            return self.respond(503,{'error':'Moteur occupé'})
+        try:
+            return self._post_serial()
+        finally:
+            self.server.operation_lock.release()
+
+    def _post_serial(self):
         if not self.allowed(True): return self.respond(403,{'error':'Origine refusée'})
         try:
             lengths=self.headers.get_all('Content-Length',[])
@@ -243,7 +267,19 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if self.path=='/api/calculate':
                 if not isinstance(p,dict) or set(p)!={'module','input'}: raise ValueError('invalid request')
-                start=time.perf_counter(); r=calculate(p['module'],p['input'])
+                module=p['module']
+                if not isinstance(module,str) or module not in ('CORE','TITAN','NEWTON','PROMETHEUS','COSMOS','MIRAGE','ORACLE','DAEDALUS','SPECTRE','ATHENA'):
+                    raise ValueError('unsupported operation')
+                start=time.perf_counter()
+                with self.server.events.plan('direct',1) as run:
+                    self.server.events.operation(run,1,module,'calculate')
+                    try:
+                        r=calculate(module,p['input'])
+                    except Exception:
+                        self.server.events.operation(run,1,module,'calculate','error')
+                        raise
+                    self.server.events.operation(run,1,module,'calculate','ok')
+                    self.server.events.computed(run,0)
                 return self.respond(200,dict(module=p['module'],result=r,ms=(time.perf_counter()-start)*1000,backend='Python'))
             if self.path=='/api/plan': return self.respond(200,self.server.store.save('plan',run_plan(p, events=self.server.events, budget=self.server.plan_budget)))
             if self.path=='/api/report':
@@ -258,10 +294,34 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
 
 
-class LoopbackHTTPServer(HTTPServer):
+class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
     """Prevent multiple listeners sharing a Windows loopback port."""
     allow_reuse_address = os.name != 'nt'
     allow_reuse_port = False
+    daemon_threads = False
+    block_on_close = True
+
+    def __init__(self,*args,**kwargs):
+        self.slots=threading.BoundedSemaphore(8)
+        self.operation_lock=threading.Lock()
+        self.live_lock=threading.Lock()
+        super().__init__(*args,**kwargs)
+
+    def process_request(self,request,client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request,client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self,request,client_address):
+        try:
+            super().process_request_thread(request,client_address)
+        finally:
+            self.slots.release()
 
     def server_bind(self):
         if os.name == 'nt':
@@ -279,7 +339,7 @@ class LoopbackHTTPServer(HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.tasks=tasks; server.registry=registry; server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
