@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'dense_compression_evaluate': {'model': {'schema': 1, 'architecture': [1,2], 'parameters': [0,0,0,0], 'sha256': '21830e935a022071e72e01af13251dedd2c4f7e80cfa7e63adfd7508fb0da834'}, 'validation_rows': [[-2],[2]], 'validation_labels': [0,1]},
     'dense_continual_update': {'model': {'schema': 1, 'architecture': [1,2], 'parameters': [0,0,0,0], 'sha256': '21830e935a022071e72e01af13251dedd2c4f7e80cfa7e63adfd7508fb0da834'}, 'new_rows': [[-2],[2]], 'new_labels': [0,1], 'replay_rows': [[-1],[1]], 'replay_labels': [0,1], 'retention_rows': [[-1.5],[1.5]], 'retention_labels': [0,1], 'adaptation_rows': [[-2.5],[2.5]], 'adaptation_labels': [0,1], 'epochs': 5},
     'dense_train_backend': {'widths': [1,3,2], 'train_rows': [[-2],[-1],[1],[2]], 'train_labels': [0,0,1,1], 'validation_rows': [[-1.5],[1.5]], 'validation_labels': [0,1], 'test_rows': [[-2.5],[2.5]], 'test_labels': [0,1], 'backend': 'python_cpu', 'epochs': 3},
     'multihead_attention': {'query': [[0,0]], 'key': [[1,2],[3,4]], 'value': [[2,8],[4,12]], 'heads': 2},
