@@ -38,6 +38,7 @@ async function main() {
     await page.locator('.ow-shell').waitFor();
     await fixedViewport(page);
     assert.equal(await active.count(),1);
+    await page.locator('#vbRaw summary').click();
     await page.locator('#plan').fill('[{"id":"keep","operation":"describe","parameters":{"values":[1,2]}}]');
     await plan.getByRole('button',{name:'Réduire',exact:true}).click();
     assert.equal(await page.locator('#plan').isVisible(),false);
@@ -87,6 +88,7 @@ async function main() {
     await page.locator('.omega-live[data-energy="economy"]').waitFor({timeout:10000});
     await page.getByRole('combobox',{name:'Profil énergétique'}).selectOption('auto');
     await page.getByRole('button',{name:'Fermer inspecteur'}).click();
+    if(!await page.locator('#vbRaw').evaluate(e=>e.open))await page.locator('#vbRaw summary').click();
     await page.locator('#plan').fill(JSON.stringify([{id:'heat',operation:'heat_grid',parameters:{initial:[[0,0,0],[0,8,0],[0,0,0]],ratio:.125,steps:3}}]));
     await page.locator('#run').click();
     await page.getByRole('button',{name:'Inspecteur',exact:true}).click();
@@ -212,7 +214,41 @@ async function main() {
     await page.locator('#pxTitle').filter({hasText:'Expérience enregistrée'}).waitFor();
     page.once('dialog',d=>d.accept());
     await page.locator('#pxOpen').click();
-    assert.equal(await page.locator('#plan').isVisible(),true);
+    assert.equal(await page.locator('#visualBuilder').isVisible(),true);
+    await fixedViewport(page);
+    // V13: create an actual matrix operation without typing JSON.
+    await page.locator('#vbLoad').click();
+    await page.locator('#vbEditor').waitFor();
+    await page.locator('#vbOperation').selectOption('matrix_product');
+    const left=page.locator('.vb-param-card').filter({has:page.locator('#vb-param-left')});
+    const right=page.locator('.vb-param-card').filter({has:page.locator('#vb-param-right')});
+    await left.getByRole('textbox',{name:'left ligne 1 colonne 1',exact:true}).fill('5');
+    await left.getByRole('textbox',{name:'left ligne 1 colonne 2',exact:true}).fill('6');
+    await right.getByRole('textbox',{name:'right ligne 1 colonne 1',exact:true}).fill('7');
+    await right.getByRole('textbox',{name:'right ligne 2 colonne 1',exact:true}).fill('8');
+    await page.locator('#vbApply').click();
+    const matrixPlan=JSON.parse(await page.locator('#plan').inputValue());
+    const last=matrixPlan.at(-1);
+    assert.equal(last.operation,'matrix_product');
+    assert.deepEqual(last.parameters.left,[[5,6]]);
+    assert.deepEqual(last.parameters.right,[[7],[8]]);
+    // Build a second operation from a known numeric result.
+    await page.locator('#vbOperation').selectOption('polynomial');
+    await page.getByRole('combobox',{name:'Format coefficients',exact:true}).selectOption('vector');
+    const coefficients=page.locator('.vb-param-card').filter({has:page.locator('#vb-param-coefficients')});
+    await coefficients.getByRole('button',{name:'+ colonne',exact:true}).click();
+    await coefficients.getByRole('textbox',{name:'coefficients ligne 1 colonne 2',exact:true}).fill('3');
+    assert.match(await page.getByLabel('Aperçu du polynôme').textContent(),/3x/);
+    await page.getByRole('combobox',{name:'Format x',exact:true}).selectOption('number');
+    await page.getByRole('textbox',{name:'Valeur x',exact:true}).fill('2');
+    await page.locator('#vbApply').click();
+    const poly=JSON.parse(await page.locator('#plan').inputValue()).at(-1);
+    await page.locator('#vbOperation').selectOption('polynomial');
+    await page.getByRole('combobox',{name:'Format x',exact:true}).selectOption('ref_scalar');
+    await page.getByRole('combobox',{name:'Bloc source x',exact:true}).selectOption(poly.id);
+    await page.getByRole('combobox',{name:'Sortie suggérée x',exact:true}).selectOption('value');
+    await page.locator('#vbApply').click();
+    assert.deepEqual(JSON.parse(await page.locator('#plan').inputValue()).at(-1).parameters.x,{$ref:poly.id,field:'value',kind:'scalar'});
     await fixedViewport(page);
     assert.deepEqual(errors,[]);
     console.log('Workspace browser checks passed');
