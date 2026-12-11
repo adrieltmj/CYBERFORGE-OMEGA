@@ -19,6 +19,7 @@ PARALLEL_SAFE=frozenset({
     'signal_generate','signal_convolve','fir_lowpass','rational_polynomial',
     'rational_interpolate','rational_linear_system','decimal_sqrt',
     'gravity_nbody','heat_volume','coupled_oscillators',
+    'box_least_squares','resource_allocate',
     # Model search remains a serial barrier (aggregate candidate work).
 })
 
