@@ -33,6 +33,10 @@ from omega_registry import ModelRegistry
 from omega_model_assessment import evaluate_registered,promotion_preview
 from omega_verified_knowledge import verified_search
 from omega_projects import ProjectStore
+from omega_extensions import create_recipe,preview_recipe
+from omega_project_bundle import export_project,preview_project,import_project
+from omega_data_exchange import preview_csv
+from omega_integration import integration_contract
 from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
 from omega_scheduler import preview_schedule, run_parallel_plan
@@ -209,6 +213,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/registry': return self.respond(200,self.server.registry.list())
             if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
             if self.path=='/api/catalog': return self.respond(200,catalog())
+            if self.path=='/api/integration': return self.respond(200,integration_contract(self.server.autotune.snapshot(),self.server.plan_budget))
             if self.path=='/api/creation/skills': return self.respond(200,skills_catalog())
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
@@ -237,6 +242,24 @@ class Handler(BaseHTTPRequestHandler):
             raw=self.rfile.read(n)
             if len(raw)!=n: raise ValueError('incomplete body')
             p=json.loads(raw,object_pairs_hook=unique_object,parse_constant=reject_constant)
+            if self.path=='/api/extensions/create':
+                if not isinstance(p,dict) or set(p)!={'name','version','plan'}: raise ValueError('invalid recipe request')
+                return self.respond(200,create_recipe(**p))
+            if self.path=='/api/extensions/preview':
+                if not isinstance(p,dict) or set(p)!={'recipe'}: raise ValueError('invalid recipe preview')
+                return self.respond(200,preview_recipe(p['recipe'],self.server.plan_budget))
+            if self.path=='/api/data/csv-preview':
+                if not isinstance(p,dict) or set(p)!={'text','delimiter','header','mode'}: raise ValueError('invalid CSV request')
+                return self.respond(200,preview_csv(**p))
+            if self.path=='/api/projects/bundle-export':
+                if not isinstance(p,dict) or set(p)!={'key'}: raise ValueError('invalid export request')
+                return self.respond(200,export_project(self.server.projects,p['key']))
+            if self.path=='/api/projects/bundle-preview':
+                if not isinstance(p,dict) or set(p)!={'bundle'}: raise ValueError('invalid bundle preview')
+                return self.respond(200,preview_project(p['bundle']))
+            if self.path=='/api/projects/bundle-import':
+                if not isinstance(p,dict) or set(p)!={'bundle','confirm'}: raise ValueError('invalid bundle import')
+                return self.respond(200,import_project(self.server.projects,**p))
             if self.path.startswith('/api/projects/'):
                 routes={'/api/projects/read':({'key'},self.server.projects.read),
                         '/api/projects/create':({'parent','kind','name','content'},self.server.projects.create),

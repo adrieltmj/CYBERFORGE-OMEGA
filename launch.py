@@ -46,7 +46,7 @@ def verify(root=ROOT,expected=None):
     files=m.get('files')
     if not isinstance(files,dict) or not 1<=len(files)<=256: raise ValueError('manifest invalide')
     native='target/release/cyberforge-omega'+('.exe' if m['target'].startswith('windows-') else '')
-    required={native,'launch.py','python/omega_control.py','studio/index.html','studio/workbench.html','studio/earth.b64'}
+    required={native,'launch.py','python/omega_control.py','studio/index.html','studio/workbench.html','studio/atelier.html','studio/earth.b64'}
     if not required<=files.keys(): raise ValueError('distribution incomplète')
     for name,row in files.items():
         p=PurePosixPath(name)
@@ -71,6 +71,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--verify-only',action='store_true')
     p.add_argument('--no-browser',action='store_true')
+    p.add_argument('--atelier',action='store_true',help='Ouvrir directement l’atelier scientifique')
     p.add_argument('--db',type=Path)
     p.add_argument('--port',type=int,default=8765,help='0 : port local attribué par le système')
     a=p.parse_args()
@@ -87,7 +88,7 @@ def main():
         sys.path.insert(0,str(ROOT/'python'))
         from omega_control import open_server, create_server
         with (create_server(0,db) if a.port==0 else open_server(a.port,db,True)) as server:
-            url=f'http://127.0.0.1:{server.server_port}'
+            url=f'http://127.0.0.1:{server.server_port}'+('/atelier' if a.atelier else '')
             print('OMEGA Studio : '+url,flush=True)
             tune=server.autotune.snapshot()
             print(f"Auto-réglage : {tune['profile']} · {tune['limits']['workers']} processus CPU maximum (auto)",flush=True)
