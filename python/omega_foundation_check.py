@@ -67,6 +67,7 @@ REQUIRED = {
     'omega_table_pipeline.py': {'table_pipeline': 'function', 'table_join': 'function'},
     'omega_table_registry.py': {'TableRegistry': 'class', 'verify_table_registry': 'function'},
     'omega_table_governance.py': {'DatasetGovernance': 'class', 'verify_governance': 'function'},
+    'omega_table_stream.py': {'stream_window_update': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
