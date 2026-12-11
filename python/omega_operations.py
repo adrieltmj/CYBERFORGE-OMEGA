@@ -12,6 +12,7 @@ from prometheus_resume import linear_fit
 from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean, evaluate_linear, batch_statistics
 
 from omega_deep_eval import dense_evaluate
+from omega_dense_control import dense_train_controlled
 from omega_cosmos import heat_grid, wave_line
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
@@ -66,6 +67,7 @@ _DECLARATIONS = (
     ('evaluate_linear', 'PROMETHEUS', evaluate_linear, 7),
     ('batch_statistics', 'TITAN', batch_statistics, 4),
     ('dense_evaluate', 'PROMETHEUS', dense_evaluate, 8),
+    ('dense_train_controlled', 'PROMETHEUS', dense_train_controlled, 24),
     ('heat_grid', 'COSMOS', heat_grid, 6),
     ('wave_line', 'COSMOS', wave_line, 5),
     ('polynomial_derivatives', 'NEWTON', polynomial_derivatives, 2),

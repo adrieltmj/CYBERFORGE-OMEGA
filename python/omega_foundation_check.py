@@ -43,6 +43,7 @@ REQUIRED = {
     'omega_newton_check.py': {'audit_newton': 'function', 'reference_errors': 'function'},
     'omega_ai_contract.py': {'ai_dataset_audit': 'function', 'ai_capabilities': 'function'},
     'omega_tree_ml.py': {'tree_classify': 'function', 'forest_classify': 'function'},
+    'omega_dense_control.py': {'dense_train_controlled': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},
 }
