@@ -18,6 +18,7 @@ from omega_logos_memory import audit_logos_memory
 from omega_logos_benchmark import audit_benchmark
 from omega_genesis import audit_genesis
 from omega_genesis_experiment import audit_experiments
+from omega_genesis_simulation import audit_simulations
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -112,6 +113,7 @@ def verify_database(path):
         audit_benchmark(db)
         audit_genesis(db)
         audit_experiments(db)
+        audit_simulations(db)
         return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models)}
 
 

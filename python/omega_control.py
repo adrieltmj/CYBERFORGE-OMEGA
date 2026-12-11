@@ -66,6 +66,7 @@ from omega_genesis import HypothesisStore,parse_hypothesis,preview as genesis_pr
 from omega_genesis_model import parse_model,preview_model,evaluate_model
 from omega_genesis_dimensions import check_dimensions,evaluate_physical
 from omega_genesis_experiment import ExperimentStore,parse_design,prepare_design
+from omega_genesis_simulation import SimulationStore
 MAX_BODY = 65536
 RETENTION = 64
 
@@ -496,6 +497,18 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/benchmark/remove':
                 if not isinstance(p,dict) or set(p)!={'key','confirm'}: raise ValueError('invalid benchmark removal')
                 return self.respond(200,self.server.logos_bench.remove(**p))
+            if self.path=='/api/genesis/simulation/run':
+                if not isinstance(p,dict) or set(p)!={'key','confirm'}:raise ValueError('invalid simulation request')
+                return self.respond(200,self.server.genesis_simulations.run(self.server.genesis_experiments,self.server.autotune,**p))
+            if self.path=='/api/genesis/simulation/history':
+                if p!={}:raise ValueError('invalid simulation history')
+                return self.respond(200,self.server.genesis_simulations.history())
+            if self.path=='/api/genesis/simulation/read':
+                if not isinstance(p,dict) or set(p)!={'key'}:raise ValueError('invalid simulation read')
+                return self.respond(200,self.server.genesis_simulations.get(p['key']))
+            if self.path=='/api/genesis/simulation/remove':
+                if not isinstance(p,dict) or set(p)!={'key','confirm'}:raise ValueError('invalid simulation removal')
+                return self.respond(200,self.server.genesis_simulations.remove(**p))
             if self.path=='/api/genesis/experiment/preview':
                 if not isinstance(p,dict) or set(p)!={'text'}:raise ValueError('invalid experiment preview')
                 design=parse_design(p['text'])
@@ -717,7 +730,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
