@@ -84,6 +84,21 @@ pub fn dot(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
     if a.len() != b.len() {
         return Err(ComputeError::LengthMismatch);
     }
+    dot_prevalidated(a, b)
+}
+
+/// Internal numerical kernel for immutable, already validated matrix slices.
+/// Keep the length/empty check even here; skip only redundant finiteness scans.
+pub(crate) fn dot_prevalidated(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
+    if a.is_empty() || b.is_empty() {
+        return Err(ComputeError::Empty);
+    }
+    if a.len() > MAX_SAMPLES || b.len() > MAX_SAMPLES {
+        return Err(ComputeError::TooLarge);
+    }
+    if a.len() != b.len() {
+        return Err(ComputeError::LengthMismatch);
+    }
     let mut sum: f64 = 0.0;
     let mut correction = 0.0;
     for (&x, &y) in a.iter().zip(b) {

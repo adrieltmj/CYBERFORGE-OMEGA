@@ -1,5 +1,5 @@
 //! Bounded parallel scientific workloads. No external commands or network access.
-use crate::{dot, matrix::Matrix, summarize, ComputeError, Summary, MAX_SAMPLES};
+use crate::{dot_prevalidated, matrix::Matrix, summarize, ComputeError, Summary, MAX_SAMPLES};
 use std::thread;
 
 pub const MAX_WORKERS: usize = 8;
@@ -60,7 +60,7 @@ pub fn multiply(a: &Matrix, b: &Matrix, requested: usize) -> Result<Matrix, Comp
                 let mut output = Vec::with_capacity(chunk.len()/inner*cols);
                 for row in chunk.chunks_exact(inner) {
                     for col in columns.chunks_exact(inner) {
-                        output.push(dot(row,col)?);
+                        output.push(dot_prevalidated(row,col)?);
                     }
                 }
                 Ok::<_, ComputeError>(output)

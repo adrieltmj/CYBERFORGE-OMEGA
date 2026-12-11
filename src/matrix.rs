@@ -1,5 +1,5 @@
 //! Bounded dense linear algebra for numerical research.
-use crate::{dot, dot_lanes, finite, ComputeError};
+use crate::{dot_lanes, dot_prevalidated, finite, ComputeError};
 
 pub const MAX_DIMENSION: usize = 128;
 
@@ -41,7 +41,7 @@ impl Matrix {
         Self { rows: self.cols, cols: self.rows, data }
     }
     pub fn multiply(&self, rhs: &Self) -> Result<Self, ComputeError> {
-        self.multiply_with(rhs, dot)
+        self.multiply_with(rhs, dot_prevalidated)
     }
     /// Experimental lane-staged path; opt-in, with the same ordered reduction.
     pub fn multiply_lanes(&self, rhs: &Self) -> Result<Self, ComputeError> {
@@ -73,7 +73,7 @@ impl Matrix {
                 *slot = row[c];
             }
             for (r, row) in self.data.chunks_exact(self.cols).enumerate() {
-                data[r * rhs.cols + c] = dot(row, &column[..rhs.rows])?;
+                data[r * rhs.cols + c] = dot_prevalidated(row, &column[..rhs.rows])?;
             }
         }
         Self::new(self.rows, rhs.cols, data)
@@ -145,6 +145,34 @@ mod tests {
         assert_eq!(a.multiply_compact(&b).unwrap().values(), &[58.,64.,139.,154.]);
         assert_eq!((a,b),before);
     }
+    #[test]
+    fn prevalidated_reference_rectangular() {
+        for (rows, inner, cols) in [(1, 1, 1), (2, 3, 5), (7, 13, 9), (64, 64, 64), (128, 1, 128)] {
+            let a = Matrix::new(rows, inner, (0..rows*inner).map(|i| (i % 17) as f64 - 8.0).collect()).unwrap();
+            let b = Matrix::new(inner, cols, (0..inner*cols).map(|i| (i % 11) as f64 - 5.0).collect()).unwrap();
+            let bt = b.transpose();
+            let expected = a.values().chunks_exact(inner).flat_map(|row| {
+                bt.values().chunks_exact(inner).map(move |col| crate::dot(row, col).unwrap())
+            }).collect::<Vec<_>>();
+            assert_eq!(a.multiply(&b).unwrap().values(), expected.as_slice());
+            assert_eq!(a.multiply_compact(&b).unwrap().values(), expected.as_slice());
+            assert_eq!(crate::parallel::multiply(&a, &b, 2).unwrap().values(), expected.as_slice());
+        }
+    }
+
+    #[test]
+    fn prevalidated_preserves_numeric_failures() {
+        for (left, right) in [([f64::MAX, 1.0], [2.0, 1.0]),
+                             ([f64::MAX, f64::MAX], [1.0, 1.0])] {
+            let a = m(1, 2, &left);
+            let b = m(2, 1, &right);
+            assert_eq!(crate::dot(&left, &right), Err(ComputeError::NonFinite));
+            assert_eq!(a.multiply(&b), Err(ComputeError::NonFinite));
+            assert_eq!(a.multiply_compact(&b), Err(ComputeError::NonFinite));
+            assert_eq!(crate::parallel::multiply(&a, &b, 2), Err(ComputeError::NonFinite));
+        }
+    }
+
     #[test]
     fn transpose_roundtrip() {
         let a=m(2,3,&[1.,2.,3.,4.,5.,6.]);
