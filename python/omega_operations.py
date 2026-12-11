@@ -20,6 +20,7 @@ from omega_inference import dense_inference
 from omega_ai_evaluation import classification_report, dense_explain
 from omega_transformer import multihead_attention, transformer_sequence
 from omega_cosmos import heat_grid, wave_line
+from omega_simulation_contract import simulation_grid_plan, simulation_capabilities
 from omega_newton import polynomial_derivatives, polynomial_integral, polynomial_root
 from omega_qr import least_squares
 from omega_interpolation import linear_interpolate
@@ -83,6 +84,8 @@ _DECLARATIONS = (
     ('multihead_attention', 'PROMETHEUS', multihead_attention, 8),
     ('transformer_sequence', 'PROMETHEUS', transformer_sequence, 16),
     ('heat_grid', 'COSMOS', heat_grid, 6),
+    ('simulation_grid_plan', 'COSMOS', simulation_grid_plan, 4),
+    ('simulation_capabilities', 'COSMOS', simulation_capabilities, 2),
     ('wave_line', 'COSMOS', wave_line, 5),
     ('polynomial_derivatives', 'NEWTON', polynomial_derivatives, 2),
     ('polynomial_integral', 'NEWTON', polynomial_integral, 5),

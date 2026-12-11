@@ -14,6 +14,8 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'simulation_grid_plan': {'solver': 'heat_grid', 'duration': 1, 'requested_dt': .2, 'spacing': 1, 'coefficient': 1, 'shape': [5,5]},
+    'simulation_capabilities': {},
     'classification_report': {'labels': [0,1], 'probabilities': [[.8,.2],[.3,.7]]},
     'dense_explain': {'model': {'schema': 1, 'architecture': [1,2], 'parameters': [0,0,0,0], 'sha256': '21830e935a022071e72e01af13251dedd2c4f7e80cfa7e63adfd7508fb0da834'}, 'row': [1], 'baseline': [0]},
     'dense_inference': {'model': {'schema': 1, 'architecture': [1,2], 'parameters': [0,0,0,0], 'sha256': '21830e935a022071e72e01af13251dedd2c4f7e80cfa7e63adfd7508fb0da834'}, 'rows': [[-1],[1]], 'batch_size': 2},
