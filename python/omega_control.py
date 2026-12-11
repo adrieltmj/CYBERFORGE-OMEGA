@@ -23,6 +23,7 @@ from omega_updates import check_update
 from omega_benchmark import benchmark
 from omega_catalog import catalog
 from omega_knowledge import search_reports, predict_saved
+from omega_evidence import EvidenceStore
 from omega_registry import ModelRegistry
 from omega_projects import ProjectStore
 from omega_titan import capabilities, compare_backends
@@ -245,6 +246,17 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/registry/remove':
                 if not isinstance(p,dict) or set(p)!={'id','confirm'} or p['confirm'] is not True: raise ValueError('confirmation required')
                 return self.respond(200,self.server.registry.remove(p['id']))
+            if self.path.startswith('/api/evidence/'):
+                routes={'/api/evidence/preview':({'report_sha256','criteria'},self.server.evidence.preview),
+                        '/api/evidence/archive':({'report_sha256','title','tags','criteria'},self.server.evidence.archive),
+                        '/api/evidence/read':({'key'},self.server.evidence.get),
+                        '/api/evidence/search':({'query','accepted_only'},self.server.evidence.search),
+                        '/api/evidence/compare':({'ids'},self.server.evidence.compare),
+                        '/api/evidence/remove':({'key','confirm'},self.server.evidence.remove)}
+                route=routes.get(self.path)
+                if route is None: return self.respond(404,{'error':'Route inconnue'})
+                if not isinstance(p,dict) or set(p)!=route[0]: raise ValueError('invalid evidence request')
+                return self.respond(200,route[1](**p))
             if self.path=='/api/knowledge/search':
                 if not isinstance(p,dict) or set(p)!={'query'}: raise ValueError('invalid request')
                 return self.respond(200,search_reports(self.server.store,p['query']))
@@ -368,7 +380,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.tasks=tasks; server.registry=registry; server.projects=projects; server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
