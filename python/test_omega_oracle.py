@@ -32,15 +32,25 @@ class OracleTests(unittest.TestCase):
                 self.assertEqual(audit['summary']['pass'],1)
 
     def test_false_result_with_valid_checksum(self):
-        r=run_plan([block('a','dot',left=[1,2],right=[3,4]),
+        # Both the correct and falsified values are inside the polynomial domain.
+        r=run_plan([block('a','dot',left=[1,2],right=[3,2]),
                     block('b','polynomial',coefficients=[1,2],x={'$ref':'a','field':'dot'})])
+        self.assertEqual([v['status'] for v in r['report']['results']],['ok','ok'])
+        self.assertEqual(r['report']['results'][0]['result']['dot'],7)
+        self.assertEqual(r['report']['results'][1]['result']['value'],15)
         self.assertTrue(audit_report(r)['all_operations_checked_and_pass'])
-        r['report']['results'][0]['result']['dot']=12
+        r['report']['results'][0]['result']['dot']=8
         rehash(r)
         self.assertTrue(verify_report(r))
         a=audit_report(r)
         self.assertEqual([v['status'] for v in a['records']],['fail','blocked'])
         self.assertFalse(a['all_operations_checked_and_pass'])
+
+    def test_polynomial_domain_boundary(self):
+        for value,status in [(10,'ok'),(11,'error'),(-10,'ok'),(-11,'error')]:
+            with self.subTest(value=value):
+                report=run_plan([block('p','polynomial',coefficients=[1,2],x=value)])
+                self.assertEqual(report['report']['results'][0]['status'],status)
 
     def test_unchecked_result_field(self):
         r=run_plan([block('a','linear_system',matrix=[[2]],rhs=[2]),
