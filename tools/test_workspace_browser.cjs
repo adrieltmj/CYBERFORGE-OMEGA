@@ -69,7 +69,7 @@ async function main() {
     assert.equal(await plan.evaluate(e=>Array.from(e.parentNode.children).indexOf(e)),0);
     await page.locator('#plan').fill(JSON.stringify([{id:'heat',operation:'heat_grid',parameters:{initial:[[0,0,0],[0,8,0],[0,0,0]],ratio:.125,steps:3}}]));
     await page.locator('#run').click();
-    await page.waitForFunction(()=>document.querySelector('[data-live="physStatus"]')?.textContent.includes('pas 3 / 3'));
+    await page.locator('[data-live="physStatus"]').filter({hasText:'pas 3 / 3'}).waitFor({timeout:15000});
     assert.equal(await page.locator('[data-live="physPlot"] rect').count(),9);
     await page.locator('[data-live="physPrev"]').click();
     assert.match(await page.locator('[data-live="physStatus"]').textContent(),/pas 2 \/ 3/);
