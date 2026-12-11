@@ -83,7 +83,7 @@ class ComputeCache:
 
     def _trim(self,db,profile):
         rows,limit=LIMITS[profile]
-        entries=db.execute('SELECT seq,bytes FROM omega_compute_cache ORDER BY seq DESC LIMIT 65').fetchall()
+        entries=db.execute('SELECT seq,bytes FROM omega_compute_cache ORDER BY seq DESC LIMIT 66').fetchall()
         if len(entries)>MAX_ROWS+1: raise ValueError('cache capacity exceeded')
         kept=0;total=0
         for seq,size in entries:

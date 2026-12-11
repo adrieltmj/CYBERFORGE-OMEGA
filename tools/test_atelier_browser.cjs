@@ -25,6 +25,12 @@ const assert = require('node:assert/strict');
    await page.getByRole('button',{name:'Tâches',exact:true}).click();
    await page.getByRole('button',{name:'Actualiser la file'}).click();
    await page.waitForFunction(()=>document.querySelector('#queueMetrics').children.length>0);
+   await page.getByRole('button',{name:'Échanges',exact:true}).click();
+   await page.locator('#csvMode').selectOption('numeric');
+   await page.locator('#csvPreview').click();
+   await page.waitForFunction(()=>document.querySelector('#csvRows').children.length===2);
+   assert.equal(await page.locator('#csvRows tr').first().textContent(),'12');
+   assert.equal(await page.locator('#bundleImport').isDisabled(),true);
    assert.deepEqual(errors,[]);
    await page.close();
   }

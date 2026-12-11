@@ -180,7 +180,7 @@ el('loadResources').onclick=task('resourceStatus',async()=>{
 });
 el('searchKnowledge').onclick=task('knowledgeStatus',async()=>{
  const operation=el('knowledgeOp').value.trim();const r=await api('/api/knowledge/verified-search',{operation,limit:10});el('knowledgeRows').replaceChildren();
- for(const item of r.matches)row(el('knowledgeRows'),[item.operation_id,item.checks.map(c=>c.check).join(', '),item.report_sha256]);
+ for(const item of r.matches)row(el('knowledgeRows'),[item.operation_id,item.checks.map(c=>c.check+' : '+c.status).join(', '),item.report_sha256]);
  show('knowledgeStatus',r.matches.length+' résultat(s) vérifié(s) · '+r.audited_reports+' rapport(s) audité(s) · recherche non exhaustive.');
 });
 el('recipeFromDraft').onclick=task('recipeStatus',async()=>{

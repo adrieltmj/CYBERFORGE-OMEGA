@@ -43,7 +43,7 @@ from omega_scheduler import preview_schedule, run_parallel_plan
 from omega_creation import skills_catalog, design_goal
 from omega_scientific_assistant import (diagnose_goal,compare_designs,review_design,
                                          retained_report,ScientificMemory)
-from omega_backup import verify_database
+from omega_backup import verify_database,validate_report_structure
 from omega_aegis import allowed_headers,read_payload
 from omega_diagnostics import diagnostics
 from omega_cpu_policy import AdmissionPaused
@@ -73,8 +73,9 @@ class ReportStore:
         return value
 
     def save_in_transaction(self, db, kind, value):
-        if kind not in ('mission', 'plan', 'benchmark') or (kind == 'plan' and not verify_report(value)):
+        if kind not in ('mission', 'plan', 'benchmark'):
             raise ValueError('invalid report')
+        if kind=='plan': validate_report_structure(value)
         payload = canonical(value)
         digest = hashlib.sha256(payload.encode()).hexdigest()
         db.execute('INSERT INTO omega_reports(kind,payload,digest) VALUES (?,?,?)', (kind,payload,digest))

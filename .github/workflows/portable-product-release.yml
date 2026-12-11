@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/omega-product-release
+      - validation/omega-industrial-58-60
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
       - name: Check inline browser JavaScript syntax
         shell: bash
         run: |
-          python -c "import re,pathlib; [(pathlib.Path('studio') / (p.stem+'-script-'+str(i)+'.js')).write_text(s,encoding='utf-8') for p in [pathlib.Path('studio/index.html'),pathlib.Path('studio/workbench.html')] for i,s in enumerate(re.findall(r'<script[^>]*>(.*?)</script>',p.read_text(encoding='utf-8'),re.S))]"
+          python -c "import re,pathlib; [(pathlib.Path('studio') / (p.stem+'-script-'+str(i)+'.js')).write_text(s,encoding='utf-8') for p in [pathlib.Path('studio/index.html'),pathlib.Path('studio/workbench.html'),pathlib.Path('studio/atelier.html')] for i,s in enumerate(re.findall(r'<script[^>]*>(.*?)</script>',p.read_text(encoding='utf-8'),re.S))]"
           for script in studio/*-script-*.js; do node --check "$script"; done
       - name: Gate unit tests
         run: python -m unittest discover -s tools -p "test_*.py" -v

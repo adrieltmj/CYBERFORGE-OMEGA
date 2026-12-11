@@ -199,7 +199,7 @@ def audit_report(envelope):
                     state='unsupported';advice=['Aucun contrôleur indépendant disponible pour cette opération.']
                 else:
                     checks=_audit(op,params,r.get('result'))
-                    state='pass' if all(c['status']=='pass' for c in checks) else 'fail'
+                    state='pass' if checks and all(c['status']=='pass' for c in checks) else 'fail'
                     if state=='fail': advice=['Recalculer avec une méthode de référence et examiner les données avant utilisation.']
             except LookupError:
                 state='blocked';advice=['Vérifier les résultats sources avant ce calcul.']

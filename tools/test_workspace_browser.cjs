@@ -289,6 +289,7 @@ async function main() {
     await resultPage.close();
     assert.deepEqual(errors,[]);
     console.log('Workspace browser checks passed');
+    require('node:child_process').execFileSync(process.execPath,['tools/test_atelier_browser.cjs'],{env:{...process.env,OMEGA_TEST_URL:url},stdio:'inherit',timeout:120000});
   } finally {
     if(browser)await browser.close();
     server.kill();await new Promise(r=>{if(server.exitCode!==null||server.signalCode!==null)r();else server.once('exit',r)});
