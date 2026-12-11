@@ -33,6 +33,7 @@ REQUIRED = {
     'omega_hpc_tensor.py': {'tensor_matmul': 'function', 'tensor_capabilities': 'function'},
     'omega_gpu_check.py': {'check_gpu': 'function'},
     'omega_math_contract.py': {'residual_vector': 'function', 'linear_residual_diagnostics': 'function'},
+    'omega_lu.py': {'linear_system_many': 'function'},
 }
 MAX_SOURCE_BYTES = 256 * 1024
 

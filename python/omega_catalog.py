@@ -57,6 +57,7 @@ EXAMPLES = {
     'matrix_product': {'left': [[1, 2]], 'right': [[3], [4]]},
     'polynomial': {'coefficients': [1, 3, 2], 'x': 2},
     'linear_system': {'matrix': [[0, 2], [3, 4]], 'rhs': [4, 11]},
+    'linear_system_many': {'matrix': [[0, 2], [3, 4]], 'right_sides': [[4, 11], [2, 10]]},
     'oscillator': {'mass': 1, 'stiffness': 1, 'position': 1, 'velocity': 0, 'dt': .01, 'steps': 100},
     'damped_oscillator': {'mass': 1, 'stiffness': 1, 'damping': 2, 'position': 1, 'velocity': 0, 'dt': .01, 'steps': 100, 'sample_every': 10},
     'metrics': {'labels': [0, 1], 'probabilities': [.1, .9]},

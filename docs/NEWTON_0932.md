@@ -1,0 +1,7 @@
+# NEWTON 0.93.2 — bounded repeated linear systems
+
+Base: 32603fd390c6f4f163e6b13d735171901348c963.
+
+Adds the built-in NEWTON operation linear_system_many(matrix, right_sides). One scaled partial-pivot LU factorization solves 1..8 real RHS vectors sharing a square matrix of order 1..32. Inputs have the existing finite magnitude limit 1e6; snapshots are validated before factorization. Row swaps include previously stored L coefficients. Permutation indicates original row indices in the permuted system. Each solution is accompanied by shared infinity residual and normwise backward-error diagnostics. The relative pivot rejection threshold is 1e-12, consistent with the legacy Python square solver. No condition-number estimate or forward accuracy guarantee. Nonfinite intermediate arithmetic rejected. Existing linear_system and native Rust API unchanged.
+
+Operation registered with eight fixed admission credits, discoverable through the existing catalogue and structured local scientific plans. 48 operations in total. The eight-credit value is a policy choice, not a measured resource cost. Report wire schema unchanged. Complexity changes from repeating factorization O(k*n^3) to O(n^3+k*n^2), not a measured acceleration. Six regression tests authored: delayed pivoting, independent PA=LU reconstruction, factor-once and maximum size, legacy comparison, invalid/singular inputs, catalogue/report integration. No tests, compilation or CI dispatch performed per user instruction. Source readback only; no hardware claims. Next: symbolic polynomial computation.

@@ -3,6 +3,7 @@ from omega_operation_registry import build_registry, MAX_CREDITS
 from omega_primitives import describe, dot, polynomial, oscillator, metrics
 from omega_matrix import matrix_product
 from omega_numerics import linear_system, damped_oscillator
+from omega_lu import linear_system_many
 from prometheus_resume import linear_fit
 from omega_science_plus import exact_polynomial, heat_diffusion, bootstrap_mean, evaluate_linear, batch_statistics
 
@@ -39,6 +40,7 @@ _DECLARATIONS = (
     ('metrics', 'PROMETHEUS', metrics, 1),
     ('matrix_product', 'TITAN', matrix_product, 3),
     ('linear_system', 'NEWTON', linear_system, 4),
+    ('linear_system_many', 'NEWTON', linear_system_many, 8),
     ('damped_oscillator', 'COSMOS', damped_oscillator, 4),
     ('linear_fit', 'PROMETHEUS', linear_fit, 6),
     ('exact_polynomial', 'NEWTON', exact_polynomial, 2),
