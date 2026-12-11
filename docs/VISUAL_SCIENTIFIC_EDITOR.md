@@ -1,0 +1,9 @@
+# V13 — Visual Scientific Editor
+
+The ATLAS editor now groups the existing operation catalogue by engine and provides typed controls for scalar numbers, text, vectors and matrices. Numeric grids use explicit row/column controls and labeled cells, with an independently scrolling area and a bounded 4,096-cell editing capacity. Removing edge cells requires confirmation. The advanced text mode is retained for larger or complex inputs; scientific engine limits remain authoritative.
+
+The reference editor selects a previous operation by identifier and offers known numeric output names and shapes for supported operations. The user may enter an additional field name where the catalogue does not provide suggestions. Reference existence and ordering are checked in the plan, but numerical shape and value compatibility must still be verified by the actual solver. It is not a symbolic equation parser. Polynomial coefficients display a readable equation preview; calculation remains explicit. Optional parameters can be omitted rather than silently sent. The canonical plan remains the single JSON source, now behind an advanced disclosure. Editing a block updates the existing draft and invalidates stale analyses.
+
+The catalogue provides advisory editor_type hints from its existing examples and default values without adding operations or altering signatures. The UI never automatically executes an experiment. Complex structures (for example checkpoints) may still require advanced JSON. This is not yet an arbitrary visual programming graph or mathematical handwriting tool.
+
+Browser checks have been prepared for matrix cells, polynomial preview and typed references, along with catalogue regression tests. No compilation or test execution has been started for V13. The existing final validation branch trigger remains reserved for V59.
