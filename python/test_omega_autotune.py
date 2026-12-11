@@ -40,7 +40,7 @@ class AutoTuneTests(unittest.TestCase):
 
     def test_immediate_reduction_and_delayed_recovery(self):
         tuner=self.make_tuner()
-        self.assertEqual(tuner.snapshot()['limits']['workers'],4)
+        self.assertEqual(tuner.snapshot()['limits']['workers'],15)
         self.sensor.sample.return_value={'cpu_soc_temperature_c':90}
         self.assertEqual(self.tick(tuner)['profile'],'eco')
         self.assertEqual(tuner.snapshot()['limits']['workers'],1)
@@ -54,7 +54,7 @@ class AutoTuneTests(unittest.TestCase):
     def test_cache_snapshot_isolation(self):
         tuner=self.make_tuner()
         first=tuner.snapshot();first['limits']['workers']=999
-        self.assertEqual(tuner.snapshot()['limits']['workers'],4)
+        self.assertEqual(tuner.snapshot()['limits']['workers'],15)
         self.assertEqual(self.sensor.sample.call_count,1)
         self.tick(tuner)
         self.assertEqual(self.sensor.sample.call_count,2)
@@ -78,6 +78,12 @@ class AutoTuneTests(unittest.TestCase):
     def test_route_selection_preserves_results(self):
         tuner=self.make_tuner()
         expected=run_plan(PLAN)
+        key=tuner.memory.key(PLAN,'workstation',15)
+        with patch('omega_scheduler._worker_count',return_value=4),patch('omega_autotune.run_parallel_plan') as parallel:
+            self.assertEqual(tuner.execute(PLAN,budget=128),expected)
+            parallel.assert_not_called()
+        tuner.memory.record(key,'serial_cpu',2.)
+        tuner.memory.record(key,'serial_cpu',2.)
         with patch('omega_scheduler._worker_count',return_value=4),patch('omega_autotune.run_parallel_plan',return_value=expected) as parallel:
             self.assertEqual(tuner.execute(PLAN,budget=128),expected)
             parallel.assert_called_once()
@@ -98,7 +104,7 @@ class AutoTuneTests(unittest.TestCase):
             with running(Path(tmp)/'db') as req:
                 state=req('/api/autotune')
                 self.assertIn(state['profile'],('eco','balanced','performance','workstation'))
-                self.assertTrue(1<=state['limits']['workers']<=4)
+                self.assertTrue(1<=state['limits']['workers']<=16)
                 self.assertIn('autotune',req('/api/live'))
                 result=req('/api/plan/auto',dict(plan=PLAN,mode='serial'))
                 self.assertEqual(result,run_plan(PLAN))
