@@ -9,6 +9,7 @@ from pathlib import Path
 from omega_hardware_live import HardwareSampler
 from omega_scheduler import ELASTIC_WORKERS,preview_schedule,run_parallel_plan
 from omega_performance_memory import PerformanceMemory
+from omega_energy import energy_policy,MODES
 from omega_workbench import run_plan
 
 MIB=1024**2
@@ -140,7 +141,14 @@ class AutoTuner:
         self.probe=probe;self.clock=clock;self.lock=threading.RLock()
         self.current=None;self.last=None;self.cool=0;self.last_route=None
         self.memory=PerformanceMemory()
+        self.energy_mode='auto'
         self.snapshot()  # real startup diagnosis, no benchmark or GPU import
+
+    def set_energy_mode(self,mode):
+        if mode not in MODES: raise ValueError('invalid energy preference')
+        with self.lock:
+            self.energy_mode=mode;self.last=None;self.cool=0
+            return self.snapshot()
 
     def snapshot(self):
         with self.lock:
@@ -149,6 +157,9 @@ class AutoTuner:
                 return copy.deepcopy(self.current)
             sensors=self.sampler.sample();hardware=self.probe(sensors)
             target,reasons=decide(hardware,sensors)
+            energy=energy_policy(sensors,self.energy_mode)
+            target=min(target,energy['profile_cap'])
+            reasons=list(dict.fromkeys(reasons+energy['reasons']))
             old=ORDER.index(self.current['profile']) if self.current else target
             if target<old:
                 old=target;self.cool=0
@@ -165,13 +176,15 @@ class AutoTuner:
                 hardware=hardware,sensors=sensors,reasons=reasons,
                 recovery_samples_remaining=max(0,3-self.cool) if target>old else 0,
                 gpu_policy='explicit_only',last_execution=self.last_route,performance_memory=self.memory.summary(),
-                policy='adaptive_safe_v1')
+                energy=energy,policy='adaptive_energy_v2')
             self.last=now
             return copy.deepcopy(self.current)
 
     def execute(self,plan,*,budget,events=None,mode='auto'):
         if mode not in ('auto','serial'): raise ValueError('invalid execution mode')
         state=self.snapshot();workers=state['limits']['workers']
+        if state['energy']['pause_long_work'] and mode=='auto':
+            raise ValueError('critical energy pressure; automatic calculation paused')
         # Preserve inputs and exact report schema. Small jobs and observer/GPU
         # operations retain the ordinary serial executor.
         from omega_scheduler import PARALLEL_SAFE
