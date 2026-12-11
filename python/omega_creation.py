@@ -3,6 +3,7 @@ import hashlib
 import json
 import math
 from omega_atlas import analyze_plan
+from omega_optimization import prepare_box,prepare_allocation
 from omega_model_search import prepare_search
 from omega_high_compute import _matrix,_vector,_number
 from omega_precision import _rational
@@ -11,6 +12,8 @@ from omega_workbench import canonical,validate_plan
 
 # Each skill declares its contract and a reproducible example.
 SKILLS={
+    'constrained_fit': dict(title='Optimiser un modèle sous contraintes',required=['matrix','rhs','lower','upper'],optional=['ridge','iterations','tolerance'],example=dict(matrix=[[1,0],[0,1]],rhs=[4,2],lower=[0,0],upper=[3,3],ridge=0)),
+    'resource_design': dict(title='Optimiser une allocation de ressources',required=['weights','values','capacity'],optional=[],example=dict(weights=[2,3,4,5],values=[3,5,6,8],capacity=7)),
     'classifier_design': dict(title='Construire et sélectionner un classificateur',required=['candidates','train_rows','train_labels','validation_rows','validation_labels','test_rows','test_labels'],optional=['epochs','patience','seed','batch_size'],
         example=dict(candidates=[{'widths':[1,3,2],'rate':.03},{'widths':[1,4,2],'rate':.05}],train_rows=[[-3],[-2],[2],[3]],train_labels=[0,0,1,1],validation_rows=[[-1],[1]],validation_labels=[0,1],test_rows=[[-1.5],[1.5]],test_labels=[0,1],epochs=30,patience=8)),
     'linear_model': dict(title='Construire un modèle linéaire',required=['matrix','rhs'],optional=['arithmetic'],
@@ -69,7 +72,19 @@ def design_goal(goal,parameters,budget=MAX_CREDITS):
     if not required<=set(p) or not set(p)<=required|set(spec['optional']):
         raise ValueError('missing or unknown goal parameters')
     checks=[]; assumptions=[]; rationale=''
-    if goal=='classifier_design':
+    if goal=='constrained_fit':
+        prepare_box(**p)
+        plan=[_block('optimize','box_least_squares',**p)]
+        rationale='Minimiser une fonction convexe de moindres carrés régularisés par gradient projeté.'
+        checks=['optimize.objective','optimize.optimality_gap_estimate','optimize.converged']
+        assumptions=['Contraintes par variable uniquement ; l’écart d’optimalité est une estimation numérique.']
+    elif goal=='resource_design':
+        prepare_allocation(**p)
+        plan=[_block('allocate','resource_allocate',**p)]
+        rationale='Programmation dynamique exacte : maximiser la valeur entière dans une capacité entière.'
+        checks=['allocate.total_weight <= '+str(p['capacity']),'allocate.total_value']
+        assumptions=['Chaque option est indivisible et utilisable une seule fois ; une seule contrainte de capacité.']
+    elif goal=='classifier_design':
         prepare_search(**p)
         plan=[_block('train_select','dense_model_search',**p)]
         rationale='Comparer des architectures et taux d’apprentissage ; sélectionner selon l’entropie croisée de validation, puis évaluer le modèle retenu sur le test indépendant.'
