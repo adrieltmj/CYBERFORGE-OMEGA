@@ -139,7 +139,11 @@ class TableRegistry:
         _digest(id)
         with closing(self.store.connect()) as db,db:
             db.execute('BEGIN IMMEDIATE')
-            verify_table_registry(db)
+            records = verify_table_registry(db)
+            from omega_table_governance import verify_governance
+            histories = verify_governance(db,records)
+            if any(v['table_id']==id for h in histories.values() for v in h):
+                raise ValueError('table referenced by dataset history')
             if not db.execute('DELETE FROM athena_tables WHERE id=?',(id,)).rowcount:
                 raise ValueError('registered table not found')
             db.execute('DELETE FROM athena_columns WHERE table_id=?',(id,))
