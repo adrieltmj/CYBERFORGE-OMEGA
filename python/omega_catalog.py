@@ -133,7 +133,7 @@ SERVICES = {
     'AEGIS': ['Loopback and same-origin request checks (internal)'],
     'SPECTRE': ['POST /api/calculate (SPECTRE)'],
     'MIRAGE': ['POST /api/calculate (MIRAGE)'],
-    'STUDIO': ['GET /', 'GET /workbench', 'GET /studio'],
+    'STUDIO': ['GET /', 'GET /workbench', 'GET /studio', 'GET /projects', 'GET /api/projects', 'POST /api/projects/save', 'POST /api/projects/history', 'POST /api/projects/load'],
 }
 
 

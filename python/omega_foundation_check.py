@@ -80,6 +80,7 @@ REQUIRED = {
     'omega_atlas_resources.py': {'atlas_resource_plan': 'function'},
     'omega_atlas_performance.py': {'atlas_performance_compare': 'function'},
     'omega_atlas_check.py': {'audit_atlas': 'function', 'references': 'function'},
+    'omega_studio_projects.py': {'ProjectRegistry': 'class', 'verify_projects': 'function'},
     'omega_transformer.py': {'multihead_attention': 'function', 'transformer_sequence': 'function'},
     'omega_probability.py': {'binomial_probability': 'function', 'poisson_probability': 'function',
                              'normal_mean_interval': 'function'},

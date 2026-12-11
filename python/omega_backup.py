@@ -12,6 +12,7 @@ from omega_table_governance import verify_governance
 from omega_atlas_workers import verify_worker_registry
 from omega_atlas_recovery import verify_recovery_registry
 from omega_atlas_receipts import verify_receipt_ledger
+from omega_studio_projects import verify_projects
 from omega_task_integrity import validate_task_metadata, validate_queued_plan
 from omega_workbench import verify_report
 
@@ -70,7 +71,8 @@ def verify_database(path):
             if value['sha256']!=key: raise ValueError('model fingerprint mismatch')
         tables = verify_table_registry(db)
         histories = verify_governance(db,tables)
-        return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models),'tables':len(tables),'datasets':len(histories),'dataset_versions':sum(map(len,histories.values())),'workers':len(verify_worker_registry(db)),'recovery_jobs':len(verify_recovery_registry(db)),'receipt_channels':len(verify_receipt_ledger(db))}
+        experiments = verify_projects(db)
+        return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models),'tables':len(tables),'datasets':len(histories),'dataset_versions':sum(map(len,histories.values())),'workers':len(verify_worker_registry(db)),'recovery_jobs':len(verify_recovery_registry(db)),'receipt_channels':len(verify_receipt_ledger(db)),'projects':len({p for p,_ in experiments}),'experiments':len(experiments),'experiment_revisions':sum(map(len,experiments.values()))}
 
 
 def snapshot(source, destination):
