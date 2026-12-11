@@ -53,6 +53,16 @@ SERVICES = {
 }
 
 
+def editor_type(value):
+    """Advisory UI hint only; the operation signature remains authoritative."""
+    if type(value) in (int,float): return 'number'
+    if isinstance(value,str): return 'text'
+    if isinstance(value,list):
+        if value and all(isinstance(row,list) for row in value): return 'matrix'
+        if all(type(cell) in (int,float) for cell in value): return 'vector'
+    return 'json'
+
+
 def catalog():
     if set(EXAMPLES) != set(OPERATIONS) or set(SERVICES) != set(MODULES):
         raise ValueError('catalogue out of sync')
@@ -64,7 +74,8 @@ def catalog():
         bind_parameters(name, example)
         plan = validate_plan([dict(id='example', operation=name, parameters=example)])
         modules[module]['operations'].append(dict(name=name, parameters=[
-            dict(name=p.name, required=p.default is inspect.Parameter.empty)
+            dict(name=p.name, required=p.default is inspect.Parameter.empty,
+                 editor_type=editor_type(example.get(p.name,p.default)))
             for p in signature.parameters.values()], example=plan[0]))
     return dict(schema=1, workbench_version=VERSION, modules=list(modules.values()),
                 operation_count=len(OPERATIONS))
