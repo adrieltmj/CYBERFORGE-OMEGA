@@ -82,7 +82,7 @@ def _report(plan,records):
     return dict(report=body,sha256=_digest(body))
 
 
-def run_shard(task,key):
+def run_shard(task,key,*,admission_guard=None):
     body=_open(task,key)
     if set(body)!={'protocol','kind','run_id','shard','plan','version'} or body['protocol']!=PROTOCOL or body['kind']!='task' or body['version']!=VERSION:
         raise ValueError('incompatible task')
@@ -93,14 +93,15 @@ def run_shard(task,key):
     plan=_independent(body['plan'],MAX_SHARD_CREDITS)
     records=[]
     for b in plan:
+        if admission_guard is not None: admission_guard(1)
         record=_execute(b['operation'],b['parameters'])
         records.append(dict(id=b['id'],module=OPERATIONS[b['operation']][0],**record))
     return _sign(dict(protocol=PROTOCOL,kind='result',version=VERSION,run_id=body['run_id'],
                       shard=body['shard'],task_digest=_digest(body),report=_report(plan,records)),key)
 
 
-def assemble(manifest,responses,key):
-    """Reject missing/duplicate/stale shards and independently audit all results."""
+def _collect(manifest,responses,key,require_complete):
+    """Validate received shards without accepting a partial scientific report."""
     m=_open(manifest,key)
     if set(m)!={'protocol','kind','run_id','version','plan','workers','budget','task_digests'} or m['kind']!='manifest' or m['protocol']!=PROTOCOL or m['version']!=VERSION:
         raise ValueError('incompatible manifest')
@@ -108,8 +109,12 @@ def assemble(manifest,responses,key):
     workers=m['workers']
     if type(workers) is not int or not 1<=workers<=MAX_WORKERS: raise ValueError('invalid worker count')
     groups=_layout(plan,min(workers,len(plan)))
-    if not isinstance(m['task_digests'],list) or len(m['task_digests'])!=len(groups) or not isinstance(responses,list) or len(responses)!=len(groups):
+    if not isinstance(m['task_digests'],list) or len(m['task_digests'])!=len(groups) or not isinstance(responses,list) or len(responses)>len(groups) or (require_complete and len(responses)!=len(groups)):
         raise ValueError('missing or extra shards')
+    for i,group in enumerate(groups):
+        task=dict(protocol=PROTOCOL,kind='task',run_id=m['run_id'],shard=i,plan=group,version=VERSION)
+        if _digest(task)!=m['task_digests'][i]:
+            raise ValueError('manifest task binding mismatch')
     records={};seen=set()
     for response in responses:
         b=_open(response,key)
@@ -127,6 +132,20 @@ def assemble(manifest,responses,key):
         if not audit['all_operations_checked_and_pass']: raise ValueError('independent verification failed')
         for r in envelope['report']['results']: records[r['id']]=r
         seen.add(i)
+    return m,plan,groups,records,seen
+
+
+def shard_progress(manifest,responses,key):
+    m,plan,groups,records,seen=_collect(manifest,responses,key,False)
+    return dict(run_id=m['run_id'],total_shards=len(groups),verified_shards=sorted(seen),
+                missing_shards=[i for i in range(len(groups)) if i not in seen],
+                verified_operations=len(records),total_operations=len(plan),
+                complete=len(seen)==len(groups),assembled=False)
+
+
+def assemble(manifest,responses,key):
+    """Reject missing/duplicate/stale shards and independently audit all results."""
+    m,plan,groups,records,seen=_collect(manifest,responses,key,True)
     report=_report(plan,[records[b['id']] for b in plan])
     return dict(report=report,distribution=dict(protocol=PROTOCOL,run_id=m['run_id'],shards=len(groups),
                  verification='independent_supported_claims',task_digests=m['task_digests']))

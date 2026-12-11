@@ -364,6 +364,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(p,dict) or set(p)!={'id','priority'}: raise ValueError('invalid request')
                 return self.respond(200,self.server.tasks.prioritize(p['id'],p['priority']))
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.enqueue(p))
+            if self.path=='/api/jobs/preview':
+                if p!={}: raise ValueError('invalid queue preview request')
+                return self.respond(200,self.server.tasks.preview())
+            if self.path=='/api/jobs/batch':
+                if not isinstance(p,dict) or set(p)!={'max_tasks','max_seconds'}: raise ValueError('invalid batch request')
+                return self.respond(200,self.server.tasks.run_batch(self.server.store,self.server.autotune,events=self.server.events,**p))
             if self.path=='/api/jobs/run':
                 if p!={}: raise ValueError('invalid request')
                 return self.respond(200,self.server.tasks.run_next(self.server.store, events=self.server.events))

@@ -4,7 +4,9 @@ import json
 import os
 import secrets
 from pathlib import Path
-from omega_distributed import split_plan,run_shard,assemble
+from omega_distributed import split_plan,run_shard,assemble,shard_progress
+from omega_autotune import AutoTuner
+from omega_cpu_policy import check_admission
 from omega_workbench import canonical
 
 MAX_FILE=65536
@@ -46,8 +48,9 @@ def main(argv=None):
     gen=sub.add_parser('keygen');gen.add_argument('key')
     split=sub.add_parser('split');split.add_argument('plan');split.add_argument('directory')
     split.add_argument('--key',required=True);split.add_argument('--workers',type=int,default=2)
-    worker=sub.add_parser('worker');worker.add_argument('task');worker.add_argument('output');worker.add_argument('--key',required=True)
+    worker=sub.add_parser('worker');worker.add_argument('task');worker.add_argument('output');worker.add_argument('--key',required=True);worker.add_argument('--protected',action='store_true')
     merge=sub.add_parser('merge');merge.add_argument('manifest');merge.add_argument('output');merge.add_argument('responses',nargs='+');merge.add_argument('--key',required=True)
+    progress=sub.add_parser('progress');progress.add_argument('manifest');progress.add_argument('responses',nargs='*');progress.add_argument('--key',required=True)
     args=p.parse_args(argv)
     try:
         if args.action=='keygen':
@@ -66,7 +69,12 @@ def main(argv=None):
                 raise
             print(json.dumps(dict(shards=len(tasks),directory=str(root))))
         elif args.action=='worker':
-            write_json(args.output,run_shard(read_json(args.task),read_key(args.key)))
+            tuner=AutoTuner() if args.protected else None
+            guard=(lambda n:check_admission(tuner.snapshot(),n)) if tuner is not None else None
+            write_json(args.output,run_shard(read_json(args.task),read_key(args.key),admission_guard=guard))
+        elif args.action=='progress':
+            if len(args.responses)>8: raise ValueError('too many responses')
+            print(json.dumps(shard_progress(read_json(args.manifest),[read_json(x) for x in args.responses],read_key(args.key)),sort_keys=True))
         else:
             if len(args.responses)>8: raise ValueError('too many responses')
             value=assemble(read_json(args.manifest),[read_json(x) for x in args.responses],read_key(args.key))

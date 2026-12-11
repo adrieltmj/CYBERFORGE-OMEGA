@@ -1,9 +1,17 @@
 """SQLite-backed, explicitly executed scientific task queue."""
 import hashlib
 import json
+import time
+import math
+from omega_cpu_policy import AdmissionPaused,check_admission
+from omega_resources import estimate_validated
 from contextlib import closing
 from omega_workbench import canonical, validate_plan, run_plan
 from omega_resources import MAX_CREDITS, PlanBudgetError, enforce_budget, validate_budget
+
+
+class QueueChanged(ValueError):
+    pass
 
 
 class PersistentTasks:
@@ -67,7 +75,59 @@ class PersistentTasks:
                 raise ValueError('queued task not found')
             return self._finish(db,task_id,'cancelled')
 
-    def run_next(self, store, *, events=None):
+    @staticmethod
+    def _decode_task(raw,digest):
+        if not isinstance(raw,str) or hashlib.sha256(raw.encode()).hexdigest()!=digest:
+            raise ValueError('task checksum mismatch')
+        return validate_plan(json.loads(raw))
+
+    def preview(self):
+        with closing(self.store.connect()) as db,db:
+            db.execute('BEGIN')
+            rows=db.execute("SELECT id,plan,digest,priority FROM atlas_tasks WHERE state='queued' ORDER BY priority DESC,id LIMIT 9").fetchall()
+            if len(rows)>8: raise ValueError('queue capacity exceeded')
+            items=[]
+            for i,raw,digest,priority in rows:
+                plan=self._decode_task(raw,digest)
+                cost=estimate_validated(plan,self.budget)
+                items.append(dict(id=i,priority=priority,operations=len(plan),
+                                  credits=cost['credits'],admissible=cost['admissible'],
+                                  plan_sha256=digest))
+        return dict(tasks=items,total_credits=sum(t['credits'] for t in items),
+                    per_plan_credit_limit=self.budget,executed=False)
+
+    def run_batch(self,store,tuner,*,max_tasks=4,max_seconds=60,events=None,clock=time.monotonic):
+        """Explicit bounded invocation; only tasks present at entry are eligible."""
+        if store is not self.store: raise ValueError('different report store')
+        if type(max_tasks) is not int or not 1<=max_tasks<=8:
+            raise ValueError('invalid task count')
+        if type(max_seconds) not in (int,float) or not math.isfinite(max_seconds) or not 0<max_seconds<=300:
+            raise ValueError('invalid time budget')
+        started=clock()
+        initial=self.preview()['tasks'];results=[];reason='queue_empty'
+        def guard(_workers=1):
+            if clock()-started>=max_seconds: raise AdmissionPaused('invocation_budget')
+            try: check_admission(tuner.snapshot())
+            except AdmissionPaused as exc: raise AdmissionPaused('resource_pressure') from exc
+        for task in initial[:max_tasks]:
+            try:
+                guard()
+                result=self.run_next(store,events=events,admission_guard=guard,expected_id=task['id'])
+            except AdmissionPaused as exc:
+                reason=str(exc);break
+            except PlanBudgetError:
+                reason='plan_credit_budget';break
+            except QueueChanged:
+                reason='queue_changed';break
+            results.append(result)
+        else:
+            if len(initial)>len(results): reason='task_budget'
+        remaining=len(self.snapshot()['pending'])
+        if reason=='queue_empty' and remaining: reason='queue_changed'
+        return dict(processed=len(results),results=results,reason=reason,
+                    remaining=remaining,automatic_background=False)
+
+    def run_next(self, store, *, events=None, admission_guard=None, expected_id=None):
         # One transaction covers task selection, report insertion and completion.
         # A crash rolls the transaction back, leaving the task queued for manual retry.
         if store is not self.store:
@@ -75,14 +135,17 @@ class PersistentTasks:
         with closing(store.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute("SELECT id,plan,digest FROM atlas_tasks WHERE state='queued' ORDER BY priority DESC,id LIMIT 1").fetchone()
-            if row is None: raise ValueError('queue empty')
+            if row is None:
+                if expected_id is not None: raise QueueChanged('queue changed')
+                raise ValueError('queue empty')
             i,raw,digest = row
+            if expected_id is not None and i!=expected_id:
+                raise QueueChanged('queue changed')
             try:
-                if not isinstance(raw,str) or hashlib.sha256(raw.encode()).hexdigest()!=digest:
-                    raise ValueError('task checksum mismatch')
-                value = run_plan(json.loads(raw), events=events, source="queue", budget=self.budget)
+                plan=self._decode_task(raw,digest)
+                value = run_plan(plan, events=events, source="queue", budget=self.budget, admission_guard=admission_guard)
                 canonical(value)
-            except PlanBudgetError:
+            except (PlanBudgetError,AdmissionPaused):
                 raise  # rollback; preserve queued task for a later budget or cancellation
             except (ValueError,TypeError,ArithmeticError,RecursionError):
                 return self._finish(db,i,'failed')
