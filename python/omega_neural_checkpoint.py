@@ -71,7 +71,7 @@ def validate(c):
     if c['epoch']==p['spec']['epochs'] and c['batch']!=0:raise ValueError('invalid completed cursor')
     return p
 
-def advance(c,max_steps,confirm,*,admit=None,commit=None):
+def advance(c,max_steps,confirm,*,admit=None,commit=None,batch_gradients=None):
     if confirm is not True or type(max_steps) is not int or not 1<=max_steps<=MAX_SLICE:
         raise ValueError('explicit bounded training required')
     p=validate(c)
@@ -84,10 +84,17 @@ def advance(c,max_steps,confirm,*,admit=None,commit=None):
         ids=order[batch*p['accumulation']:(batch+1)*p['accumulation']]
         g=[0.]*p['parameters'];batch_loss=[]
         try:
-            for i in ids:
-                if admit:admit()
-                row=s['train'][i];loss,grad=m.graph(row['tokens'],row['target'])
-                g=[finite(a+b) for a,b in zip(g,grad)];batch_loss.append(loss)
+            def serial():
+                for i in ids:
+                    if admit:admit()
+                    row=s['train'][i]
+                    yield m.graph(row['tokens'],row['target'])
+            computed=serial() if batch_gradients is None else batch_gradients(m,[s['train'][i] for i in ids])
+            for loss,grad in computed:
+                if len(grad)!=p['parameters'] or len(batch_loss)>=len(ids):
+                    raise ValueError('gradient result shape mismatch')
+                g=[finite(a+finite(b)) for a,b in zip(g,grad)];batch_loss.append(finite(loss))
+            if len(batch_loss)!=len(ids):raise ValueError('incomplete gradient batch')
             if admit:admit()
         except AdmissionPaused:
             paused=True;break
@@ -144,7 +151,7 @@ class CheckpointStore:
             row=db.execute('SELECT payload FROM omega_neural_checkpoint WHERE id=?',(key,)).fetchone()
         if row is None:raise ValueError('checkpoint not found')
         return _read(key,row[0])
-    def run(self,tuner,key,expected_sha256,max_steps,confirm):
+    def run(self,tuner,key,expected_sha256,max_steps,confirm,*,admission_guard=None,batch_gradients=None):
         c=self.get(key)
         if c['sha256']!=expected_sha256:raise ValueError('stale checkpoint; reload')
         def commit(old,new):
@@ -153,8 +160,9 @@ class CheckpointStore:
                 if db.execute('UPDATE omega_neural_checkpoint SET payload=? WHERE id=? AND payload=?',
                               (canonical(new),key,canonical(old))).rowcount!=1:
                     raise ValueError('checkpoint changed concurrently')
-        check_admission(tuner.snapshot())
-        r=advance(c,max_steps,confirm,admit=lambda:check_admission(tuner.snapshot()),commit=commit)
+        guard=admission_guard if admission_guard is not None else lambda:check_admission(tuner.snapshot())
+        guard()
+        r=advance(c,max_steps,confirm,admit=guard,commit=commit,batch_gradients=batch_gradients)
         return dict(report=summary(r['checkpoint']),steps_applied=r['steps_applied'],
                     batch_losses=r['batch_losses'],resource_paused=r['resource_paused'],
                     durable=True,remote_called=False)

@@ -60,6 +60,7 @@ from omega_neural_dataset import DatasetStore,prepare_dataset,training_spec
 from omega_neural_transformer import prepare as transformer_preview,train as transformer_train,predict as transformer_predict
 from omega_neural_language import prepare_language,train_language,generate as language_generate,test_language
 from omega_neural_checkpoint import CheckpointStore,preview as checkpoint_preview,summary as checkpoint_summary
+from omega_neural_distributed import preview as distributed_preview,run as distributed_run
 from omega_logos_problem import prepare_prompt,compare_problem,review_problem
 from omega_logos_tools import ToolApprovals,execute_approved,synthesis_prompt
 from omega_logos_critique import parse_claims,review_claims,correction_prompt
@@ -637,6 +638,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/logos/preview':
                 if not isinstance(p,dict) or set(p)!={'plan'}: raise ValueError('invalid proposal')
                 return self.respond(200,preview_proposal(p['plan'],self.server.plan_budget))
+            if self.path=='/api/neural/distributed/preview':
+                if not isinstance(p,dict) or set(p)!={'key','workers','max_steps'}:raise ValueError('invalid parallel preview')
+                return self.respond(200,distributed_preview(self.server.checkpoints.get(p['key']),self.server.autotune.snapshot(),p['workers'],p['max_steps']))
+            if self.path=='/api/neural/distributed/run':
+                if not isinstance(p,dict) or set(p)!={'key','expected_sha256','workers','max_steps','execution_sha256','confirm'}:raise ValueError('invalid parallel run')
+                return self.respond(200,distributed_run(self.server.checkpoints,self.server.autotune,**p))
             if self.path.startswith('/api/neural/checkpoint/'):
                 routes={'preview':({'spec','accumulation'},checkpoint_preview),
                         'start':({'spec','accumulation','training_sha256','confirm'},self.server.checkpoints.start),
