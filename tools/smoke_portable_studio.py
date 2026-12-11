@@ -10,6 +10,7 @@ import tempfile
 import threading
 import time
 from urllib.request import Request,urlopen
+from urllib.error import HTTPError
 import zipfile
 
 from package_studio import sha
@@ -28,7 +29,7 @@ def smoke(archive, android=False):
             print('Android archive integrity verified; runtime not executed')
             return
         subprocess.run([sys.executable,str(root/'launch.py'),'--verify-only'],cwd=tmp,check=True,timeout=30)
-        server=subprocess.Popen([sys.executable,'-u',str(root/'launch.py'),'--no-browser','--db',str(Path(tmp)/'user data'/'studio.sqlite3'),'--port','18765'],
+        server=subprocess.Popen([sys.executable,'-X','utf8','-u',str(root/'launch.py'),'--no-browser','--db',str(Path(tmp)/'user data'/'studio.sqlite3'),'--port','18765'],
             cwd=tmp,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
         lines=queue.Queue()
         def reader():
@@ -41,7 +42,7 @@ def smoke(archive, android=False):
                 except queue.Empty:
                     if server.poll() is not None: break
                     continue
-                print(line,end='')
+                print(line.encode('ascii',errors='backslashreplace').decode('ascii'),end='')
                 if line.startswith('OMEGA Studio : http://127.0.0.1:'):
                     url=line.split(' : ',1)[1].strip();break
             if not url: raise RuntimeError('portable server did not start')
@@ -59,7 +60,15 @@ def smoke(archive, android=False):
             plan=[dict(id='native',operation='matrix_product',parameters=dict(left=[[2]],right=[[3]],backend='rust'))]
             report=api('/api/plan',plan)
             if report['report']['results'][0]['status']!='ok': raise RuntimeError('native matrix bridge failed')
-            api('/api/shutdown',{})
+            try:
+                api('/api/shutdown',{})
+            except HTTPError as exc:
+                if exc.code!=400: raise
+                exc.close()
+            else:
+                raise RuntimeError('shutdown without confirmation accepted')
+            if api('/api/shutdown',{'confirm':True})!={'status':'stopping'}:
+                raise RuntimeError('invalid shutdown response')
             if server.wait(timeout=15)!=0: raise RuntimeError('unclean shutdown')
             if not (Path(tmp)/'user data'/'studio.sqlite3').is_file(): raise RuntimeError('user database absent')
             # Corrupt one packaged file: verification must reject it.
