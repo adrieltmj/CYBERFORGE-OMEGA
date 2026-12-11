@@ -26,6 +26,10 @@ SKILLS={
         example=dict(cutoff_hz=10,sample_rate=100,taps=31,fft_count=128)),
     'thermal_compare': dict(title='Comparer deux modèles thermiques',required=['initial','shape','ratios','steps'],optional=[],
         example=dict(initial=[0]*13+[100]+[0]*13,shape=[3,3,3],ratios=[.1,.15],steps=5)),
+    'exact_integral': dict(title='Intégrer exactement un polynôme',required=['coefficients','lower','upper'],optional=[],example=dict(coefficients=[0,0,1],lower=0,upper=1)),
+    'root_enclosure': dict(title='Encadrer une racine polynomiale',required=['coefficients','lower','upper'],optional=['tolerance','max_iterations'],example=dict(coefficients=[-2,0,1],lower=1,upper=2)),
+    'sqrt_enclosure': dict(title='Encadrer une racine carrée',required=['value'],optional=['decimal_places'],example=dict(value='2',decimal_places=32)),
+    'oscillator_reference': dict(title='Construire une référence harmonique',required=['mass','stiffness','position','velocity','duration'],optional=[],example=dict(mass=1,stiffness=4,position=1,velocity=0,duration=1)),
     'sample_study': dict(title='Étudier un échantillon',required=['values'],optional=['repetitions','seed'],
         example=dict(values=[1,2,3,4,5],repetitions=256,seed=0)),
 }
@@ -123,6 +127,41 @@ def design_goal(goal,parameters,budget=MAX_CREDITS):
         rationale='Différences divisées de Newton et vérification exacte des points.'
         checks=['construct.points_verified = '+str(len(points))]
         assumptions=['Interpolation, pas identification automatique d’une loi physique ni garantie d’extrapolation.']
+    elif goal in ('exact_integral','root_enclosure'):
+        a=p['coefficients']
+        if not isinstance(a,list) or not 1<=len(a)<=24:
+            raise ValueError('invalid coefficient count')
+        coeffs=[_rational(v) for v in a]
+        lo,hi=_rational(p['lower']),_rational(p['upper'])
+        if goal=='root_enclosure':
+            tol=_rational(p.get('tolerance','1/1000000'))
+            _bounded_int(p.get('max_iterations',128),1,256)
+            if not lo<hi or tol<=0 or not any(coeffs):
+                raise ValueError('invalid root enclosure')
+            plan=[_block('solve','rational_root_bracket',**p)]
+            rationale='Dichotomie rationnelle avec signes exacts.'
+            checks=['solve.width','solve.converged']
+            assumptions=['Changement de signe à vérifier lors du calcul ; unicité non garantie.']
+        else:
+            plan=[_block('integrate','rational_definite_integral',**p)]
+            rationale='Primitive polynomiale et différence rationnelle exacte.'
+            checks=['integrate.integral']
+            assumptions=['Coefficients en puissances croissantes ; budget rationnel borné.']
+    elif goal=='sqrt_enclosure':
+        if _rational(p['value'])<0: raise ValueError('negative square root input')
+        _bounded_int(p.get('decimal_places',32),1,256)
+        plan=[_block('enclose','certified_sqrt',**p)]
+        rationale='Racine entière sur grille décimale avec bornes rationnelles.'
+        checks=['enclose.lower','enclose.upper','enclose.width']
+        assumptions=['Encadrement, non représentation exacte d’une valeur irrationnelle.']
+    elif goal=='oscillator_reference':
+        m,k,x,v,t=map(_number,(p['mass'],p['stiffness'],p['position'],p['velocity'],p['duration']))
+        if min(m,k)<=0 or t<0 or not 1e-12<=k/m<=1e8 or t*math.sqrt(k/m)>1e6:
+            raise ValueError('invalid oscillator reference')
+        plan=[_block('reference','oscillator_analytic',**p)]
+        rationale='Solution analytique d’un oscillateur harmonique idéal.'
+        checks=['reference.position_m','reference.velocity_m_s','reference.final_energy_j']
+        assumptions=['Système linéaire sans amortissement ni force extérieure ; unités SI.']
     elif goal=='signal_lab':
         fs=_positive(p['sample_rate']);count=_power_of_two(p['count'])
         f=_vector(p['frequencies'],16);a=_vector(p['amplitudes'],16)

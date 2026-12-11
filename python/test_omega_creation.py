@@ -13,7 +13,7 @@ from test_omega_release import running
 class CreationTests(unittest.TestCase):
     def test_examples_and_provenance(self):
         skills=skills_catalog()['skills']
-        self.assertEqual(len(skills),9)
+        self.assertEqual(len(skills),13)
         for skill in skills:
             with self.subTest(skill=skill['id']):
                 with patch('omega_workbench._run_validated_plan') as run:

@@ -30,6 +30,8 @@ from omega_oracle import audit_saved,audit_report
 from omega_gpu import gpu_capabilities,gpu_benchmark,gpu_matmul_preview
 from omega_cpu_policy import check_admission
 from omega_registry import ModelRegistry
+from omega_model_assessment import evaluate_registered,promotion_preview
+from omega_verified_knowledge import verified_search
 from omega_projects import ProjectStore
 from omega_titan import capabilities, compare_backends
 from omega_atlas import analyze_plan
@@ -260,6 +262,18 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/registry/predict':
                 if not isinstance(p,dict) or set(p)!={'id','rows'}: raise ValueError('invalid request')
                 return self.respond(200,self.server.registry.predict(p['id'],p['rows']))
+            if self.path=='/api/registry/evaluate':
+                if not isinstance(p,dict) or set(p)!={'id','rows','labels'}: raise ValueError('invalid evaluation request')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,evaluate_registered(self.server.registry,p['id'],p['rows'],p['labels']))
+            if self.path=='/api/registry/promotion-preview':
+                if not isinstance(p,dict) or set(p)!={'baseline_id','candidate_id','rows','labels','min_loss_improvement','max_accuracy_drop'}: raise ValueError('invalid promotion request')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,promotion_preview(self.server.registry,**p))
+            if self.path=='/api/knowledge/verified-search':
+                if not isinstance(p,dict) or set(p)!={'operation','limit'}: raise ValueError('invalid knowledge request')
+                check_admission(self.server.autotune.snapshot())
+                return self.respond(200,verified_search(self.server.store,**p))
             if self.path=='/api/registry/compare':
                 if not isinstance(p,dict) or set(p)!={'ids','rows','labels'}: raise ValueError('invalid request')
                 return self.respond(200,self.server.registry.compare(**p))

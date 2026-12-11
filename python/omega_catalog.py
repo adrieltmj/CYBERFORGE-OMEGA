@@ -66,7 +66,7 @@ SERVICES = {
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict'],
-    'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/remove', 'POST /api/evidence/preview', 'POST /api/evidence/archive', 'POST /api/evidence/read', 'POST /api/evidence/search', 'POST /api/evidence/compare', 'POST /api/evidence/remove'],
+    'ATHENA': ['GET /api/history', 'GET /api/plans', 'GET /api/benchmarks', 'GET /api/audit', 'POST /api/knowledge/search', 'POST /api/knowledge/verified-search', 'GET /api/registry', 'POST /api/registry/pin', 'POST /api/registry/predict', 'POST /api/registry/compare', 'POST /api/registry/evaluate', 'POST /api/registry/promotion-preview', 'POST /api/registry/remove', 'POST /api/evidence/preview', 'POST /api/evidence/archive', 'POST /api/evidence/read', 'POST /api/evidence/search', 'POST /api/evidence/compare', 'POST /api/evidence/remove'],
     'ATLAS': ['GET /api/jobs', 'POST /api/jobs', 'POST /api/jobs/run', 'POST /api/jobs/cancel', 'POST /api/jobs/priority', 'POST /api/plan/analyze', 'POST /api/plan/schedule', 'POST /api/plan/parallel', 'POST /api/plan/auto'],
     'ORACLE': ['POST /api/calculate (ORACLE)', 'POST /api/oracle/verify'],
     'DAEDALUS': ['POST /api/calculate (DAEDALUS)', 'GET /api/creation/skills', 'POST /api/creation/design', 'POST /api/creation/diagnose', 'POST /api/creation/compare', 'POST /api/creation/review', 'POST /api/creation/observe', 'POST /api/creation/recall', 'POST /api/creation/memory/clear'],
