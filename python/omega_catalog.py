@@ -14,6 +14,7 @@ MODULES = {
     'STUDIO': 'Interface scientifique',
 }
 EXAMPLES = {
+    'gpu_matmul': {'left':[[1,2],[3,4]],'right':[[2,0],[0,2]],'backend':'cpu'},
     'box_least_squares': {'matrix':[[1,0],[0,1]],'rhs':[4,2],'lower':[0,0],'upper':[3,3],'ridge':0},
     'resource_allocate': {'weights':[2,3,4,5],'values':[3,5,6,8],'capacity':7},
     'dense_model_search': {'candidates':[{'widths':[1,3,2],'rate':.03},{'widths':[1,4,2],'rate':.05}], 'train_rows':[[-3],[-2],[2],[3]],'train_labels':[0,0,1,1],'validation_rows':[[-1],[1]],'validation_labels':[0,1],'test_rows':[[-1.5],[1.5]],'test_labels':[0,1],'epochs':30,'patience':8},
@@ -57,7 +58,7 @@ EXAMPLES = {
 # Documented services are separate from runnable structured plan operations.
 SERVICES = {
     'CORE': ['GET /api/status', 'POST /api/calculate (CORE)'],
-    'TITAN': ['POST /api/benchmark', 'GET /api/benchmarks', 'GET /api/hardware', 'POST /api/backend-comparison'],
+    'TITAN': ['POST /api/benchmark', 'GET /api/benchmarks', 'GET /api/hardware', 'POST /api/backend-comparison', 'GET /api/gpu', 'POST /api/gpu/benchmark'],
     'NEWTON': ['POST /api/calculate (NEWTON)'],
     'COSMOS': ['POST /api/calculate (COSMOS)'],
     'PROMETHEUS': ['POST /api/calculate (PROMETHEUS)', 'POST /api/models/predict'],
