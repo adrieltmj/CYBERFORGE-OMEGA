@@ -5,6 +5,7 @@ from omega_primitives import number, vector, describe, dot, polynomial, oscillat
 from omega_operations import OPERATIONS, bind_parameters
 from omega_resources import MAX_CREDITS, enforce_budget
 from omega_exchange import validate_reference, resolve_reference
+from omega_deep_eval import _dense_evaluate
 
 VERSION = '0.47.0'
 
@@ -70,7 +71,12 @@ def _run_validated_plan(plan, events=None, run=None):
                         events.transfer(run,source_index,source_module,index,module,shape,'ok',elements)
                 params[k]=v
             bind_parameters(item['operation'], params)
-            result=func(**params); canonical(result)
+            if events is not None and item['operation']=='dense_evaluate':
+                result=_dense_evaluate(**params,progress=lambda epoch,total,loss:
+                    events.training_epoch(run,index,epoch,total,loss))
+            else:
+                result=func(**params)
+            canonical(result)
             prior[item['id']]=result
             record={'status':'ok','result':result}
         except (ValueError,TypeError,ArithmeticError):
