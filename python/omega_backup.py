@@ -9,6 +9,7 @@ from pathlib import Path
 from omega_knowledge import restore_model
 from omega_table_registry import verify_table_registry
 from omega_table_governance import verify_governance
+from omega_atlas_workers import verify_worker_registry
 from omega_task_integrity import validate_task_metadata, validate_queued_plan
 from omega_workbench import verify_report
 
@@ -67,7 +68,7 @@ def verify_database(path):
             if value['sha256']!=key: raise ValueError('model fingerprint mismatch')
         tables = verify_table_registry(db)
         histories = verify_governance(db,tables)
-        return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models),'tables':len(tables),'datasets':len(histories),'dataset_versions':sum(map(len,histories.values()))}
+        return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models),'tables':len(tables),'datasets':len(histories),'dataset_versions':sum(map(len,histories.values())),'workers':len(verify_worker_registry(db))}
 
 
 def snapshot(source, destination):
