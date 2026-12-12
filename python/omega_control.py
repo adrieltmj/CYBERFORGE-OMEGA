@@ -50,6 +50,7 @@ from omega_athena_learning import LearningStore
 from omega_athena_acquisition import AcquisitionStore
 from omega_athena_sources import SourceChecks
 from omega_athena_memory import KnowledgeMemory
+from omega_athena_errors import ErrorLessons
 from omega_atlas import analyze_plan
 from omega_scheduler import preview_schedule, run_parallel_plan
 from omega_creation import skills_catalog, design_goal
@@ -427,6 +428,17 @@ class Handler(BaseHTTPRequestHandler):
                 elif set(p)=={'evidence_id'}: value=audit_report(self.server.evidence.get(p['evidence_id'])['source'])
                 else: raise ValueError('invalid verification source')
                 return self.respond(200,value)
+            if self.path.startswith('/api/athena/errors/'):
+                e=self.server.athena_errors
+                routes={'/api/athena/errors/preview':({'refs'},e.preview),
+                        '/api/athena/errors/register':({'refs','expected_sha256','confirm'},e.register),
+                        '/api/athena/errors/history':(set(),e.history),
+                        '/api/athena/errors/read':({'key'},e.read),
+                        '/api/athena/errors/preflight':({'plan'},e.preflight)}
+                if self.path not in routes:raise ValueError('unknown error learning route')
+                fields,action=routes[self.path]
+                if not isinstance(p,dict) or set(p)!=fields:raise ValueError('invalid error learning request')
+                return self.respond(200,action(self.server.autotune,**p))
             if self.path.startswith('/api/athena/memory/'):
                 m=self.server.athena_memory
                 routes={'/api/athena/memory/preview':({'ref','labels','enabled','expected_revision'},m.preview),
@@ -1026,7 +1038,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.checkpoints=CheckpointStore(store); server.continual=ContinualStore(store); server.neural_missions=NeuralMissions(); server.titan_approvals=ComputeApprovals(); server.titan_scalable=ScalableStore(store); server.titan_adaptive=AdaptiveMatrix(store); server.titan_industrial=IndustrialDispatch(); server.athena_learning=LearningStore(store); server.athena_acquisition=AcquisitionStore(store); server.athena_sources=SourceChecks(store); server.athena_memory=KnowledgeMemory(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.checkpoints=CheckpointStore(store); server.continual=ContinualStore(store); server.neural_missions=NeuralMissions(); server.titan_approvals=ComputeApprovals(); server.titan_scalable=ScalableStore(store); server.titan_adaptive=AdaptiveMatrix(store); server.titan_industrial=IndustrialDispatch(); server.athena_learning=LearningStore(store); server.athena_acquisition=AcquisitionStore(store); server.athena_sources=SourceChecks(store); server.athena_memory=KnowledgeMemory(store); server.athena_errors=ErrorLessons(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
