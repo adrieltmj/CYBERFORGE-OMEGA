@@ -69,6 +69,38 @@ def smoke(archive, android=False):
             plan=[dict(id='native',operation='matrix_product',parameters=dict(left=[[2]],right=[[3]],backend='rust'))]
             report=api('/api/plan',plan)
             if report['report']['results'][0]['status']!='ok': raise RuntimeError('native matrix bridge failed')
+            # Validate the unified architecture through the packaged HTTP server, not imports.
+            inventory=api('/api/omega/unified/inventory',{})
+            if len(inventory['architectures'])!=5 or inventory['full_application_certified']:
+                raise RuntimeError('unified inventory incorrect')
+            e=api('/api/athena/evaluation/preview',dict(seed=42,rounds=1))
+            evaluation=api('/api/athena/evaluation/run',dict(seed=42,rounds=1,approval_sha256=e['approval_sha256'],confirm=True))
+            if evaluation['score']['passed']!=8:raise RuntimeError('scientific self-evaluation failed')
+            h=dict(title='Portable numerical smoke',hypothesis='Fixed vectors have dot product 11.',
+                   assumptions=['Fixed input vectors'],scope='Numerical only',
+                   plan=[dict(id='d',operation='dot',parameters=dict(left=[1,2],right=[3,4]))],
+                   predictions=[dict(operation_id='d',field='dot',lower=11,upper=11,unit='1',condition='Fixed vectors')])
+            text=json.dumps(h)
+            hpreview=api('/api/genesis/preview',dict(text=text))
+            registered=api('/api/genesis/register',dict(text=text,expected_id=hpreview['id'],confirm=True))
+            if not registered['registered']:raise RuntimeError('hypothesis registration failed')
+            spec=dict(research=dict(hypothesis_id=hpreview['id'],evaluation=evaluation['id'],
+                                    source_checks=[],max_workers=1,preference='conservative'),prediction=None)
+            prepared=api('/api/omega/unified/prepare',dict(spec=spec))
+            if not prepared['admissible'] or not prepared['ticket']:raise RuntimeError('unified mission not admitted')
+            approval=dict(ticket=prepared['ticket'],approval_sha256=prepared['approval_sha256'],confirm=True)
+            unified=api('/api/omega/unified/run',approval)
+            if (unified['state']!='completed' or unified['research']['assessment']['conclusion']!='numerical_predictions_met'
+                    or unified['external_language_model_called'] or unified['model_weights_changed']
+                    or unified['scientific_truth_proven'] or len(unified['steps'])!=5):
+                raise RuntimeError('unified portable mission failed')
+            try:
+                api('/api/omega/unified/run',approval)
+            except HTTPError as exc:
+                if exc.code!=400:raise
+                exc.close()
+            else:
+                raise RuntimeError('unified ticket accepted twice')
             try:
                 api('/api/shutdown',{})
             except HTTPError as exc:

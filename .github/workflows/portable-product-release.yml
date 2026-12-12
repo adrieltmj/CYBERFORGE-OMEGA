@@ -4,6 +4,7 @@ on:
     branches:
       - feature/omega-product-release
       - validation/omega-industrial-58-60
+      - validation/omega-unified-final
   workflow_dispatch:
 permissions:
   contents: read
