@@ -28,6 +28,7 @@ from omega_titan_scalable import audit_scalable
 from omega_titan_adaptive import audit_adaptive
 from omega_athena_learning import audit_learning
 from omega_athena_acquisition import audit_acquisition
+from omega_athena_sources import audit_sources
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -132,6 +133,7 @@ def verify_database(path):
         audit_adaptive(db)
         audit_learning(db)
         audit_acquisition(db)
+        audit_sources(db)
         return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models)}
 
 

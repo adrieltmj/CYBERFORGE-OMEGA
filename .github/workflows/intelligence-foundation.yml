@@ -60,6 +60,7 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_titan_industrial.py -v
       - run: python -m unittest discover -s python -p test_omega_athena_learning.py -v
       - run: python -m unittest discover -s python -p test_omega_athena_acquisition.py -v
+      - run: python -m unittest discover -s python -p test_omega_athena_sources.py -v
       - run: python -m unittest discover -s python -p test_omega_scheduler.py -v
       - run: python -m unittest discover -s python -p test_prometheus_trainable_attention.py -v
       - run: python -m unittest discover -s python -p test_prometheus_deep.py -v
