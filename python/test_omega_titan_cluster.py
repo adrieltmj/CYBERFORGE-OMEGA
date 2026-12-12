@@ -41,7 +41,8 @@ class ClusterTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.c.accept(_sign(body,k0),True)
         with self.assertRaises(ValueError):Cluster(self.path,b'x'*32).status()
     def test_authenticated_wrong_math_rejected(self):
-        t,k=self.c.export_task(0,True);body=run_shard(t,k)['body']
+        t,k=next((t,k) for t,k in (self.c.export_task(i,True) for i in range(2)) if t['body']['plan'][0]['operation']=='dot')
+        body=run_shard(t,k)['body']
         report=body['report'];record=report['report']['results'][0]
         record['result']['dot']=999
         report['sha256']=hashlib.sha256(canonical(report['report']).encode()).hexdigest()
