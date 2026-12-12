@@ -42,6 +42,7 @@ from omega_titan_infinity import ComputeApprovals,run as titan_compute_run
 from omega_titan_parallel import preview as titan_parallel_preview,run as titan_parallel_run
 from omega_titan_acceleration import preview as titan_gpu_preview,run as titan_gpu_run
 from omega_titan_scalable import ScalableStore,preview as titan_scale_preview
+from omega_titan_adaptive import AdaptiveMatrix
 from omega_atlas import analyze_plan
 from omega_scheduler import preview_schedule, run_parallel_plan
 from omega_creation import skills_catalog, design_goal
@@ -802,6 +803,16 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/energy/mode':
                 if not isinstance(p,dict) or set(p)!={'mode'}: raise ValueError('invalid energy request')
                 return self.respond(200,self.server.autotune.set_energy_mode(p['mode']))
+            if self.path=='/api/titan/adaptive/preview':
+                if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid adaptive preview')
+                return self.respond(200,self.server.titan_adaptive.prepare(p['spec'],self.server.autotune.snapshot()))
+            if self.path in ('/api/titan/adaptive/benchmark','/api/titan/adaptive/run'):
+                if not isinstance(p,dict) or set(p)!={'spec','approval_sha256','confirm'}:raise ValueError('invalid adaptive execution')
+                action=self.server.titan_adaptive.benchmark if self.path.endswith('/benchmark') else self.server.titan_adaptive.run
+                return self.respond(200,action(self.server.autotune,**p))
+            if self.path=='/api/titan/adaptive/clear':
+                if not isinstance(p,dict) or set(p)!={'confirm'}:raise ValueError('invalid adaptive clear')
+                return self.respond(200,self.server.titan_adaptive.clear(**p))
             if self.path=='/api/titan/scalable/preview':
                 if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid scale preview')
                 return self.respond(200,titan_scale_preview(p['spec']))
@@ -947,7 +958,7 @@ class LoopbackHTTPServer(ThreadingMixIn, HTTPServer):
 def create_server(port, path, *, plan_budget=MAX_CREDITS):
     validate_budget(plan_budget)
     store=ReportStore(path); tasks=PersistentTasks(store, budget=plan_budget); registry=ModelRegistry(store); projects=ProjectStore(store)
-    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.checkpoints=CheckpointStore(store); server.continual=ContinualStore(store); server.neural_missions=NeuralMissions(); server.titan_approvals=ComputeApprovals(); server.titan_scalable=ScalableStore(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler); server.store=store; server.started=time.monotonic(); server.telemetry=Telemetry(wall=time.perf_counter); server.live_telemetry=Telemetry(wall=time.perf_counter); server.hardware_sampler=HardwareSampler(); server.autotune=AutoTuner(server.hardware_sampler); server.scientific_memory=ScientificMemory(); server.logos_memory=LogosMemory(store); server.logos_bench=BenchmarkStore(store); server.genesis=HypothesisStore(store); server.genesis_experiments=ExperimentStore(store); server.genesis_simulations=SimulationStore(store); server.genesis_replays=ReproducibilityStore(store); server.genesis_campaigns=ResearchCampaigns(); server.neural=NeuralStore(store); server.datasets=DatasetStore(store); server.checkpoints=CheckpointStore(store); server.continual=ContinualStore(store); server.neural_missions=NeuralMissions(); server.titan_approvals=ComputeApprovals(); server.titan_scalable=ScalableStore(store); server.titan_adaptive=AdaptiveMatrix(store); server.compute_cache=ComputeCache(store); server.tasks=tasks; server.registry=registry; server.projects=projects; server.evidence=EvidenceStore(store); server.events=EventJournal(); server.plan_budget=plan_budget
     return server
 
 
