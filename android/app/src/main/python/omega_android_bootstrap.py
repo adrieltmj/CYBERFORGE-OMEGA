@@ -15,7 +15,7 @@ _report=None
 def record_incident(data_dir,event):
     return safe_record(data_dir,event)
 
-def start(studio_dir,data_dir,native_dir):
+def start(studio_dir,data_dir,native_dir,device=None):
     with _lock:
         if _server is not None and _thread.is_alive():
             return ('http://127.0.0.1:'+str(_server.server_port),_token,json.dumps(_report))
@@ -24,12 +24,12 @@ def start(studio_dir,data_dir,native_dir):
         try:interrupted=journal.begin()
         except (ValueError,OSError,UnicodeError):pass
         try:
-            return _start(studio_dir,data_dir,native_dir,interrupted)
+            return _start(studio_dir,data_dir,native_dir,interrupted,device)
         except BaseException:
             safe_record(data_dir,'startup_failed')
             raise
 
-def _start(studio_dir,data_dir,native_dir,interrupted):
+def _start(studio_dir,data_dir,native_dir,interrupted,device=None):
     global _server,_thread,_token,_report
     with _lock:
         if _server is not None and _thread.is_alive():
@@ -48,14 +48,10 @@ def _start(studio_dir,data_dir,native_dir,interrupted):
         try:
             server.android_token=token
             server.android_studio=studio
-            snapshot=server.autotune.snapshot
-            def mobile_snapshot():
-                s=snapshot();s['limits']['workers']=min(1,s['limits']['workers'])
-                if isinstance(s.get('cpu_resources'),dict) and 'workers' in s['cpu_resources']:
-                    s['cpu_resources']['workers']=s['limits']['workers']
-                return s
-            server.autotune.snapshot=mobile_snapshot
+            provider=(lambda: str(device.sample())) if device is not None else None
+            server.autotune.configure_mobile(provider)
             report=core_checks(database,studio,binary)
+            report['mobile_runtime']=server.autotune.snapshot()['mobile_runtime']
             from omega_aegis_recovery import inventory
             recovery=inventory(server.tasks)
             report['recovery']={'storage':recovery['storage'],'pending_count':len(recovery['pending']),

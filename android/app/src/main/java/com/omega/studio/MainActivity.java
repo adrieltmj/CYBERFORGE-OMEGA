@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
                 .callAttr("cleanup",getCacheDir().getAbsolutePath());
             PyObject engine = Python.getInstance().getModule("omega_android_bootstrap");
             PyObject result = engine.callAttr("start",pages.getAbsolutePath(),getFilesDir().getAbsolutePath(),
-                    getApplicationInfo().nativeLibraryDir);
+                    getApplicationInfo().nativeLibraryDir,new DeviceTelemetry(getApplicationContext()));
             String url = result.asList().get(0).toString();
             String token = result.asList().get(1).toString();
             diagnosticReport = result.asList().get(2).toString();

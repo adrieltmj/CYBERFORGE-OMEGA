@@ -135,7 +135,16 @@ class AutoTuner:
         self.memory=PerformanceMemory()
         self.energy_mode='auto'
         self.thermal=ThermalGovernor()
+        self.mobile=False
+        self.mobile_provider=None
         self.snapshot()  # real startup diagnosis, no benchmark or GPU import
+
+    def configure_mobile(self,provider=None):
+        if provider is not None and not callable(provider):raise ValueError('invalid mobile provider')
+        with self.lock:
+            self.mobile=True;self.mobile_provider=provider
+            self.last=None;self.cool=0
+            return self.snapshot()
 
     def set_energy_mode(self,mode):
         if mode not in MODES: raise ValueError('invalid energy preference')
@@ -149,6 +158,11 @@ class AutoTuner:
             if self.last is not None and 0<=now-self.last<3:
                 return copy.deepcopy(self.current)
             sensors=self.sampler.sample();hardware=self.probe(sensors)
+            mobile=None
+            if self.mobile:
+                from omega_hypercore_mobile import evaluate,constrain_hardware
+                mobile=evaluate(self.mobile_provider)
+                hardware=constrain_hardware(hardware,mobile['signals'])
             target,reasons=decide(hardware,sensors)
             energy=energy_policy(sensors,self.energy_mode)
             thermal=self.thermal.observe(sensors.get('cpu_soc_temperature_c'),now)
@@ -158,6 +172,14 @@ class AutoTuner:
                 energy['pause_reasons']=list(dict.fromkeys(energy['pause_reasons']+['thermal_cooldown']))
             energy['batch_plan_limit']=min(energy['batch_plan_limit'],(1,4,8,16)[thermal['profile_cap']])
             reasons=list(dict.fromkeys(reasons+energy['reasons']+([] if thermal['reason']=='normal' else ['thermal_'+thermal['reason']])))
+            if mobile is not None:
+                target=min(target,mobile['profile_cap'])
+                reasons=list(dict.fromkeys(reasons+mobile['reasons']))
+                energy['profile_cap']=min(energy['profile_cap'],mobile['profile_cap'])
+                energy['batch_plan_limit']=min(energy['batch_plan_limit'],(1,4,8,16)[target])
+                if mobile['pause_reasons']:
+                    energy['pause_long_work']=True
+                    energy['pause_reasons']=list(dict.fromkeys(energy['pause_reasons']+mobile['pause_reasons']))
             old=ORDER.index(self.current['profile']) if self.current else target
             if target<old:
                 old=target;self.cool=0
@@ -167,14 +189,18 @@ class AutoTuner:
             else: self.cool=0
             profile=ORDER[old];limits=dict(PROFILES[profile])
             if profile=='workstation': limits['workers']=ELASTIC_WORKERS
+            if mobile is not None:limits['workers']=min(limits['workers'],mobile['worker_ceiling'])
             resources=worker_budget(hardware,limits['workers'],ELASTIC_WORKERS)
             limits['workers']=resources['workers']
             limits['batch_credit_limit']=batch_credit_budget(limits['workers'],hardware['available_bytes'])
+            if mobile is not None:
+                limits['batch_credit_limit']=min(limits['batch_credit_limit'],mobile['batch_credit_ceiling'])
             self.current=dict(schema=1,profile=profile,target_profile=ORDER[target],limits=limits,
                 hardware=hardware,sensors=sensors,reasons=reasons,
                 recovery_samples_remaining=max(0,3-self.cool) if target>old else 0,
                 gpu_policy='explicit_only',last_execution=self.last_route,performance_memory=self.memory.summary(),
                 energy=energy,thermal=thermal,cpu_resources=resources,policy='adaptive_cpu_v4')
+            if mobile is not None:self.current['mobile_runtime']=mobile
             self.last=now
             return copy.deepcopy(self.current)
 
