@@ -9,6 +9,7 @@ from contextlib import closing
 from pathlib import Path
 from omega_workbench import canonical,validate_plan,verify_report,VERSION
 from omega_resources import enforce_budget
+from omega_cpu_policy import AdmissionPaused, MIB
 from omega_operations import bind_parameters,OPERATIONS
 
 ALLOWED=frozenset({'describe','dot','polynomial','linear_system','rational_polynomial',
@@ -19,6 +20,26 @@ LIMITS={'eco':(8,128*1024),'balanced':(16,512*1024),
 MAX_ROWS=64
 MAX_BYTES=2*1024*1024
 MAX_REPORT_BYTES=65536
+
+
+def memory_cache_profile(state):
+    """Reduce disk cache retention under RAM pressure; not a measured RSS limit."""
+    profile=state['profile']
+    if profile not in LIMITS:
+        raise ValueError('invalid cache profile')
+    mobile=state.get('mobile_runtime') or {}
+    if ('critical_memory' in state.get('reasons',()) or
+        state.get('energy',{}).get('pause_long_work',False) or
+        mobile.get('pause_reasons',())):
+        raise AdmissionPaused('cache operation paused under resource pressure')
+    free=state.get('hardware',{}).get('available_bytes')
+    if type(free) is int and 0<=free<512*MIB:
+        raise AdmissionPaused('cache host memory reserve unavailable')
+    if type(free) is not int or free<1536*MIB:
+        return 'eco'
+    if free<3*1024*MIB and profile in ('performance','workstation'):
+        return 'balanced'
+    return profile
 
 
 def digest(raw):
@@ -99,7 +120,7 @@ class ComputeCache:
         if not eligible(plan):
             raise ValueError('cache mode supports reviewed deterministic operations only')
         for block in plan: bind_parameters(block['operation'],block['parameters'])
-        profile=tuner.snapshot()['profile'];key=key_for(self.engine,plan)
+        profile=memory_cache_profile(tuner.snapshot());key=key_for(self.engine,plan)
         with closing(self.store.connect()) as db,db:
             db.execute('BEGIN IMMEDIATE');self._trim(db,profile)
             row=db.execute('SELECT cache_key,engine,payload,digest,bytes FROM omega_compute_cache WHERE cache_key=?',(key,)).fetchone()
@@ -108,6 +129,7 @@ class ComputeCache:
                 if value['report']['version']!=VERSION or value['report']['plan']!=plan: raise ValueError('cache plan mismatch')
                 db.execute('DELETE FROM omega_compute_cache WHERE cache_key=?',(key,))
                 db.execute('INSERT INTO omega_compute_cache(cache_key,engine,payload,digest,bytes) VALUES (?,?,?,?,?)',row)
+                self._trim(db,memory_cache_profile(tuner.snapshot()))
                 self.hits+=1
                 return value,'hit'
         self.misses+=1
@@ -124,7 +146,7 @@ class ComputeCache:
             with closing(self.store.connect()) as db,db:
                 db.execute('BEGIN IMMEDIATE')
                 db.execute('INSERT OR REPLACE INTO omega_compute_cache(cache_key,engine,payload,digest,bytes) VALUES (?,?,?,?,?)',row)
-                self._trim(db,tuner.snapshot()['profile'])
+                self._trim(db,memory_cache_profile(tuner.snapshot()))
         return value,'miss'
 
     def status(self,profile):

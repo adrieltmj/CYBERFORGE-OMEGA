@@ -4,7 +4,8 @@ from pathlib import Path
 from contextlib import closing
 from unittest.mock import Mock,patch
 from omega_control import ReportStore
-from omega_compute_cache import ComputeCache,audit_cache
+from omega_compute_cache import ComputeCache,audit_cache,memory_cache_profile
+from omega_cpu_policy import AdmissionPaused
 from omega_stream_stats import stream_statistics,parse
 from omega_workbench import run_plan
 from test_omega_release import running
@@ -47,6 +48,21 @@ class MemoryTests(unittest.TestCase):
         self.cache.clear(True)
         self.assertEqual(self.cache.status('eco')['entries'],0)
 
+    def test_adaptive_cache_retention(self):
+        self.tuner.snapshot.return_value=dict(profile='workstation',hardware={'available_bytes':4*1024**3})
+        for i in range(12): self.cache.execute(plan(i),self.tuner,budget=128)
+        self.assertEqual(self.cache.status('workstation')['entries'],12)
+        self.tuner.snapshot.return_value=dict(profile='workstation',hardware={'available_bytes':1024**3})
+        self.assertEqual(self.cache.execute(plan(11),self.tuner,budget=128)[1],'hit')
+        self.assertEqual(self.cache.status('workstation')['entries'],8)
+        self.tuner.snapshot.return_value=dict(profile='workstation',hardware={'available_bytes':511*1024**2})
+        with self.assertRaises(AdmissionPaused):self.cache.execute(plan(11),self.tuner,budget=128)
+    def test_memory_profile_boundaries(self):
+        for mib,expected in ((512,'eco'),(1535,'eco'),(1536,'balanced'),(3071,'balanced'),(3072,'workstation')):
+            self.assertEqual(memory_cache_profile(dict(profile='workstation',hardware={'available_bytes':mib*1024**2})),expected)
+        self.assertEqual(memory_cache_profile(dict(profile='workstation')),'eco')
+        with self.assertRaises(AdmissionPaused):
+            memory_cache_profile(dict(profile='eco',mobile_runtime={'pause_reasons':['android_memory_critical']}))
     def test_corruption(self):
         self.cache.execute(plan(),self.tuner,budget=128)
         with closing(self.store.connect()) as db,db:

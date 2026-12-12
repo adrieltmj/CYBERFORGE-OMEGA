@@ -30,6 +30,15 @@ class ThreadTests(unittest.TestCase):
     def test_unknown_memory(self):
         s=state();s['hardware']['available_bytes']=None
         with self.assertRaises(AdmissionPaused):thread_limit(s)
+    def test_native_worker_reserve_boundary(self):
+        s=state()
+        for mib in (511,512,575):
+            s['hardware']['available_bytes']=mib*1024**2
+            with self.assertRaises(AdmissionPaused):thread_limit(s)
+        s['hardware']['available_bytes']=576*1024**2
+        self.assertEqual(thread_limit(s),1)
+        s['hardware']['available_bytes']=640*1024**2
+        self.assertEqual(thread_limit(s),2)
     def test_consent(self):
         with self.assertRaises(ValueError):self.execute(self.preview(),False)
         self.runner.assert_not_called()

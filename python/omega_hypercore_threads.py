@@ -49,7 +49,8 @@ def thread_limit(state):
     if type(free) is not int or free<512*MIB or type(cores) is not int or cores<1:
         raise AdmissionPaused('native resource budget unavailable')
     # Reserve 512 MiB for host and a conservative 64 MiB per native worker.
-    mem=max(1,(free-512*MIB)//(64*MIB))
+    mem=(free-512*MIB)//(64*MIB)
+    if mem<1:raise AdmissionPaused('native worker memory reserve unavailable')
     cpu=max(1,cores-1)
     mobile=state.get('mobile_runtime')
     if mobile is not None:
