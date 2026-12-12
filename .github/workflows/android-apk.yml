@@ -1,0 +1,61 @@
+name: OMEGA Android APK
+on:
+  push:
+    branches: [feature/omega-android-apk]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Android toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$bin/aarch64-linux-android26-clang"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$bin/aarch64-linux-android26-clang" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android
+      - name: Compile Rust ARM64
+        run: cargo build --locked --offline --workspace --release --target aarch64-linux-android
+      - name: Stage runtime and actual generated logo
+        run: python android/stage.py
+      - name: Build signed installation candidate
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p dist
+          cp "$apk" dist/OMEGA-1.0.0-rc.1-arm64.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee dist/signature.txt
+          "$tools/aapt" dump badging "$apk" | tee dist/manifest.txt
+          grep -F "package: name='com.omega.studio'" dist/manifest.txt
+          grep -F "arm64-v8a" dist/manifest.txt
+          python -c "import zipfile; z=zipfile.ZipFile('$apk'); names=z.namelist(); assert 'lib/arm64-v8a/libomega_cli.so' in names; assert any('chaquopy' in n for n in names); assert 'assets/studio/atelier.html' in names"
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OMEGA-Android-APK-arm64
+          path: dist/
+          if-no-files-found: error
