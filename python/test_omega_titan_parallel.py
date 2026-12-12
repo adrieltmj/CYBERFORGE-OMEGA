@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import Mock,patch
+from unittest.mock import Mock,MagicMock,patch
 from omega_cpu_policy import AdmissionPaused
 from omega_titan_parallel import preview,run,_one
 
@@ -42,7 +42,7 @@ class ParallelTests(unittest.TestCase):
             with self.assertRaises(ValueError):preview(bad,state())
         self.assertFalse(preview(dict(spec(),block_rows=3),state())['admissible'])
     def test_worker_failure_or_corruption(self):
-        q=spec();p=preview(q,state());factory=Mock()
+        q=spec();p=preview(q,state());factory=MagicMock()
         pool=factory.return_value.__enter__.return_value
         pool.submit.return_value.result.side_effect=RuntimeError('failed')
         with self.assertRaises(ValueError):run(tuner(),q,p['execution_sha256'],True,pool_factory=factory)
