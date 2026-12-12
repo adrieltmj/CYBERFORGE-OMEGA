@@ -37,6 +37,9 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_autotune.py -v
       - run: python -m unittest discover -s python -p test_omega_matrix.py -v
       - run: python -m unittest discover -s tools -p test_omega_hypercore_bench.py -v
+      - run: python -m unittest discover -s python -p test_omega_hypercore_gpu.py -v
+      - run: python -m unittest discover -s python -p test_omega_gpu.py -v
+      - run: python -m unittest discover -s python -p test_omega_titan_acceleration.py -v
   public-advisories:
     runs-on: ubuntu-latest
     timeout-minutes: 5
