@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 from unittest.mock import Mock
@@ -57,8 +58,8 @@ class ScalableTests(unittest.TestCase):
         r=self.start();self.assertEqual(len(self.store.history()['records']),1)
         self.store.remove(r['id'],r['sha256'],True);self.assertEqual(self.store.history()['records'],[])
         r=self.start()
-        with self.db.connect() as db:db.execute("UPDATE omega_titan_scalable SET payload='{}'")
-        with self.db.connect() as db:
+        with closing(self.db.connect()) as db, db:db.execute("UPDATE omega_titan_scalable SET payload='{}'")
+        with closing(self.db.connect()) as db, db:
             with self.assertRaises(ValueError):audit_scalable(db)
     def test_input_and_capacity(self):
         for q in [spec(True),spec(10_000_001),dict(spec(),lower=2),dict(spec(),coefficients=[float('nan')])]:

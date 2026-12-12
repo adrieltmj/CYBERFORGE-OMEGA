@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import Mock,patch
 from omega_titan_memory import DiskStatistics
@@ -52,7 +53,7 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(m.status()['count'],0)
     def test_frequency_corruption(self):
         self.complete()
-        with sqlite3.connect(self.db) as db:db.execute('UPDATE frequencies SET count=count+1')
+        with closing(sqlite3.connect(self.db)) as db, db:db.execute('UPDATE frequencies SET count=count+1')
         with self.assertRaises(ValueError):self.m.result(self.t,10,True)
     def test_stale_and_incomplete(self):
         old=self.m.status()['sha256'];self.step()

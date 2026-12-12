@@ -3,6 +3,7 @@ import hashlib
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import Mock,patch
 from omega_titan_cluster import Cluster,execute_task,node_key
@@ -56,7 +57,7 @@ class ClusterTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.c.accept(r,True)
     def test_store_corruption_is_detected(self):
         self.c.accept(self.results()[0],True)
-        with sqlite3.connect(self.path) as db:db.execute("UPDATE results SET payload='{}'")
+        with closing(sqlite3.connect(self.path)) as db, db:db.execute("UPDATE results SET payload='{}'")
         with self.assertRaises(ValueError):self.c.status()
     def test_worker_pressure_and_authorization(self):
         t,k=self.c.export_task(0,True);bad=tuner()

@@ -1,6 +1,7 @@
 import tempfile
 import sqlite3
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import Mock,patch
 from omega_titan_adaptive import AdaptiveMatrix,audit_adaptive
@@ -68,9 +69,9 @@ class AdaptiveTests(unittest.TestCase):
         self.assertTrue(r['persisted'])
     def test_audit_and_clear(self):
         self.bench()
-        with self.db.connect() as db:self.assertEqual(audit_adaptive(db),1)
-        with self.db.connect() as db:db.execute("UPDATE omega_titan_adaptive SET payload='{}'")
-        with self.db.connect() as db:
+        with closing(self.db.connect()) as db, db:self.assertEqual(audit_adaptive(db),1)
+        with closing(self.db.connect()) as db, db:db.execute("UPDATE omega_titan_adaptive SET payload='{}'")
+        with closing(self.db.connect()) as db, db:
             with self.assertRaises(ValueError):audit_adaptive(db)
         self.assertEqual(self.m.clear(True)['removed'],1)
         self.assertFalse(self.prepare()['measured_history'])
