@@ -52,6 +52,7 @@ from omega_athena_sources import SourceChecks
 from omega_athena_memory import KnowledgeMemory
 from omega_athena_errors import ErrorLessons
 from omega_athena_evaluation import SelfEvaluation
+from omega_athena_skills import preview as athena_skill_preview,run as athena_skill_run
 from omega_atlas import analyze_plan
 from omega_scheduler import preview_schedule, run_parallel_plan
 from omega_creation import skills_catalog, design_goal
@@ -429,6 +430,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif set(p)=={'evidence_id'}: value=audit_report(self.server.evidence.get(p['evidence_id'])['source'])
                 else: raise ValueError('invalid verification source')
                 return self.respond(200,value)
+            if self.path=='/api/athena/skills/preview':
+                if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid skill preview')
+                return self.respond(200,athena_skill_preview(self.server,p['spec']))
+            if self.path=='/api/athena/skills/run':
+                if not isinstance(p,dict) or set(p)!={'spec','approval_sha256','confirm'}:raise ValueError('invalid skill execution')
+                return self.respond(200,athena_skill_run(self.server,**p))
             if self.path.startswith('/api/athena/evaluation/'):
                 e=self.server.athena_evaluation
                 routes={'/api/athena/evaluation/preview':({'seed','rounds'},e.preview),
