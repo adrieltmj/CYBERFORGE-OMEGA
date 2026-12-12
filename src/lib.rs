@@ -84,6 +84,13 @@ pub fn dot(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
     if a.len() != b.len() {
         return Err(ComputeError::LengthMismatch);
     }
+    dot_validated(a, b)
+}
+
+/// Internal helper for finite slices already checked by their owning type.
+/// Preserve Neumaier summation order and all intermediate overflow checks.
+fn dot_validated(a: &[f64], b: &[f64]) -> Result<f64, ComputeError> {
+    debug_assert!(!a.is_empty() && a.len() == b.len() && a.len() <= MAX_SAMPLES);
     let mut sum: f64 = 0.0;
     let mut correction = 0.0;
     for (&x, &y) in a.iter().zip(b) {
