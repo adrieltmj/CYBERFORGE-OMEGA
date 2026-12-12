@@ -1,6 +1,8 @@
 package com.omega.studio;
 
 import android.app.Activity;
+import android.content.Intent;
+import java.util.Locale;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.net.Uri;
@@ -24,6 +26,8 @@ public class MainActivity extends Activity {
     private TextView status;
     private String origin;
     private String diagnosticReport;
+    private String expectedUpdateDigest;
+    private static final int UPDATE_PICK=310;
     private volatile boolean closing;
     private static final String[] PAGES = {"index.html","workbench.html","atelier.html","earth.b64"};
 
@@ -134,7 +138,14 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         FrameLayout frame=new FrameLayout(this);
         frame.setBackgroundColor(Color.rgb(3,9,21));
-        frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout layout=new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        Button update=new Button(this);
+        update.setText("Vérifier une mise à jour");
+        update.setOnClickListener(v->requestUpdateCheck());
+        layout.addView(update,new LinearLayout.LayoutParams(-1,-2));
+        layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        frame.addView(layout,new FrameLayout.LayoutParams(-1,-1));
         setContentView(frame);
         respectInsets(frame);
         web.loadUrl(origin+"/");
@@ -148,6 +159,49 @@ public class MainActivity extends Activity {
         } catch (org.json.JSONException e) {
             android.util.Log.w("OMEGA","Diagnostic report unavailable");
         }
+    }
+
+    private void requestUpdateCheck() {
+        EditText input=new EditText(this);
+        input.setSingleLine(true);
+        input.setHint("SHA-256 de l'APK (64 caractères)");
+        new android.app.AlertDialog.Builder(this).setTitle("Contrôle de mise à jour")
+            .setMessage("Copiez l'empreinte APK depuis une source de publication de confiance, puis choisissez le fichier APK. Aucune installation automatique.")
+            .setView(input).setNegativeButton("Annuler",null)
+            .setPositiveButton("Choisir APK",(d,w)->{
+                String hash=input.getText().toString().trim().toLowerCase(Locale.ROOT);
+                if(!hash.matches("[a-f0-9]{64}")) {Toast.makeText(this,"Empreinte invalide",Toast.LENGTH_LONG).show();return;}
+                expectedUpdateDigest=hash;
+                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                picker.addCategory(Intent.CATEGORY_OPENABLE);
+                picker.setType("*/*");
+                startActivityForResult(picker,UPDATE_PICK);
+            }).show();
+    }
+
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if(request!=UPDATE_PICK || result!=RESULT_OK || data==null || data.getData()==null || expectedUpdateDigest==null)return;
+        Uri uri=data.getData();String expected=expectedUpdateDigest;expectedUpdateDigest=null;
+        executor.execute(()->{
+            String message;
+            try {
+                org.json.JSONObject r=UpdateInspector.inspect(getApplicationContext(),uri,expected);
+                boolean ok="eligible_for_system_installation".equals(r.optString("state"));
+                org.json.JSONObject checks=r.getJSONObject("checks");
+                StringBuilder details=new StringBuilder(ok
+                    ?"Contrôles préliminaires réussis. Ouvrez le fichier vérifié dans l'installateur Android pour la validation finale."
+                    :"Mise à jour refusée. N'installez pas ce fichier.");
+                java.util.Iterator<String> keys=checks.keys();
+                while(keys.hasNext()) {String k=keys.next();details.append("\n").append(k).append(": ").append(checks.getBoolean(k)?"OK":"ÉCHEC");}
+                message=details.toString();
+            } catch(Exception e) {
+                message="Impossible de valider cet APK. Vérifiez son empreinte, sa signature et sa compatibilité.";
+            }
+            String outcome=message;
+            runOnUiThread(()->{if(!closing&&!isFinishing())new android.app.AlertDialog.Builder(this)
+                .setTitle("Résultat de vérification").setMessage(outcome).setPositiveButton("Fermer",null).show();});
+        });
     }
 
     @Override public void onBackPressed() {
