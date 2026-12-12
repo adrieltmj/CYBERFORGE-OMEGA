@@ -43,6 +43,7 @@ from omega_titan_parallel import preview as titan_parallel_preview,run as titan_
 from omega_titan_acceleration import preview as titan_gpu_preview,run as titan_gpu_run
 from omega_titan_scalable import ScalableStore,preview as titan_scale_preview
 from omega_titan_adaptive import AdaptiveMatrix
+from omega_titan_resources import preview as titan_resource_preview,run as titan_resource_run
 from omega_atlas import analyze_plan
 from omega_scheduler import preview_schedule, run_parallel_plan
 from omega_creation import skills_catalog, design_goal
@@ -803,6 +804,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/energy/mode':
                 if not isinstance(p,dict) or set(p)!={'mode'}: raise ValueError('invalid energy request')
                 return self.respond(200,self.server.autotune.set_energy_mode(p['mode']))
+            if self.path=='/api/titan/resources/preview':
+                if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid resource preview')
+                return self.respond(200,titan_resource_preview(self.server.tasks,p['spec'],self.server.autotune.snapshot()))
+            if self.path=='/api/titan/resources/run':
+                if not isinstance(p,dict) or set(p)!={'spec','approval_sha256','confirm'}:raise ValueError('invalid resource execution')
+                return self.respond(200,titan_resource_run(self.server.tasks,self.server.autotune,events=self.server.events,**p))
             if self.path=='/api/titan/adaptive/preview':
                 if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid adaptive preview')
                 return self.respond(200,self.server.titan_adaptive.prepare(p['spec'],self.server.autotune.snapshot()))

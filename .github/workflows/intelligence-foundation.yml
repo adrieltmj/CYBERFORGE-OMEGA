@@ -54,6 +54,8 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_titan_cluster.py -v
       - run: python -m unittest discover -s python -p test_omega_titan_memory.py -v
       - run: python -m unittest discover -s python -p test_omega_titan_adaptive.py -v
+      - run: python -m unittest discover -s python -p test_omega_persistent_tasks.py -v
+      - run: python -m unittest discover -s python -p test_omega_titan_resources.py -v
       - run: python -m unittest discover -s python -p test_omega_scheduler.py -v
       - run: python -m unittest discover -s python -p test_prometheus_trainable_attention.py -v
       - run: python -m unittest discover -s python -p test_prometheus_deep.py -v

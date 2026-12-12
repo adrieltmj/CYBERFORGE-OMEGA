@@ -81,7 +81,7 @@ class PersistentTasks:
             raise ValueError('task checksum mismatch')
         return validate_plan(json.loads(raw))
 
-    def preview(self):
+    def preview(self,*,include_operations=False):
         with closing(self.store.connect()) as db,db:
             db.execute('BEGIN')
             rows=db.execute("SELECT id,plan,digest,priority FROM atlas_tasks WHERE state='queued' ORDER BY priority DESC,id LIMIT 9").fetchall()
@@ -93,6 +93,7 @@ class PersistentTasks:
                 items.append(dict(id=i,priority=priority,operations=len(plan),
                                   credits=cost['credits'],admissible=cost['admissible'],
                                   plan_sha256=digest))
+                if include_operations:items[-1]['operation_names']=[b['operation'] for b in plan]
         return dict(tasks=items,total_credits=sum(t['credits'] for t in items),
                     per_plan_credit_limit=self.budget,executed=False)
 
@@ -127,7 +128,8 @@ class PersistentTasks:
         return dict(processed=len(results),results=results,reason=reason,
                     remaining=remaining,automatic_background=False)
 
-    def run_next(self, store, *, events=None, admission_guard=None, expected_id=None):
+    def run_next(self, store, *, events=None, admission_guard=None, expected_id=None,
+                 expected_digest=None,allowed_operations=None,final_guard=None):
         # One transaction covers task selection, report insertion and completion.
         # A crash rolls the transaction back, leaving the task queued for manual retry.
         if store is not self.store:
@@ -139,16 +141,19 @@ class PersistentTasks:
                 if expected_id is not None: raise QueueChanged('queue changed')
                 raise ValueError('queue empty')
             i,raw,digest = row
-            if expected_id is not None and i!=expected_id:
+            if (expected_id is not None and i!=expected_id) or (expected_digest is not None and digest!=expected_digest):
                 raise QueueChanged('queue changed')
             try:
                 plan=self._decode_task(raw,digest)
+                if allowed_operations is not None and any(b['operation'] not in allowed_operations for b in plan):
+                    raise QueueChanged('operation no longer allowed')
                 value = run_plan(plan, events=events, source="queue", budget=self.budget, admission_guard=admission_guard)
                 canonical(value)
-            except (PlanBudgetError,AdmissionPaused):
+            except (PlanBudgetError,AdmissionPaused,QueueChanged):
                 raise  # rollback; preserve queued task for a later budget or cancellation
             except (ValueError,TypeError,ArithmeticError,RecursionError):
                 return self._finish(db,i,'failed')
+            if final_guard is not None:final_guard()
             store.save_in_transaction(db,'plan',value)
             errors = sum(r['status']!='ok' for r in value['report']['results'])
             return self._finish(db,i,'partial' if errors else 'completed',errors,value['sha256'])
