@@ -1,0 +1,11 @@
+.gradle/
+local.properties
+**/build/
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+app/src/main/assets/studio/
+app/src/main/jniLibs/
+app/src/main/res/drawable-nodpi/

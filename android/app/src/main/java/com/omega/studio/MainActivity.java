@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.graphics.Color;
 import android.net.Uri;
 import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
 import android.view.ViewGroup;
 import android.webkit.*;
 import android.widget.*;
@@ -42,7 +44,23 @@ public class MainActivity extends Activity {
         status.setText("Initialisation du moteur scientifique…");
         splash.addView(status);
         setContentView(splash);
+        respectInsets(splash);
         executor.execute(this::startEngine);
+    }
+
+    private void respectInsets(View view) {
+        view.setOnApplyWindowInsetsListener((v,insets)-> {
+            if (android.os.Build.VERSION.SDK_INT>=30) {
+                android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                android.graphics.Insets keyboard=insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(safe.left,safe.top,safe.right,Math.max(safe.bottom,keyboard.bottom));
+            } else {
+                v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
+        view.requestApplyInsets();
     }
 
     private void copyStudio(File directory) throws IOException {
@@ -112,7 +130,11 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient());
-        setContentView(web,new ViewGroup.LayoutParams(-1,-1));
+        FrameLayout frame=new FrameLayout(this);
+        frame.setBackgroundColor(Color.rgb(3,9,21));
+        frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(frame);
+        respectInsets(frame);
         web.loadUrl(origin+"/");
     }
 

@@ -2,18 +2,41 @@ plugins {
     id 'com.android.application'
     id 'com.chaquo.python'
 }
+// Release credentials are supplied only on a trusted signing machine.
+def signingNames = ['OMEGA_KEYSTORE','OMEGA_STORE_PASSWORD','OMEGA_KEY_ALIAS','OMEGA_KEY_PASSWORD']
+def signingValues = signingNames.collect { System.getenv(it) }
+def canSign = signingValues.every { it != null && !it.isEmpty() }
+if (signingValues.any { it != null && !it.isEmpty() } && !canSign) {
+    throw new GradleException('Incomplete OMEGA release signing configuration')
+}
 android {
     namespace 'com.omega.studio'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'com.omega.studio'
         minSdk 26
-        targetSdk 34
-        versionCode 10001
-        versionName '1.0.0-rc.1'
+        targetSdk 36
+        versionCode 10002
+        versionName '1.0.0-rc.2'
         ndk { abiFilters 'arm64-v8a' }
     }
-    buildTypes { release { minifyEnabled false } }
+    signingConfigs {
+        if (canSign) {
+            production {
+                storeFile file(signingValues[0])
+                storePassword signingValues[1]
+                keyAlias signingValues[2]
+                keyPassword signingValues[3]
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            debuggable false
+            if (canSign) signingConfig signingConfigs.production
+        }
+    }
     packaging {
         jniLibs {
             useLegacyPackaging true
