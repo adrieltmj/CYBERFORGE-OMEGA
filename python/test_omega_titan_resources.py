@@ -34,7 +34,7 @@ class ResourceTests(unittest.TestCase):
         s=state();s['thermal']=dict(projected_20s_c=77,trend_c_per_min=2)
         self.assertEqual(policy(SPEC,s)['reason'],'rising_temperature')
     def test_credit_and_unsupported_head(self):
-        self.q.enqueue(PLAN)
+        self.q.enqueue(PLAN+[dict(PLAN[0],id='b')])
         p=self.prep(dict(SPEC,max_credits=1))
         self.assertFalse(p['admissible'])
         self.q.cancel(1);self.q.enqueue([dict(id='a',operation='matrix_product',parameters=dict(left=[[1]],right=[[1]]))])
