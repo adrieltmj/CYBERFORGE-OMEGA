@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     private LinearLayout splash;
     private TextView status;
     private String origin;
+    private String diagnosticReport;
     private volatile boolean closing;
     private static final String[] PAGES = {"index.html","workbench.html","atelier.html","earth.b64"};
 
@@ -84,6 +85,7 @@ public class MainActivity extends Activity {
                     getApplicationInfo().nativeLibraryDir);
             String url = result.asList().get(0).toString();
             String token = result.asList().get(1).toString();
+            diagnosticReport = result.asList().get(2).toString();
             runOnUiThread(() -> {
                 if (closing || isFinishing()) return;
                 origin=url;
@@ -136,6 +138,16 @@ public class MainActivity extends Activity {
         setContentView(frame);
         respectInsets(frame);
         web.loadUrl(origin+"/");
+        try {
+            org.json.JSONObject report=new org.json.JSONObject(diagnosticReport);
+            if ("degraded".equals(report.optString("state"))) {
+                new android.app.AlertDialog.Builder(this).setTitle("OMEGA — mode dégradé")
+                    .setMessage("Le moteur Python est disponible. Le noyau Rust n'a pas passé son contrôle local. Les opérations natives peuvent échouer.")
+                    .setPositiveButton("Continuer",null).show();
+            }
+        } catch (org.json.JSONException e) {
+            android.util.Log.w("OMEGA","Diagnostic report unavailable");
+        }
     }
 
     @Override public void onBackPressed() {

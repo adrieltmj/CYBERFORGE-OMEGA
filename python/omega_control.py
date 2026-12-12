@@ -217,7 +217,11 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(data)
 
     def allowed(self, post=False):
-        return allowed_headers(self.headers,self.server.server_port,post)
+        if not allowed_headers(self.headers,self.server.server_port,post):return False
+        token=getattr(self.server,'android_token',None)
+        if token is None:return True
+        from omega_android_diagnostics import session_matches
+        return session_matches(self.headers,token)
 
     def do_GET(self):
         if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
@@ -238,11 +242,15 @@ class Handler(BaseHTTPRequestHandler):
     def _get_serial(self):
         if not self.allowed(): return self.respond(403,{'error':'Origine refusée'})
         try:
+            studio=getattr(self.server,'android_studio',STUDIO)
+            if self.path=='/api/android/diagnostics':
+                report=getattr(self.server,'android_diagnostics',None)
+                return self.respond(200,report) if report is not None else self.respond(404,{'error':'Android diagnostic unavailable'})
             pages={'/':'index.html','/workbench':'workbench.html','/atelier':'atelier.html'}
             if self.path in pages:
-                return self.respond(200,(STUDIO/pages[self.path]).read_bytes(),True)
+                return self.respond(200,(studio/pages[self.path]).read_bytes(),True)
             if self.path=='/api/earth-texture':
-                with (STUDIO/'earth.b64').open('rb') as texture:
+                with (studio/'earth.b64').open('rb') as texture:
                     raw=texture.read(24001)
                 if not 0<len(raw)<=24000: raise ValueError('texture budget exceeded')
                 data=raw.decode('ascii')
@@ -266,7 +274,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/events': return self.respond(200,self.server.events.snapshot())
             if self.path=='/api/catalog': return self.respond(200,catalog())
             if self.path=='/api/integration': return self.respond(200,integration_contract(self.server.autotune.snapshot(),self.server.plan_budget))
-            if self.path=='/api/diagnostics': return self.respond(200,diagnostics(self.server.store,STUDIO,self.server.autotune.snapshot()))
+            if self.path=='/api/diagnostics': return self.respond(200,diagnostics(self.server.store,studio,self.server.autotune.snapshot()))
             if self.path=='/api/creation/skills': return self.respond(200,skills_catalog())
             if self.path=='/api/logos/capabilities': return self.respond(200,logos_capabilities())
             if self.path=='/api/logos/team/configuration': return self.respond(200,team_configuration())
