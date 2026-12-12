@@ -26,6 +26,7 @@ from omega_neural_checkpoint import audit_checkpoints
 from omega_neural_continual import audit_continual
 from omega_titan_scalable import audit_scalable
 from omega_titan_adaptive import audit_adaptive
+from omega_athena_learning import audit_learning
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -128,6 +129,7 @@ def verify_database(path):
         audit_continual(db)
         audit_scalable(db)
         audit_adaptive(db)
+        audit_learning(db)
         return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models)}
 
 
