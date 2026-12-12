@@ -24,7 +24,7 @@ fn matrix(rows: &Bound<'_, PyList>) -> PyResult<Matrix> {
     let mut width = None;
     let mut data = Vec::new();
     for row in rows.iter() {
-        let row = row.downcast::<PyList>()?;
+        let row = row.cast::<PyList>()?;
         let values = samples(row, MAX_DIMENSION)?;
         if values.is_empty() || width.is_some_and(|w| w != values.len()) {
             return Err(PyValueError::new_err("empty or ragged matrix"));
@@ -74,7 +74,7 @@ fn fft_real(values: &Bound<'_, PyList>) -> PyResult<Vec<(f64, f64)>> {
         .into_iter().map(|z| (z.re, z.im)).collect())
 }
 
-#[pymodule]
+#[pymodule(gil_used = true)]
 fn omega_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_function(wrap_pyfunction!(summarize, m)?)?;

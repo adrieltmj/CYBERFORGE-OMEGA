@@ -7,7 +7,7 @@ from audit_supply_chain import ROOT,inventory,advisories,FOCUSED
 class SupplyTests(unittest.TestCase):
     def test_inventory(self):
         r=inventory()
-        self.assertIn({'ecosystem':'crates.io','name':'pyo3','version':'0.23.5'},r['packages'])
+        self.assertIn({'ecosystem':'crates.io','name':'pyo3','version':'0.29.3'},r['packages'])
         self.assertTrue(any(x['ecosystem']=='Maven' for x in r['packages']))
         self.assertFalse(r['transitive_dependencies_verified'])
         self.assertTrue(r['unresolved_requirements'])
