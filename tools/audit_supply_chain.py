@@ -51,6 +51,8 @@ def inventory(root=ROOT):
     focused=[x for x in actions if x['workflow']==FOCUSED]
     if not focused or any(not x['immutable'] for x in focused):
         raise ValueError('focused workflow actions must be pinned to full commit SHA')
+    if any(not x['immutable'] for x in actions):
+        raise ValueError('all workflow actions must be pinned to full commit SHA')
     s=(root/FOCUSED).read_text()
     if not re.search(r'^permissions:\n  contents: read\s*$',s,re.M) or 'persist-credentials: false' not in s:
         raise ValueError('focused workflow token policy missing')

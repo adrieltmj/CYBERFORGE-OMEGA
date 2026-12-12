@@ -32,6 +32,7 @@ jobs:
       - run: python -m unittest discover -s tools -p test_audit_supply_chain.py -v
       - run: python tools/audit_supply_chain.py
       - run: python -m unittest discover -s python -p test_omega_aegis_faults.py -v
+      - run: python -m unittest discover -s tools -p test_omega_distribution_gate.py -v
   public-advisories:
     runs-on: ubuntu-latest
     timeout-minutes: 5
