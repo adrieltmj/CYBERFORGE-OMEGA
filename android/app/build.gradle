@@ -3,11 +3,14 @@ plugins {
     id 'com.chaquo.python'
 }
 // Release credentials are supplied only on a trusted signing machine.
-def signingNames = ['OMEGA_KEYSTORE','OMEGA_STORE_PASSWORD','OMEGA_KEY_ALIAS','OMEGA_KEY_PASSWORD']
+def signingNames = ['OMEGA_KEYSTORE','OMEGA_STORE_PASSWORD','OMEGA_KEY_ALIAS','OMEGA_KEY_PASSWORD','OMEGA_SIGNER_SHA256']
 def signingValues = signingNames.collect { System.getenv(it) }
 def canSign = signingValues.every { it != null && !it.isEmpty() }
-if (signingValues.any { it != null && !it.isEmpty() } && !canSign) {
+if ((System.getenv('OMEGA_RELEASE_REQUIRED') == '1' || signingValues.any { it != null && !it.isEmpty() }) && !canSign) {
     throw new GradleException('Incomplete OMEGA release signing configuration')
+}
+if (canSign && !(signingValues[4] ==~ /[a-fA-F0-9]{64}/)) {
+    throw new GradleException('Invalid expected release certificate fingerprint')
 }
 android {
     namespace 'com.omega.studio'
@@ -48,5 +51,15 @@ chaquopy {
     defaultConfig {
         version '3.12'
         buildPython 'python3.12'
+    }
+}
+
+if (canSign) {
+    def verifySigning = tasks.register('verifyOmegaSigning', Exec) {
+        workingDir rootProject.projectDir
+        commandLine 'python3.12', 'verify_release_signing.py', 'preflight'
+    }
+    tasks.configureEach {
+        if (name == 'preReleaseBuild') dependsOn verifySigning
     }
 }

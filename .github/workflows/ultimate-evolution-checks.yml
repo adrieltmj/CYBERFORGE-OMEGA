@@ -17,3 +17,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s python -p test_omega_android_diagnostics.py -v
+      - run: python -m unittest discover -s android -p test_verify_release_signing.py -v
