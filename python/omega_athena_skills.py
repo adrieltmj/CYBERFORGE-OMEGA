@@ -5,6 +5,7 @@ from omega_operations import bind_parameters
 from omega_athena_acquisition import _guard
 from omega_titan_infinity import plan_compute,run as cpu_run
 from omega_version import PRODUCT_VERSION
+from omega_athena_improvement import active_reference
 
 POLICY='athena_skill_adaptation_v1'
 EVALUATED=frozenset({'describe','dot','polynomial','matrix_product','linear_system','rational_definite_integral'})
@@ -35,6 +36,8 @@ def preview(server,spec):
         warnings.setdefault(w['operation_id'],set()).update(w['lesson_ids'])
     profile=t.snapshot().get('profile','unknown')
     skills=[];reasons=[]
+    reference=active_reference(server.store)
+    if reference and reference['evaluation']!=q['evaluation']:reasons.append('evaluation_not_active_reference')
     if ev['product_version']!=PRODUCT_VERSION:reasons.append('evaluation_product_version_changed')
     for b in normalized:
         op=b['operation'];p=b['parameters'];key=b['id']
@@ -60,7 +63,7 @@ def preview(server,spec):
     _guard(t)
     body=dict(policy=POLICY,request_sha256=_hash(q),evaluation=q['evaluation'],
               evaluation_suite_sha256=ev['suite_sha256'],evaluation_version=ev['product_version'],
-              current_version=PRODUCT_VERSION,profile=profile,skills=skills,
+              current_version=PRODUCT_VERSION,profile=profile,skills=skills,active_reference=reference,
               reasons=sorted(set(reasons)),cpu_request_sha256=_hash(request) if request else None,
               cpu_binding=cpu['execution_sha256'] if cpu else None,
               route=cpu['route'] if cpu else None,workers=cpu['workers'] if cpu else None,

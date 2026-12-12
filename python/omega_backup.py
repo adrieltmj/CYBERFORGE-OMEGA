@@ -32,6 +32,7 @@ from omega_athena_sources import audit_sources
 from omega_athena_memory import audit_memory
 from omega_athena_errors import audit_errors
 from omega_athena_evaluation import audit_evaluations
+from omega_athena_improvement import audit_improvement
 
 MAX_BYTES = 64 * 1024 * 1024
 
@@ -140,6 +141,7 @@ def verify_database(path):
         audit_memory(db)
         audit_errors(db)
         audit_evaluations(db)
+        audit_improvement(db)
         return {'reports':counts,'queued_tasks':pending,'finished_tasks':len(tasks)-pending,'models':len(models)}
 
 
