@@ -95,6 +95,8 @@ public class MainActivity extends Activity {
             File pages = new File(getFilesDir(),"studio");
             copyStudio(pages);
             if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
+            Python.getInstance().getModule("omega_aegis_private_backup")
+                .callAttr("cleanup",getCacheDir().getAbsolutePath());
             PyObject engine = Python.getInstance().getModule("omega_android_bootstrap");
             PyObject result = engine.callAttr("start",pages.getAbsolutePath(),getFilesDir().getAbsolutePath(),
                     getApplicationInfo().nativeLibraryDir);
@@ -191,7 +193,14 @@ public class MainActivity extends Activity {
         Button update=new Button(this);
         update.setText("Vérifier une mise à jour");
         update.setOnClickListener(v->requestUpdateCheck());
-        layout.addView(update,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout tools=new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.addView(update,new LinearLayout.LayoutParams(0,-2,1));
+        Button backup=new Button(this);
+        backup.setText("Sauvegarde privée");
+        backup.setOnClickListener(v->backupMenu());
+        tools.addView(backup,new LinearLayout.LayoutParams(0,-2,1));
+        layout.addView(tools,new LinearLayout.LayoutParams(-1,-2));
         layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         frame.addView(layout,new FrameLayout.LayoutParams(-1,-1));
         setContentView(frame);
@@ -215,6 +224,30 @@ public class MainActivity extends Activity {
         } catch (org.json.JSONException e) {
             android.util.Log.w("OMEGA","Diagnostic report unavailable");
         }
+    }
+
+    private void backupMenu() {
+        new android.app.AlertDialog.Builder(this).setTitle("Sauvegarde chiffrée")
+            .setMessage("Sauvegarde locale liée à cet appareil et à cette installation. La création remplace la sauvegarde précédente après vérification. Les données actives ne sont pas modifiées. Limite : 16 Mio.")
+            .setNegativeButton("Annuler",null)
+            .setNeutralButton("Vérifier",(d,w)->runBackup(false))
+            .setPositiveButton("Créer / remplacer",(d,w)->runBackup(true)).show();
+    }
+
+    private void runBackup(boolean create) {
+        executor.execute(()->{
+            String message;
+            try {
+                if(create)PrivateBackup.create(getApplicationContext());
+                else PrivateBackup.verify(getApplicationContext());
+                message=create?"Sauvegarde chiffrée créée et contrôlée.":"Authentification et intégrité de la sauvegarde vérifiées.";
+            } catch(Exception e) {
+                message="Sauvegarde non validée. Vérifiez l'espace, la taille de la base et la disponibilité de la clé.";
+            }
+            String outcome=message;
+            runOnUiThread(()->{if(!closing&&!isFinishing())new android.app.AlertDialog.Builder(this)
+                .setTitle("Sauvegarde privée").setMessage(outcome).setPositiveButton("Fermer",null).show();});
+        });
     }
 
     private void requestUpdateCheck() {
