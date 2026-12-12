@@ -56,6 +56,10 @@ def _start(studio_dir,data_dir,native_dir,interrupted):
                 return s
             server.autotune.snapshot=mobile_snapshot
             report=core_checks(database,studio,binary)
+            from omega_aegis_recovery import inventory
+            recovery=inventory(server.tasks)
+            report['recovery']={'storage':recovery['storage'],'pending_count':len(recovery['pending']),
+                                'automatic_execution':False}
             thread=threading.Thread(target=server.serve_forever,daemon=True,name='omega-android-http')
             thread.start()
             report['checks']['local_session']=check_session(server.server_port,token)

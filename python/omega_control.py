@@ -278,6 +278,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/creation/skills': return self.respond(200,skills_catalog())
             if self.path=='/api/logos/capabilities': return self.respond(200,logos_capabilities())
             if self.path=='/api/logos/team/configuration': return self.respond(200,team_configuration())
+            if self.path=='/api/recovery':
+                from omega_aegis_recovery import inventory
+                return self.respond(200,inventory(self.server.tasks))
             if self.path=='/api/jobs': return self.respond(200,self.server.tasks.snapshot())
             if self.path=='/api/benchmarks': return self.respond(200,self.server.store.history('benchmark'))
             if self.path in ('/api/history','/api/plans'):
@@ -1000,6 +1003,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/jobs/batch':
                 if not isinstance(p,dict) or set(p)!={'max_tasks','max_seconds'}: raise ValueError('invalid batch request')
                 return self.respond(200,self.server.tasks.run_batch(self.server.store,self.server.autotune,events=self.server.events,**p))
+            if self.path=='/api/recovery/resume':
+                from omega_aegis_recovery import resume
+                if not isinstance(p,dict) or set(p)!={'task_id','plan_sha256','confirm'}:raise ValueError('invalid recovery request')
+                return self.respond(200,resume(self.server.tasks,self.server.autotune,events=self.server.events,**p))
             if self.path=='/api/jobs/run':
                 if p!={}: raise ValueError('invalid request')
                 return self.respond(200,self.server.tasks.run_next(self.server.store, events=self.server.events))

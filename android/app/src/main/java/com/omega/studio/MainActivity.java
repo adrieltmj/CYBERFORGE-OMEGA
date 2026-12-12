@@ -199,6 +199,10 @@ public class MainActivity extends Activity {
         web.loadUrl(origin+"/");
         try {
             org.json.JSONObject report=new org.json.JSONObject(diagnosticReport);
+            org.json.JSONObject recovery=report.optJSONObject("recovery");
+            if(recovery!=null && recovery.optInt("pending_count")>0) {
+                Toast.makeText(this,recovery.optInt("pending_count")+" travail(aux) conservé(s). Reprise dans la file de tâches.",Toast.LENGTH_LONG).show();
+            }
             org.json.JSONObject incidents=report.optJSONObject("incidents");
             if(incidents!=null && incidents.optBoolean("previous_startup_interrupted")) {
                 Toast.makeText(this,"Démarrage précédent interrompu : contrôles relancés.",Toast.LENGTH_LONG).show();
