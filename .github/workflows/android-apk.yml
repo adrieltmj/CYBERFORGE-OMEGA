@@ -54,7 +54,13 @@ jobs:
           echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$bin/aarch64-linux-android26-clang" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android
       - name: Compile Rust ARM64
-        run: cargo build --locked --offline --workspace --release --target aarch64-linux-android
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f Cargo.lock ]]; then cargo generate-lockfile --offline; fi
+          test -s Cargo.lock
+          cargo build --locked --offline --workspace --release --target aarch64-linux-android
+          test -s target/aarch64-linux-android/release/cyberforge-omega
       - name: Stage runtime and actual generated logo
         run: python android/stage.py
       - name: Build signed installation candidate

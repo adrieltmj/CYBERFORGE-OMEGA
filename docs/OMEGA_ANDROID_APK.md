@@ -5,3 +5,7 @@ Android ARM64 APK project based on the successfully validated portable candidate
 ## SDK setup fix
 
 Run 48941763444 stopped before Rust or Gradle compilation with exit 127: sdkmanager not found. The next workflow explicitly provisions the Android command-line tools, resolves sdkmanager from PATH or the SDK directory, installs and checks API 35 and build tools, and falls back to the installed SDK NDK directories. All original APK assembly, signature and package checks remain required. No APK availability is asserted until a successful artifact upload.
+
+## Rust lockfile correction
+
+Run 48942127337 passed Android SDK and NDK setup but stopped at Cargo exit 101 because Cargo.lock was absent. Match the validated Android portable workflow: generate Cargo.lock offline only if absent, verify it is nonempty, then retain the locked offline release build. Verify the native executable exists before staging. No runtime features removed or build checks bypassed. APK assembly and signature remain pending.
