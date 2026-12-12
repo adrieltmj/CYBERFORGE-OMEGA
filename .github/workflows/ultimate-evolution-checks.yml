@@ -23,3 +23,5 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_aegis_recovery.py -v
       - run: python -m unittest discover -s python -p test_omega_persistent_tasks.py -v
       - run: python -m unittest discover -s python -p test_omega_aegis_private_backup.py -v
+      - run: python android/audit_access_policy.py
+      - run: python -m unittest discover -s android -p test_audit_access_policy.py -v

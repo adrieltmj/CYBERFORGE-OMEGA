@@ -147,7 +147,11 @@ public class MainActivity extends Activity {
     private void showStudio() {
         web=new WebView(this);
         web.setBackgroundColor(Color.rgb(3,9,21));
+        WebView.setWebContentsDebuggingEnabled(false);
         WebSettings settings=web.getSettings();
+        settings.setGeolocationEnabled(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setSafeBrowsingEnabled(true);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
@@ -185,7 +189,7 @@ public class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
             }
         });
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(AccessPolicy.restrictedChrome());
         FrameLayout frame=new FrameLayout(this);
         frame.setBackgroundColor(Color.rgb(3,9,21));
         LinearLayout layout=new LinearLayout(this);
@@ -200,6 +204,11 @@ public class MainActivity extends Activity {
         backup.setText("Sauvegarde privée");
         backup.setOnClickListener(v->backupMenu());
         tools.addView(backup,new LinearLayout.LayoutParams(0,-2,1));
+        Button privacy=new Button(this);
+        privacy.setText("Accès");
+        privacy.setContentDescription("Consulter les permissions et la confidentialité");
+        privacy.setOnClickListener(v->showAccessPolicy());
+        tools.addView(privacy,new LinearLayout.LayoutParams(-2,-2));
         layout.addView(tools,new LinearLayout.LayoutParams(-1,-2));
         layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         frame.addView(layout,new FrameLayout.LayoutParams(-1,-1));
@@ -224,6 +233,16 @@ public class MainActivity extends Activity {
         } catch (org.json.JSONException e) {
             android.util.Log.w("OMEGA","Diagnostic report unavailable");
         }
+    }
+
+    private void showAccessPolicy() {
+        String report;
+        try { report=AccessPolicy.report(this); }
+        catch(android.content.pm.PackageManager.NameNotFoundException e) {
+            report="Impossible de lire les permissions installées.";
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("Permissions et confidentialité")
+            .setMessage(report).setPositiveButton("Fermer",null).show();
     }
 
     private void backupMenu() {
