@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, Mock
+from omega_cpu_policy import AdmissionPaused
 from omega_control import ReportStore
 from omega_persistent_tasks import PersistentTasks
 
@@ -58,6 +59,27 @@ class PersistentTaskTests(unittest.TestCase):
         r=self.q.run_next(self.store)
         self.assertEqual((r['state'],r['errors']),('partial',1))
 
+    def test_batch_pressure_preserves_task_and_report(self):
+        self.q.enqueue(PLAN)
+        tuner=Mock()
+        healthy={'limits':{'workers':1}}
+        pressured={'limits':{'workers':1},'reasons':['critical_memory']}
+        tuner.snapshot.side_effect=[healthy,healthy,pressured]
+        result=self.q.run_batch(self.store,tuner)
+        self.assertEqual(result['reason'],'resource_pressure')
+        self.assertEqual(result['processed'],0)
+        self.assertEqual(len(self.q.snapshot()['pending']),1)
+        self.assertEqual(self.store.history('plan'),[])
+    def test_batch_binds_original_digest(self):
+        task=self.q.enqueue(PLAN)
+        tuner=Mock()
+        tuner.snapshot.return_value={'limits':{'workers':1}}
+        before=self.q.preview()['tasks'][0]['plan_sha256']
+        with patch.object(self.q,'run_next',side_effect=AdmissionPaused('resource_pressure')) as run:
+            self.q.run_batch(self.store,tuner)
+        self.assertEqual(run.call_args.kwargs['expected_id'],task['id'])
+        self.assertEqual(run.call_args.kwargs['expected_digest'],before)
+        self.assertTrue(callable(run.call_args.kwargs['final_guard']))
     def test_empty(self):
         with self.assertRaises(ValueError): self.q.run_next(self.store)
         with self.assertRaises(ValueError): self.q.cancel(1)

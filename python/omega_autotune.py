@@ -233,14 +233,20 @@ class AutoTuner:
         def guard(required_workers=1):
             if protected:
                 check_admission(self.snapshot(),required_workers)
+        def guard_batch(credits):
+            current=self.snapshot()
+            check_admission(current)
+            if credits>current['limits']['batch_credit_limit']:
+                raise AdmissionPaused('adaptive batch credit limit reduced')
         started=self.clock()
         record('running',0.)
         # Never retry a paused or failed scientific experiment automatically.
         try:
             if parallel:
-                result=run_parallel_plan(plan,workers,budget=budget,events=events,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit,admission_guard=guard)
+                result=run_parallel_plan(plan,workers,budget=budget,events=events,worker_cap=ELASTIC_WORKERS,batch_credit_limit=batch_limit,admission_guard=guard,batch_guard=guard_batch)
             else:
                 result=run_plan(plan,budget=budget,events=events,admission_guard=guard if protected else None)
+                if protected:guard()
         except AdmissionPaused:
             record('paused',self.clock()-started)
             raise

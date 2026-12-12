@@ -35,6 +35,16 @@ def _worker_count(requested):
 def _schedule(plan,workers,batch_credit_limit=MAX_BATCH_CREDITS):
     graph=analyze_plan(plan)
     items={b['id']:b for b in plan}
+    # Longest remaining dependency path, weighted by fixed admission credits.
+    # These are deterministic priorities, not predictions of execution time.
+    downstream={key:[] for key in items}
+    for node in graph['nodes']:
+        for dep in node['depends_on']:
+            downstream[dep].append(node['id'])
+    priority={}
+    for key in reversed(list(items)):
+        priority[key]=CREDITS[items[key]['operation']]+max((priority[d] for d in downstream[key]),default=0)
+
     batches=[]
     for stage in graph['stages']:
         group=[];credits=0
@@ -43,7 +53,18 @@ def _schedule(plan,workers,batch_credit_limit=MAX_BATCH_CREDITS):
             if group:
                 batches.append(dict(ids=group,mode='process' if len(group)>1 else 'serial',credits=credits))
                 group=[];credits=0
+        # Reorder only contiguous reviewed CPU work within each dependency stage.
+        # Native/GPU/observer operations remain fixed serial barriers.
+        ordered=[];segment=[]
         for key in stage:
+            if items[key]['operation'] in PARALLEL_SAFE:
+                segment.append(key)
+            else:
+                ordered.extend(sorted(segment,key=lambda k:-priority[k]))
+                segment=[]
+                ordered.append(key)
+        ordered.extend(sorted(segment,key=lambda k:-priority[k]))
+        for key in ordered:
             op=items[key]['operation'];cost=CREDITS[op]
             if op not in PARALLEL_SAFE:
                 flush();batches.append(dict(ids=[key],mode='serial',credits=cost));continue
@@ -62,7 +83,7 @@ def preview_schedule(plan,workers=4,budget=MAX_CREDITS,*,worker_cap=MAX_WORKERS,
     enforce_budget(plan,budget)
     effective=_worker_count(workers)
     batches=_schedule(plan,effective,batch_credit_limit)
-    return dict(schema=1,policy='bounded_process_batches_v1',workers_requested=workers,
+    return dict(schema=1,policy='bounded_process_batches_v2',workers_requested=workers,
                 worker_limit=effective,batch_credit_limit=batch_credit_limit,
                 credits=sum(CREDITS[b['operation']] for b in plan),batches=batches,
                 parallel_batches=sum(b['mode']=='process' for b in batches))
@@ -79,7 +100,7 @@ def _execute(operation,params):
         return dict(status='error',error='invalid parameters or numeric budget')
 
 
-def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap=MAX_WORKERS,batch_credit_limit=MAX_BATCH_CREDITS,admission_guard=None,expected_schedule=None):
+def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap=MAX_WORKERS,batch_credit_limit=MAX_BATCH_CREDITS,admission_guard=None,expected_schedule=None,batch_guard=None):
     """Explicit parallel execution, preserving the original report schema and order.
 
     The scheduler emits operation-level events in the parent. No worker can
@@ -91,12 +112,16 @@ def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap
         raise ValueError('approved parallel schedule changed')
     indexed={b['id']:(i,b) for i,b in enumerate(plan,1)}
     prior={};records={};pool=None
+    pool_width=max((len(b['ids']) for b in schedule['batches'] if b['mode']=='process'),default=0)
     context=events.plan('direct',len(plan)) if events is not None else nullcontext(None)
     try:
         with context as run, ExitStack() as stack:
             for batch in schedule['batches']:
+                reserved_workers=pool_width if pool is not None or batch['mode']=='process' else 1
                 if admission_guard is not None:
-                    admission_guard(schedule['worker_limit'] if batch['mode']=='process' else 1)
+                    admission_guard(reserved_workers)
+                if batch_guard is not None:
+                    batch_guard(batch['credits'])
                 pending=[]
                 for key in batch['ids']:
                     index,item=indexed[key];op=item['operation'];module=OPERATIONS[op][0]
@@ -125,15 +150,21 @@ def run_parallel_plan(plan,workers=4,*,budget=MAX_CREDITS,events=None,worker_cap
                     if pool is None:
                         import multiprocessing
                         from concurrent.futures import ProcessPoolExecutor
-                        pool=stack.enter_context(ProcessPoolExecutor(max_workers=schedule['worker_limit'],mp_context=multiprocessing.get_context('spawn')))
+                        pool=stack.enter_context(ProcessPoolExecutor(max_workers=pool_width,mp_context=multiprocessing.get_context('spawn')))
                     futures=[pool.submit(_execute,op,params) for _,_,_,op,params in pending]
                     computed=[f.result() for f in futures]
                 else:
                     computed=[_execute(op,params) for _,_,_,op,params in pending]
+                if admission_guard is not None:
+                    admission_guard(pool_width if pool is not None else 1)
+                if batch_guard is not None:
+                    batch_guard(batch['credits'])
                 for (key,index,module,op,_),record in zip(pending,computed):
                     if record['status']=='ok': prior[key]=record['result']
                     records[key]=dict(id=key,module=module,**record)
                     if events is not None: events.operation(run,index,module,op,record['status'])
+            if admission_guard is not None:
+                admission_guard(pool_width if pool is not None else 1)
             results=[records[b['id']] for b in plan]
             report=dict(version=VERSION,plan=plan,results=results)
             envelope=dict(report=report,sha256=hashlib.sha256(canonical(report).encode()).hexdigest())

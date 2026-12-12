@@ -42,6 +42,7 @@ jobs:
       - run: python -m unittest discover -s python -p test_omega_titan_acceleration.py -v
       - run: python -m unittest discover -s python -p test_omega_hypercore_threads.py -v
       - run: python -m unittest discover -s python -p test_omega_extreme_memory.py -v
+      - run: python -m unittest discover -s python -p test_omega_scheduler.py -v
   public-advisories:
     runs-on: ubuntu-latest
     timeout-minutes: 5

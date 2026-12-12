@@ -6,6 +6,7 @@ from omega_scheduler import preview_schedule,run_parallel_plan,PARALLEL_SAFE
 from omega_workbench import run_plan,verify_report
 from omega_operations import OPERATIONS
 from omega_resources import PlanBudgetError
+from omega_cpu_policy import AdmissionPaused
 from test_omega_release import running
 
 PLAN=[
@@ -40,6 +41,29 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual([len(b['ids']) for b in batches],[3,1])
         self.assertTrue(all(b['credits']<=24 for b in batches))
 
+    def test_critical_path_priority_and_stable_ties(self):
+        p=[dict(id='short',operation='dot',parameters=dict(left=[1],right=[2])),
+           dict(id='root',operation='describe',parameters=dict(values=[1,3])),
+           dict(id='child',operation='polynomial',parameters=dict(coefficients=[0,1],x={'$ref':'root','field':'mean'}))]
+        with patch('omega_scheduler._worker_count',return_value=1):
+            r=preview_schedule(p,1)
+            self.assertEqual([b['ids'] for b in r['batches']],[['root'],['short'],['child']])
+            self.assertEqual(run_parallel_plan(p,1),run_plan(p))
+    def test_pressure_after_last_batch(self):
+        calls=[]
+        def guard(workers):
+            calls.append(workers)
+            if len(calls)==2:raise AdmissionPaused('pressure')
+        with self.assertRaises(AdmissionPaused):
+            run_parallel_plan(PLAN[:1],1,admission_guard=guard)
+    def test_dynamic_credit_guard(self):
+        def guard(credits):
+            self.assertEqual(credits,1)
+            raise AdmissionPaused('credit limit')
+        with patch('omega_scheduler._execute') as execute:
+            with self.assertRaises(AdmissionPaused):
+                run_parallel_plan(PLAN[:1],1,batch_guard=guard)
+            execute.assert_not_called()
     def test_order_and_report_equivalence(self):
         expected=run_plan(PLAN)
         self.assertEqual(run_parallel_plan(PLAN,1),expected)

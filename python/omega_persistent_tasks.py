@@ -113,7 +113,9 @@ class PersistentTasks:
         for task in initial[:max_tasks]:
             try:
                 guard()
-                result=self.run_next(store,events=events,admission_guard=guard,expected_id=task['id'])
+                result=self.run_next(store,events=events,admission_guard=guard,
+                                     expected_id=task['id'],expected_digest=task['plan_sha256'],
+                                     final_guard=guard)
             except AdmissionPaused as exc:
                 reason=str(exc);break
             except PlanBudgetError:
