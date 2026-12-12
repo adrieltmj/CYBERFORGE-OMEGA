@@ -45,7 +45,7 @@ fn run() -> Result<(), String> {
             println!("{{\"real\":{:?},\"imag\":{:?}}}",re,im);
             Ok(())
         }
-        Some("matmul-stdin") => {
+        Some(command @ ("matmul-stdin" | "matmul-threaded-stdin")) => {
             // A bounded pipe avoids OS command-line length limits, including Windows.
             use std::io::Read;
             use cyberforge_omega::parallel;
@@ -67,8 +67,12 @@ fn run() -> Result<(), String> {
             let (left,right)=data.split_at(r*k);
             let a=Matrix::new(r,k,left.to_vec()).map_err(|e| e.to_string())?;
             let b=Matrix::new(k,c,right.to_vec()).map_err(|e| e.to_string())?;
-            let result=parallel::multiply(&a,&b,requested).map_err(|e| e.to_string())?;
-            println!("{{\"rows\":{},\"cols\":{},\"values\":{:?}}}",r,c,result.values());
+            let (result,used)=parallel::multiply_with_workers(&a,&b,requested).map_err(|e| e.to_string())?;
+            if command=="matmul-threaded-stdin" {
+                println!("{{\"rows\":{},\"cols\":{},\"workers_used\":{},\"values\":{:?}}}",r,c,used,result.values());
+            } else {
+                println!("{{\"rows\":{},\"cols\":{},\"values\":{:?}}}",r,c,result.values());
+            }
             Ok(())
         }
         Some("matmul") => {

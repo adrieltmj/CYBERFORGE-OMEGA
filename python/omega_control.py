@@ -404,6 +404,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(p,dict) or set(p)!=route[0]: raise ValueError('invalid project request')
                 try: return self.respond(200,route[1](**p))
                 except ValueError as exc: return self.respond(400,{'error':str(exc)})
+            if self.path=='/api/hypercore/threads/preview':
+                from omega_hypercore_threads import preview
+                if not isinstance(p,dict) or set(p)!={'spec'}:raise ValueError('invalid native thread preview')
+                return self.respond(200,preview(p['spec'],self.server.autotune.snapshot()))
+            if self.path=='/api/hypercore/threads/run':
+                from omega_hypercore_threads import run
+                if not isinstance(p,dict) or set(p)!={'spec','execution_sha256','confirm'}:raise ValueError('invalid native thread request')
+                return self.respond(200,run(self.server.autotune,**p))
             if self.path=='/api/hypercore/gpu/inspect':
                 from omega_hypercore_gpu import inspect
                 if not isinstance(p,dict) or set(p)!={'device','memory_mib'}:raise ValueError('invalid GPU inspection request')
