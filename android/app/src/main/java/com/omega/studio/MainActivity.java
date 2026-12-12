@@ -24,6 +24,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private LinearLayout splash;
     private TextView status;
+    private Button retryStartup;
+    private boolean rendererRetryUsed;
     private String origin;
     private String diagnosticReport;
     private String expectedUpdateDigest;
@@ -48,6 +50,15 @@ public class MainActivity extends Activity {
         status.setGravity(Gravity.CENTER); status.setPadding(24,24,24,24);
         status.setText("Initialisation du moteur scientifique…");
         splash.addView(status);
+        retryStartup=new Button(this);
+        retryStartup.setText("Réessayer le démarrage");
+        retryStartup.setVisibility(View.GONE);
+        retryStartup.setOnClickListener(v->{
+            retryStartup.setVisibility(View.GONE);
+            status.setText("Nouvelle vérification du moteur…");
+            executor.execute(this::startEngine);
+        });
+        splash.addView(retryStartup);
         setContentView(splash);
         respectInsets(splash);
         executor.execute(this::startEngine);
@@ -97,14 +108,32 @@ public class MainActivity extends Activity {
                 manager.setAcceptCookie(true);
                 manager.setCookie(origin+"/","omega_session="+token+"; Path=/; HttpOnly; SameSite=Strict",ok-> {
                     if (closing || isFinishing()) return;
-                    if (!Boolean.TRUE.equals(ok)) { status.setText("Session locale indisponible."); return; }
+                    if (!Boolean.TRUE.equals(ok)) {
+                        status.setText("Session locale indisponible.");
+                        retryStartup.setVisibility(View.VISIBLE);
+                        recordIncident("session_failed");
+                        return;
+                    }
                     showStudio();
                 });
             });
         } catch (Exception e) {
-            android.util.Log.e("OMEGA","Engine startup failed",e);
-            runOnUiThread(()-> { if (!closing) status.setText("Impossible de démarrer OMEGA. Consultez le diagnostic Android."); });
+            android.util.Log.e("OMEGA","Engine startup failed: "+e.getClass().getSimpleName());
+            runOnUiThread(()-> { if (!closing) {
+                status.setText("Impossible de démarrer OMEGA. Réessayez sans effacer vos données.");
+                retryStartup.setVisibility(View.VISIBLE);
+            } });
         }
+    }
+
+    private void recordIncident(String event) {
+        if(closing || executor.isShutdown())return;
+        executor.execute(()->{
+            try {
+                if(Python.isStarted())Python.getInstance().getModule("omega_android_bootstrap")
+                    .callAttr("record_incident",getFilesDir().getAbsolutePath(),event);
+            } catch(Exception ignored) { android.util.Log.w("OMEGA","Incident recording unavailable"); }
+        });
     }
 
     private boolean local(Uri uri) {
@@ -128,6 +157,25 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail) {
+                if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);
+                view.destroy();
+                if(web==view)web=null;
+                recordIncident(detail.didCrash()?"renderer_crashed":"renderer_terminated");
+                if(closing || isFinishing())return true;
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                    .setTitle("Interface interrompue")
+                    .setMessage("Le moteur d'affichage s'est arrêté. Les données enregistrées ne sont pas effacées.")
+                    .setCancelable(false)
+                    .setNegativeButton("Fermer",(d,w)->finish())
+                    .setPositiveButton(rendererRetryUsed?"Fermer":"Relancer l'interface",(d,w)->{
+                        if(rendererRetryUsed){finish();return;}
+                        rendererRetryUsed=true;
+                        recordIncident("renderer_retry");
+                        showStudio();
+                    }).show();
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest r) { return !local(r.getUrl()); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest r) {
                 Uri uri=r.getUrl();
@@ -151,6 +199,10 @@ public class MainActivity extends Activity {
         web.loadUrl(origin+"/");
         try {
             org.json.JSONObject report=new org.json.JSONObject(diagnosticReport);
+            org.json.JSONObject incidents=report.optJSONObject("incidents");
+            if(incidents!=null && incidents.optBoolean("previous_startup_interrupted")) {
+                Toast.makeText(this,"Démarrage précédent interrompu : contrôles relancés.",Toast.LENGTH_LONG).show();
+            }
             if ("degraded".equals(report.optString("state"))) {
                 new android.app.AlertDialog.Builder(this).setTitle("OMEGA — mode dégradé")
                     .setMessage("Le moteur Python est disponible. Le noyau Rust n'a pas passé son contrôle local. Les opérations natives peuvent échouer.")

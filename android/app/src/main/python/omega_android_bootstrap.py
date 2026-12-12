@@ -4,6 +4,7 @@ import threading
 import json
 from pathlib import Path
 from omega_android_diagnostics import core_checks,check_session,validate_assets
+from omega_android_incidents import IncidentJournal,safe_record
 
 _lock=threading.RLock()
 _server=None
@@ -11,7 +12,24 @@ _thread=None
 _token=None
 _report=None
 
+def record_incident(data_dir,event):
+    return safe_record(data_dir,event)
+
 def start(studio_dir,data_dir,native_dir):
+    with _lock:
+        if _server is not None and _thread.is_alive():
+            return ('http://127.0.0.1:'+str(_server.server_port),_token,json.dumps(_report))
+        journal=IncidentJournal(data_dir)
+        interrupted=False
+        try:interrupted=journal.begin()
+        except (ValueError,OSError,UnicodeError):pass
+        try:
+            return _start(studio_dir,data_dir,native_dir,interrupted)
+        except BaseException:
+            safe_record(data_dir,'startup_failed')
+            raise
+
+def _start(studio_dir,data_dir,native_dir,interrupted):
     global _server,_thread,_token,_report
     with _lock:
         if _server is not None and _thread.is_alive():
@@ -41,6 +59,12 @@ def start(studio_dir,data_dir,native_dir):
             thread=threading.Thread(target=server.serve_forever,daemon=True,name='omega-android-http')
             thread.start()
             report['checks']['local_session']=check_session(server.server_port,token)
+            safe_record(data_dir,'startup_ready' if report['state']=='ready' else 'startup_degraded')
+            try:
+                report['incidents']=IncidentJournal(data_dir).summary()
+                report['incidents']['previous_startup_interrupted']=interrupted
+            except (ValueError,OSError,UnicodeError):
+                report['incidents']={'available':False,'previous_startup_interrupted':interrupted}
             server.android_diagnostics=report
             _server,_thread,_token,_report=server,thread,token,report
             return ('http://127.0.0.1:'+str(server.server_port),token,json.dumps(report))
